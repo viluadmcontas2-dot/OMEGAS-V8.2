@@ -174,6 +174,10 @@
         this.toolsSignature = '';
         this.renderTools(this.store.get());
         this.syncView();
+      } else if (target.matches('[data-tool-toggle-obd]')) {
+        this.api.toggleObd?.();
+        this.toolsSignature = '';
+        this.renderTools(this.store.get());
       } else if (target.matches('[data-tool-export-logs]')) {
         this.api.exportLogs();
       } else if (target.matches('[data-tool-selftest]')) {
@@ -302,6 +306,7 @@
       const serviceHealthy = appStatus.serviceRunning === true && appStatus.engineStuck !== true;
       const battery = this.api.batteryOptimizationStatus?.() || {};
       const overlay = this.api.overlayStatus?.() || {};
+      const obd = this.api.obdStatus?.() || { state: 'indisponível', signals: {} };
       let mode = this.autoRefineMode;
       if (!mode) { try { mode = String(window.OmegasAutoCal?.getAutoRefineMode?.() || 'SHADOW'); } catch (_) { mode = 'SHADOW'; } this.autoRefineMode = mode; }
       // Multimídia (Car Info): lida a cada ciclo do app só nesta página (o mesmo ciclo que já atualiza a tela).
@@ -313,7 +318,7 @@
       }
       // Só redesenha quando algo visível mudou: redesenho a cada ciclo engolia toques.
       const signature = JSON.stringify([
-        this.view, this.page, serviceHealthy, appStatus.usbConnected, battery, overlay, mode, this.view === 'carinfo' ? car : car && car.stateText,
+        this.view, this.page, serviceHealthy, appStatus.usbConnected, battery, overlay, obd.state, obd.signals, mode, this.view === 'carinfo' ? car : car && car.stateText,
         filteredLogs.map(item => [item.time, item.message]), this.logLevel, this.logCategory, this.logPage,
       ]);
       if (signature === this.toolsSignature && host.childElementCount) return;
@@ -334,6 +339,7 @@
             <select data-log-category aria-label="Assunto"><option value="ALL">Todos os assuntos</option>${categories.map(value => `<option value="${escapeHtml(value)}" ${this.logCategory === value ? 'selected' : ''}>${escapeHtml(value)}</option>`).join('')}</select>
             <button type="button" class="secondary" data-tool-export-logs>Salvar registro</button>
             <button type="button" class="secondary" data-tool-selftest>Testar o app</button>
+            <button type="button" class="secondary" data-tool-toggle-obd>Conectar / desconectar OBD</button>
           </div>
           <div class="log-lines">
             ${pageLogs.length ? pageLogs.map(item => `<div data-level="${escapeHtml(String(item.level || 'INFO').toLowerCase())}"><time>${escapeHtml(item.time || '')}</time><b>${escapeHtml(item.category || 'LOG')}</b><span>${escapeHtml(item.message || '')}</span></div>`).join('') : '<p class="empty-copy">Nenhum aviso por enquanto.</p>'}
@@ -346,6 +352,10 @@
       const refineOn = mode !== 'OFF';
       const batteryOk = battery.ignoringOptimizations === true || battery.supported === false;
       const overlayState = overlay.visible === true ? 'on' : 'off';
+      const obdRpm = obd.signals?.rpm?.value;
+      const obdSpeed = obd.signals?.speed?.value;
+      const rpmDelta = obd.rpmDelta;
+      const mapDelta = obd.mapDeltaKpa;
       const overlayAttr = overlay.visible === true ? 'data-tool-overlay-disable'
         : overlay.permissionGranted === true ? 'data-tool-overlay-enable' : 'data-tool-overlay-request';
       host.innerHTML = `
@@ -353,6 +363,12 @@
           <h3>Cópia de segurança</h3>
           <p class="tile-line">Inclui o aprendizado atual e as sessões.</p>
           <button type="button" id="toolExportData" class="tile-action"><b>Salvar cópia</b></button>
+        </article>
+        <article class="tool-tile" data-card="obd" data-state="${obd.state === 'conectado' ? 'on' : 'off'}">
+          <h3>OBD Bluetooth</h3>
+          <p class="tile-line">OBD ${Number.isFinite(obdRpm) ? Math.round(obdRpm) + ' rpm' : '—'} · ${Number.isFinite(obdSpeed) ? Math.round(obdSpeed) + ' km/h' : '—'}</p>
+          <p class="tile-line">MP48 ${obd.mp48Fresh ? escapeHtml(String(obd.mp48Fuel || '—')) : '—'} · ΔRPM ${Number.isFinite(rpmDelta) ? Math.round(rpmDelta) : '—'} · ΔMAP ${Number.isFinite(mapDelta) ? Math.round(mapDelta) + ' kPa' : '—'}</p>
+          <button type="button" class="tile-action" data-tool-toggle-obd><b>${obd.state === 'conectado' ? 'Desconectar OBD' : 'Conectar OBD'}</b></button>
         </article>
         <article class="tool-tile" data-card="refino-automatico" data-state="${refineOn ? 'on' : 'off'}">
           <h3>Refino automático</h3>

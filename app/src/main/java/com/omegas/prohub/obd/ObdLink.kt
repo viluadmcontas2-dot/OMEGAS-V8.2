@@ -26,9 +26,9 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
     @Volatile private var socket: BluetoothSocket? = null
     @Volatile private var busySince = 0L
 
-    fun start() {
+    fun start(force: Boolean = false) {
         // O adaptador OBD só aceita um aparelho: este só lê o OBD se existir lab/obd.enabled (criado no aparelho que está no carro).
-        if (!File(context.getExternalFilesDir(null), "lab/obd.enabled").exists()) return
+        if (!force && !File(context.getExternalFilesDir(null), "lab/obd.enabled").exists()) return
         if (thread != null) return
         stop = false
         thread = Thread({ loop() }, "omegas-obd").also { it.isDaemon = true; it.start() }

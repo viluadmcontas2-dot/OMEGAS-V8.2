@@ -248,6 +248,42 @@ class MainActivity : AppCompatActivity() {
         webView.evaluateJavascript("window.OmegasApp&&OmegasApp.router&&OmegasApp.router.navigate('$route')", null)
     }
 
+    private val obdPermission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) toggleObd() else toast("Permissão Bluetooth indisponível")
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    fun toggleObd(): Unit = runOnUiThread {
+        val current = service ?: return@runOnUiThread toast("Serviço ainda iniciando")
+        if (current.obdStatus().optString("state") != "desconectado") {
+            current.disconnectObd()
+            toast("OBD desconectado")
+            return@runOnUiThread
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+            checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            obdPermission.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+            return@runOnUiThread
+        }
+        val devices = current.pairedObdDevices()
+        if (devices.isEmpty()) {
+            toast("Nenhum adaptador Bluetooth clássico pareado")
+            return@runOnUiThread
+        }
+        val labels = devices.map { it.name ?: "Adaptador Bluetooth" }.toTypedArray()
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Adaptador OBD pareado")
+            .setItems(labels) { _, index ->
+                toast(if (current.connectObd(devices[index].address)) "Conectando ao OBD" else "Não foi possível iniciar o OBD")
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     override fun onDestroy() {
         screenScope.cancel()
         if (bound) {
