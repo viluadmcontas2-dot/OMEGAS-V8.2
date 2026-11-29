@@ -14,3 +14,10 @@ Fonte: 4.042 quadros MP48 (34 bytes) + OBD no mesmo relógio, Oppo/S20, carro em
 | 13 | nível do gás | OBD não tem equivalente (nível do tanque de gasolina ≠ gás) | sem referência |
 | 10 | ignora | vale 0 ou 8; 8 em 4 % dos quadros, sem relação com rpm/carga/velocidade | ABERTO |
 | 4, 5, 20-23, 26, 27, 32, 33 | ignora | sempre 0 nesta coleta (falta variar: gasolina, transição, partida) | ABERTO |
+
+## Sensor virtual: tempo de injeção a partir de rotação e MAP (2026-11-29, noite)
+Método: tabela (MAP em faixas de 40 mbar × rotação em faixas de 150 rpm), mediana por célula, só quadros estáveis (|bytes 30-31| ≤ 12) e sem corte.
+- Validação limpa (deixando blocos de 60 s inteiros de fora, entradas exatas da MP48): gasolina pulso da ECU mediana 1,9 %, p90 9,4 % (cobertura 85 %); GNV pulso da ECU 3,3 % / 10,7 %; **GNV pulso do gás 3,4 % / 10,7 %**.
+- Teste só com rotação+MAP lidos do OBD (≤0,3 s): gasolina 3,0 % / 10,2 % (n=308); GNV pulso ECU 4,5 % / 8,6 % (n=467); GNV pulso gás 3,4 % / 7,0 % (n=467). RESSALVA: tabela treinada nos mesmos blocos (não é "fora da amostra"); poucas amostras com OBD rápido.
+- Modelo linear (MAP, temperatura do ar, carga) foi pior: mediana 6–20 %, p90 30–60 %. Não usar.
+- Conclusão: viável e promissor; ainda NÃO "certeza". Falta: validar com OBD em corridas novas, cobrir mais faixas e medir o efeito das correções de combustível.

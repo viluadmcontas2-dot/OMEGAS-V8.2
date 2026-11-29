@@ -24,8 +24,11 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
     @Volatile private var stop = false
     private var thread: Thread? = null
     @Volatile private var socket: BluetoothSocket? = null
+    @Volatile private var busySince = 0L
 
     fun start() {
+        // O adaptador OBD só aceita um aparelho: este só lê o OBD se existir lab/obd.enabled (criado no aparelho que está no carro).
+        if (!File(context.getExternalFilesDir(null), "lab/obd.enabled").exists()) return
         if (thread != null) return
         stop = false
         thread = Thread({ loop() }, "omegas-obd").also { it.isDaemon = true; it.start() }
@@ -54,7 +57,20 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
                 val dev = pick() ?: throw IOException("adaptador OBD pareado não encontrado")
                 val s = dev.createRfcommSocketToServiceRecord(SPP)
                 socket = s
-                s.use { it.connect(); poll(it, dev) }
+                s.use {
+                    it.connect()
+                    // Vigia: adaptador mudo por mais de 4 s com um pedido aberto => fecha o link e reconecta.
+                    val dog = Thread({
+                        try {
+                            while (!stop && socket === s) {
+                                Thread.sleep(500)
+                                val b = busySince
+                                if (b != 0L && SystemClock.elapsedRealtime() - b > 4000) { runCatching { s.close() }; break }
+                            }
+                        } catch (_: InterruptedException) {}
+                    }, "omegas-obd-dog").also { d -> d.isDaemon = true; d.start() }
+                    try { poll(it, dev) } finally { busySince = 0L; dog.interrupt() }
+                }
             } catch (e: Exception) { err = e.message ?: e.javaClass.simpleName }
             socket = null
             if (stop) return
@@ -65,7 +81,7 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
 
     private fun poll(link: BluetoothSocket, dev: BluetoothDevice) {
         val inp = link.inputStream; val out = link.outputStream
-        fun ex(cmd: String): String {
+        fun ex0(cmd: String): String {
             out.write((cmd + "\r").toByteArray(Charsets.US_ASCII)); out.flush()
             val sb = StringBuilder()
             while (sb.length < 4096) {
@@ -74,6 +90,10 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
                 sb.append(b.toChar())
             }
             return sb.toString()
+        }
+        fun ex(cmd: String): String {
+            busySince = SystemClock.elapsedRealtime()
+            try { return ex0(cmd) } finally { busySince = 0L }
         }
         for (c in listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATAT1", "ATSP0")) ex(c)
         // Perfil fixo deste carro (anunciado pela central, lido ao vivo em 2026-11-29). O app NÃO descobre PIDs.
