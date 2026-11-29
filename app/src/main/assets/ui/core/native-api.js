@@ -351,6 +351,7 @@
     /** Pacote leve da gravação (resumo + série de 1 Hz + manifesto + livro-caixa), separado do bruto. */
     exportSessionSummary(sessionId) { return this.demo ? false : invoke(this.native, 'exportSessionSummary', [sessionId || ''], false); }
     logs() { return this.demo ? [] : invoke(this.native, 'getLogs', [], []); }
+    equivalence() { return this.demo ? { rows: [] } : invoke(this.native, 'getEquivalence', [], { rows: [] }); }
     obdStatus() { return this.demo ? { state: 'desconectado', signals: {} } : invoke(this.native, 'getObdStatus', [], { state: 'indisponível', signals: {} }); }
     toggleObd() { return this.demo ? false : invoke(this.native, 'toggleObd', [], false); }
 

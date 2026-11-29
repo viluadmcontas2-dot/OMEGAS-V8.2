@@ -307,6 +307,7 @@
       const battery = this.api.batteryOptimizationStatus?.() || {};
       const overlay = this.api.overlayStatus?.() || {};
       const obd = this.api.obdStatus?.() || { state: 'indisponível', signals: {} };
+      const eq = this.api.equivalence?.() || { rows: [] };
       let mode = this.autoRefineMode;
       if (!mode) { try { mode = String(window.OmegasAutoCal?.getAutoRefineMode?.() || 'SHADOW'); } catch (_) { mode = 'SHADOW'; } this.autoRefineMode = mode; }
       // Multimídia (Car Info): lida a cada ciclo do app só nesta página (o mesmo ciclo que já atualiza a tela).
@@ -318,7 +319,7 @@
       }
       // Só redesenha quando algo visível mudou: redesenho a cada ciclo engolia toques.
       const signature = JSON.stringify([
-        this.view, this.page, serviceHealthy, appStatus.usbConnected, battery, overlay, obd.state, obd.signals, mode, this.view === 'carinfo' ? car : car && car.stateText,
+        this.view, this.page, serviceHealthy, appStatus.usbConnected, battery, overlay, obd.state, obd.signals, (eq.rows || []).length + ':' + Math.floor((eq.frames || 0) / 1000), mode, this.view === 'carinfo' ? car : car && car.stateText,
         filteredLogs.map(item => [item.time, item.message]), this.logLevel, this.logCategory, this.logPage,
       ]);
       if (signature === this.toolsSignature && host.childElementCount) return;
@@ -358,6 +359,22 @@
       const mapDelta = obd.mapDeltaKpa;
       const overlayAttr = overlay.visible === true ? 'data-tool-overlay-disable'
         : overlay.permissionGranted === true ? 'data-tool-overlay-enable' : 'data-tool-overlay-request';
+      const eqView = (() => {
+        const rows = Array.isArray(eq.rows) ? eq.rows : [];
+        const gnv = Number(eq.gnvSamples) || 0, gas = Number(eq.petrolSamples) || 0;
+        const foot = `Aprendendo sozinho: ${gnv} leituras no gás, ${gas} na gasolina. O app só sugere; não grava nada na central.`;
+        if (!gnv || !gas) return { state: 'off', headline: !gnv && !gas ? 'Ainda sem dados. Dirija um pouco.' : `Falta rodar ${!gas ? 'na gasolina' : 'no gás'} para comparar.`, lines: [], foot };
+        const good = rows.filter(r => (r.confidence === 'ALTA' || r.confidence === 'MEDIA') && Math.abs(r.deltaPct) >= 3)
+          .sort((a, b) => Math.abs(b.deltaPct) - Math.abs(a.deltaPct)).slice(0, 3);
+        const faixa = m => m < 0.45 ? 'carga baixa (marcha lenta)' : m < 0.7 ? 'carga média' : 'carga alta';
+        if (!good.length) return { state: 'neutral', headline: rows.length ? 'Nenhuma diferença confiável ainda.' : 'Juntando dados para comparar.', lines: [], foot };
+        return {
+          state: 'on',
+          headline: 'Onde o gás mais se afasta da gasolina:',
+          lines: good.map(r => `Em ${faixa(r.mapBar)}: gás ${Math.abs(Math.round(r.deltaPct))}% ${r.deltaPct < 0 ? 'mais rico' : 'mais pobre'} (confiança ${r.confidence === 'ALTA' ? 'alta' : 'média'}).`),
+          foot,
+        };
+      })();
       host.innerHTML = `
         <article class="tool-tile" data-card="copia" data-state="neutral">
           <h3>Cópia de segurança</h3>
@@ -369,6 +386,12 @@
           <p class="tile-line">OBD ${Number.isFinite(obdRpm) ? Math.round(obdRpm) + ' rpm' : '—'} · ${Number.isFinite(obdSpeed) ? Math.round(obdSpeed) + ' km/h' : '—'}</p>
           <p class="tile-line">MP48 ${obd.mp48Fresh ? escapeHtml(String(obd.mp48Fuel || '—')) : '—'} · ΔRPM ${Number.isFinite(rpmDelta) ? Math.round(rpmDelta) : '—'} · ΔMAP ${Number.isFinite(mapDelta) ? Math.round(mapDelta) + ' kPa' : '—'}</p>
           <button type="button" class="tile-action" data-tool-toggle-obd><b>${obd.state === 'conectado' ? 'Desconectar OBD' : 'Conectar OBD'}</b></button>
+        </article>
+        <article class="tool-tile" data-card="equivalencia" data-state="${eqView.state}">
+          <h3>Gás × gasolina</h3>
+          <p class="tile-line">${escapeHtml(eqView.headline)}</p>
+          ${eqView.lines.map(l => `<p class="tile-line">${escapeHtml(l)}</p>`).join('')}
+          <p class="tile-line tile-sub">${escapeHtml(eqView.foot)}</p>
         </article>
         <article class="tool-tile" data-card="refino-automatico" data-state="${refineOn ? 'on' : 'off'}">
           <h3>Refino automático</h3>

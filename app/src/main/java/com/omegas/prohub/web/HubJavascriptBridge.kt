@@ -49,6 +49,10 @@ class HubJavascriptBridge(activity: MainActivity) {
     }
 
     @JavascriptInterface
+    fun getEquivalence(): String = activity?.serviceOrNull()?.equivalenceJson()?.toString()
+        ?: JSONObject().put("schema", "equivalence-v1").put("rows", org.json.JSONArray()).toString()
+
+    @JavascriptInterface
     fun getObdStatus(): String = activity?.serviceOrNull()?.obdStatus()?.toString()
         ?: JSONObject().put("state", "indisponível").put("signals", JSONObject()).toString()
 
