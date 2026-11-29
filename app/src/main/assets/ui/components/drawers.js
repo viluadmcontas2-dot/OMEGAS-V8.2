@@ -387,12 +387,6 @@
           <p class="tile-line">MP48 ${obd.mp48Fresh ? escapeHtml(String(obd.mp48Fuel || '—')) : '—'} · ΔRPM ${Number.isFinite(rpmDelta) ? Math.round(rpmDelta) : '—'} · ΔMAP ${Number.isFinite(mapDelta) ? Math.round(mapDelta) + ' kPa' : '—'}</p>
           <button type="button" class="tile-action" data-tool-toggle-obd><b>${obd.state === 'conectado' ? 'Desconectar OBD' : 'Conectar OBD'}</b></button>
         </article>
-        <article class="tool-tile" data-card="equivalencia" data-state="${eqView.state}">
-          <h3>Gás × gasolina</h3>
-          <p class="tile-line">${escapeHtml(eqView.headline)}</p>
-          ${eqView.lines.map(l => `<p class="tile-line">${escapeHtml(l)}</p>`).join('')}
-          <p class="tile-line tile-sub">${escapeHtml(eqView.foot)}</p>
-        </article>
         <article class="tool-tile" data-card="refino-automatico" data-state="${refineOn ? 'on' : 'off'}">
           <h3>Refino automático</h3>
           <p class="tile-line">Só sugere. Nunca grava sozinho.</p>
