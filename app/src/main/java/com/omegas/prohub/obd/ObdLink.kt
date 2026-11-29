@@ -108,10 +108,11 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
         val slow = supported.filter { it !in fast }
         var count1 = true
         var slowIdx = 0; var misses = 0
+        var roundIdx = 0
         var multiOk = fast.size > 1
         var multiFails = 0
         fun emit(pid: Int, raw: String, d: List<Int>?, t0: Long, t1: Long, multi: Boolean) {
-            val j = JSONObject().put("pid", "01" + "%02X".format(pid)).put("monoNs", t1).put("sendNs", t0)
+            val j = JSONObject().put("pid", "01" + "%02X".format(pid)).put("monoNs", t1).put("sendNs", t0).put("midNs", (t0 + t1) / 2)
                 .put("wall", System.currentTimeMillis()).put("raw", raw.trim().replace(Regex("\\s+"), " "))
             if (multi) j.put("multi", true)
             if (d != null) {
@@ -132,7 +133,12 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
         }
         while (!stop) {
             if (multiOk) {
-                for (grp in pack(fast)) {
+                val prio = fast.filter { it == 0x0C || it == 0x0B }
+                val rest = pack(fast.filter { it !in prio })
+                val groups = ArrayList<List<Int>>()
+                if (prio.isNotEmpty()) groups += prio
+                if (rest.isNotEmpty()) groups += rest[roundIdx++ % rest.size]
+                for (grp in groups) {
                     if (stop) return
                     val t0 = SystemClock.elapsedRealtimeNanos()
                     val r = ex("01" + grp.joinToString("") { "%02X".format(it) })
