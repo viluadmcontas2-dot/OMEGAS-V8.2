@@ -163,7 +163,8 @@ object EcuParameterSnapshot {
         Entry("TEMPI_PER_K", 0x0037, Kind.VECTOR, 2, 12, true), Entry("GIRI_PER_K", 0x003D, Kind.VECTOR, 2, 12, true),
     )
 
-    val GROUPS: List<List<Entry>> = listOf(NUCLEO, CORTE, APRENDIZADO, AVANCADO, VOLTA, NIVEL, CALIBRACAO)
+    private val BASE_GROUPS: List<List<Entry>> = listOf(NUCLEO, CORTE, APRENDIZADO, AVANCADO, VOLTA, NIVEL, CALIBRACAO)
+    val GROUPS: List<List<Entry>> get() = if (LabCatalog.enabled) BASE_GROUPS + LabCatalog.GROUPS else BASE_GROUPS
 
     /** Pedido (com checksum) de uma leitura do catálogo: só opcodes de LEITURA (`09` escalar, `29` vetor, `0A` indexado, `2A` linha). */
     fun request(entry: Entry): ByteArray = when (entry.kind) {
