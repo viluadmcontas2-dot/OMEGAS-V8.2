@@ -76,22 +76,14 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
             return sb.toString()
         }
         for (c in listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATAT1", "ATSP0")) ex(c)
-        val supported = LinkedHashSet<Int>()
-        var base = 0
-        while (base <= 0xC0) {
-            val r = ex("01" + "%02X".format(base))
-            val d = data(r, base) ?: break
-            if (d.size < 4) break
-            val bits = d.take(4).fold(0L) { a, b -> (a shl 8) or b.toLong() }
-            for (i in 1..32) if (bits and (1L shl (32 - i)) != 0L) supported += base + i
-            if (bits and 1L == 0L) break
-            base += 32
-        }
-        supported.removeAll { it % 32 == 0 }
+        // Perfil fixo deste carro (anunciado pela central, lido ao vivo em 2026-11-29). O app NÃO descobre PIDs.
+        // A descoberta completa (01..FF, modos 03/06/07/09/0A) só roda se existir lab/discover.flag, feita por mim, uma vez.
+        val discover = File(context.getExternalFilesDir(null), "lab/discover.flag").exists()
+        val supported = LinkedHashSet<Int>(KNOWN_PIDS)
         sink("obd_state", JSONObject().put("state", "online").put("device", dev.name.orEmpty())
-            .put("supported", supported.joinToString(",") { "%02X".format(it) }))
-        info(::ex)
-        val probe = ArrayDeque((1..0xFF).filter { it !in supported })
+            .put("profile", "fixo").put("pids", KNOWN_PIDS.size))
+        val probe = ArrayDeque<Int>()
+        if (discover) { info(::ex); probe.addAll((1..0xFF).filter { it !in supported }) }
         val fast = supported.filter { ObdPids.table[it]?.fast == true }
         val slow = supported.filter { it !in fast }
         var count1 = true
@@ -209,6 +201,8 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
     }
 
     companion object {
+        private val KNOWN_PIDS = listOf(0x01, 0x03, 0x04, 0x05, 0x06, 0x07, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x11, 0x13, 0x14, 0x15,
+            0x1C, 0x1F, 0x21, 0x2F, 0x33, 0x42, 0x45, 0x47, 0x49, 0x4A, 0x93)
         private val SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
         private val NAME = Regex("obd|elm|vlink|v-link|vgate|veepeak|konnwei", RegexOption.IGNORE_CASE)
     }
@@ -216,7 +210,7 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
 
 /** Arquivo ao vivo (uma linha JSON por evento) legível pelo shell: Android/data/<pacote>/files/lab/live.ndjson. */
 class LiveFile(context: Context) {
-    private val f = File(context.getExternalFilesDir(null), "lab").apply { mkdirs() }.let { File(it, "live.ndjson") }
+    private val f = File(context.getExternalFilesDir(null), "lab").apply { mkdirs() }.let { File(it, "live-" + System.currentTimeMillis() + ".ndjson") }
     private val w = f.bufferedWriter().also { }
     @Synchronized fun put(kind: String, j: JSONObject) {
         runCatching { w.write(JSONObject().put("k", kind).put("d", j).toString()); w.newLine(); w.flush() }

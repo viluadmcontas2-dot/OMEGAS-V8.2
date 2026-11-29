@@ -13,5 +13,5 @@ cp /sdcard/Download/Omegas/Lab/omegas-lab.apk /data/local/tmp/omegas-lab.apk
 pm install -r -d --user 0 /data/local/tmp/omegas-lab.apk
 pm grant --user 0 $PKG android.permission.BLUETOOTH_CONNECT
 cmd deviceidle whitelist +$PKG
-[ "${NOLAUNCH:-0}" = 1 ] || am start --user 0 -n $PKG/com.omegas.prohub.MainActivity >/dev/null
+if [ "${NOLAUNCH:-0}" = 1 ]; then am broadcast --user 0 -a com.omegas.lab.START -n $PKG/com.omegas.prohub.obd.AutoStart; else am start --user 0 -n $PKG/com.omegas.prohub.MainActivity >/dev/null; fi
 "
