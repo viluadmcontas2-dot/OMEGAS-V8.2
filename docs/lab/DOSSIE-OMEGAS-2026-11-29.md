@@ -50,7 +50,7 @@ Fontes cruzadas: USB cru da MP48 (quadro `48 01` de 34 bytes, registros da centr
 **Por que:** a central original não "enxerga" o gás como combustível; o que o gás muda é mistura, e a mistura é compensada pelas correções (que variam com o líquido).
 **Caminhos reais (em ordem):**
 1. **Assinatura da troca:** com a MP48 ligada, rodar 10 trocas seguidas com o carro parado (3 min). Vemos se a ECU reage de forma única (degrau de correção, avanço, O₂) nos 5 s ao redor. Hoje há só 4 trocas limpas.
-2. **Varredura Mode 22 (UDS) só leitura** da ECU do Firefly: procurar DIDs de tempo de injeção, ar, trims por cilindro e estado de partida. Se o tempo de injeção existir ali, resolve consumo e combustível de uma vez. Rodar só com o carro parado, lendo em faixas, sem escrever.
+2. **Mode 22 (UDS): somente pesquisa documental, NÃO executar** (decisão do dono, 2026-11-29: leitura reduz mas não elimina o risco: carga no barramento, códigos de falha de comunicação, gateway de segurança). Teste futuro só com autorização, lista curta de identificadores conhecidos, carro parado e parada no primeiro erro.
 3. **Memória de estado:** usar a MP48 como verdade enquanto conectada e deixar o OBD apenas segurar o último estado até um evento de troca (queda de MAP, corte, partida).
 4. **Modo por dica do usuário:** um toque "estou no gás" quando não houver MP48. Simples, honesto e suficiente.
 
@@ -90,7 +90,7 @@ Legenda: ganho A/M/B · esforço B/M/A · evidência.
 | 14 | **Aprender das sessões gravadas** | o app já nasce sabendo o histórico | reprocessa `frames_48_01` das sessões | 84 mil quadros | M/B |
 | 15 | **Selos de confiança** | ALTA/MÉDIA/BAIXA/"sem diferença" em tudo que sugere | split-half + intervalo de confiança | 6.3 | A/B |
 | 16 | **Modo "estou no gás" por toque** | um botão quando não há MP48 | estado manual com memória | seção 4 | M/B |
-| 17 | **Pesquisa Mode 22** | (laboratório) | varredura só leitura de DIDs do Firefly | seção 4 | A/M |
+| 17 | **Pesquisa Mode 22 (documental)** | (laboratório) | só estudo de listas públicas; nenhum pedido ao carro | seção 4 | A/M |
 O Gemini fica **só no laboratório** (análise e hipóteses para estudo), fora do produto.
 
 ## 8. Didática, UX e interface
