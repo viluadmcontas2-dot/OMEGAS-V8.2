@@ -90,32 +90,109 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
         supported.removeAll { it % 32 == 0 }
         sink("obd_state", JSONObject().put("state", "online").put("device", dev.name.orEmpty())
             .put("supported", supported.joinToString(",") { "%02X".format(it) }))
+        info(::ex)
+        val probe = ArrayDeque((1..0xFF).filter { it !in supported })
         val fast = supported.filter { ObdPids.table[it]?.fast == true }
         val slow = supported.filter { it !in fast }
         var count1 = true
         var slowIdx = 0; var misses = 0
+        var multiOk = fast.size > 1
+        var multiFails = 0
+        fun emit(pid: Int, raw: String, d: List<Int>?, t0: Long, t1: Long, multi: Boolean) {
+            val j = JSONObject().put("pid", "01" + "%02X".format(pid)).put("monoNs", t1).put("sendNs", t0)
+                .put("wall", System.currentTimeMillis()).put("raw", raw.trim().replace(Regex("\\s+"), " "))
+            if (multi) j.put("multi", true)
+            if (d != null) {
+                misses = 0
+                j.put("hex", d.joinToString("") { "%02X".format(it) })
+                ObdPids.table[pid]?.let { def ->
+                    if (d.size >= def.size) j.put("name", def.name).put("value", def.decode(d.toIntArray()))
+                }
+            } else if (++misses > 60) throw IOException("OBD sem respostas válidas")
+            sink("obd", j)
+        }
+        fun single(pid: Int) {
+            val cmd = "01" + "%02X".format(pid)
+            val t0 = SystemClock.elapsedRealtimeNanos()
+            var r = ex(if (count1) cmd + "1" else cmd)
+            if (count1 && r.contains('?')) { count1 = false; r = ex(cmd) }
+            emit(pid, r, data(r, pid), t0, SystemClock.elapsedRealtimeNanos(), false)
+        }
         while (!stop) {
-            val round = fast + if (slow.isNotEmpty()) listOf(slow[slowIdx++ % slow.size]) else emptyList()
-            for (pid in round) {
-                if (stop) return
-                val cmd = "01" + "%02X".format(pid)
-                val t0 = SystemClock.elapsedRealtimeNanos()
-                var r = ex(if (count1) cmd + "1" else cmd)
-                if (count1 && r.contains('?')) { count1 = false; r = ex(cmd) }
-                val t1 = SystemClock.elapsedRealtimeNanos()
-                val d = data(r, pid)
-                val j = JSONObject().put("pid", cmd).put("monoNs", t1).put("sendNs", t0)
-                    .put("wall", System.currentTimeMillis()).put("raw", r.trim().replace(Regex("\\s+"), " "))
-                if (d != null) {
-                    misses = 0
-                    j.put("hex", d.joinToString("") { "%02X".format(it) })
-                    ObdPids.table[pid]?.let { def ->
-                        if (d.size >= def.size) j.put("name", def.name).put("value", def.decode(d.toIntArray()))
+            if (multiOk) {
+                for (grp in pack(fast)) {
+                    if (stop) return
+                    val t0 = SystemClock.elapsedRealtimeNanos()
+                    val r = ex("01" + grp.joinToString("") { "%02X".format(it) })
+                    val t1 = SystemClock.elapsedRealtimeNanos()
+                    val got = multi(r, grp)
+                    if (got.size < grp.size) multiFails++ else multiFails = 0
+                    for (p in grp) got[p]?.let { emit(p, r, it, t0, t1, true) }
+                    if (multiFails >= 3) {
+                        multiOk = false
+                        sink("obd_state", JSONObject().put("state", "online").put("multi", "desligado: ECU respondeu parcial"))
                     }
-                } else if (++misses > 60) throw IOException("OBD sem respostas válidas")
-                sink("obd", j)
+                }
+            } else for (p in fast) { if (stop) return; single(p) }
+            if (slow.isNotEmpty()) single(slow[slowIdx++ % slow.size])
+            // PIDs que a ECU NÃO anuncia: um por volta, só leitura (algumas ECUs respondem mesmo sem anunciar).
+            probe.removeFirstOrNull()?.let { p ->
+                val t0 = SystemClock.elapsedRealtimeNanos()
+                val r = ex("01" + "%02X".format(p) + if (count1) "1" else "")
+                val d = data(r, p)
+                if (d != null) emit(p, r, d, t0, SystemClock.elapsedRealtimeNanos(), false)
+                else sink("obd_probe", JSONObject().put("pid", "01" + "%02X".format(p)).put("raw", r.trim().replace(Regex("\\s+"), " ")))
             }
         }
+    }
+
+    /** Uma vez por conexão, tudo só leitura: protocolo, tensão do adaptador, VIN/calibração (modo 09), falhas (03/07/0A), modo 06. */
+    private fun info(ex: (String) -> String) {
+        fun q(label: String, cmd: String) {
+            val r = runCatching { ex(cmd) }.getOrDefault("erro")
+            sink("obd_info", JSONObject().put("q", label).put("cmd", cmd).put("raw", r.trim().replace(Regex("\\s+"), " ")))
+        }
+        q("protocolo", "ATDP"); q("tensaoAdaptador", "ATRV")
+        for (p in listOf("00", "02", "04", "06", "08", "0A")) q("modo09_$p", "09$p")
+        q("falhasArmazenadas", "03"); q("falhasPendentes", "07"); q("falhasPermanentes", "0A")
+        for (m in listOf("00", "20", "40", "60", "80", "A0")) q("modo06_suporte_$m", "06$m")
+        for (m in listOf("01", "02", "03", "04", "05", "06", "07", "08", "09", "0A", "0B", "0C", "0D", "0E", "0F", "21", "22", "23", "24", "25", "26", "27", "28", "29", "2A", "2B", "2C", "2D", "2E", "2F")) q("modo06_$m", "06$m")
+    }
+
+    /** A ECU entrega só o 1º quadro CAN (5 bytes úteis após o 41): agrupa PIDs até caber (visto no fio, 2026-11-29). */
+    private fun pack(pids: List<Int>): List<List<Int>> {
+        val out = ArrayList<List<Int>>(); var cur = ArrayList<Int>(); var used = 0
+        for (p in pids) {
+            val need = 1 + (ObdPids.sizeOf(p) ?: 1)
+            if (used + need > 5 && cur.isNotEmpty()) { out += cur; cur = ArrayList(); used = 0 }
+            cur += p; used += need
+        }
+        if (cur.isNotEmpty()) out += cur
+        return out
+    }
+
+    /** Resposta de vários PIDs numa consulta só: percorre `41 PID dados…` com o tamanho da tabela. */
+    private fun multi(resp: String, pids: List<Int>): Map<Int, List<Int>> {
+        val sb = StringBuilder()
+        val lines = resp.uppercase().lines().map { it.trim() }.filter { it.isNotEmpty() }
+        for (l in lines) {
+            val body = if (l.contains(':')) l.substringAfter(':') else l
+            val h = body.replace(" ", "")
+            if (!h.all { it in '0'..'9' || it in 'A'..'F' }) continue
+            if (!l.contains(':') && h.length == 3) continue
+            sb.append(h)
+        }
+        val b = sb.toString().chunked(2).filter { it.length == 2 }.map { it.toInt(16) }
+        val out = HashMap<Int, List<Int>>()
+        var i = b.indexOf(0x41) + 1
+        if (i <= 0) return out
+        while (i < b.size) {
+            val pid = b[i]; val size = ObdPids.sizeOf(pid) ?: break
+            if (i + 1 + size > b.size) break
+            if (pid in pids) out[pid] = b.subList(i + 1, i + 1 + size)
+            i += 1 + size
+        }
+        return out
     }
 
     private fun data(resp: String, pid: Int): List<Int>? {
