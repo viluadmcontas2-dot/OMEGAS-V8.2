@@ -1,0 +1,7441 @@
+{
+  "pulso_MP48_bytes_6_7": {
+    "medianas_por_troca_GNV_ms": {
+      "n": 4,
+      "mediana": 12.2592,
+      "min": 9.333760000000002,
+      "max": 17.813760000000002
+    },
+    "medianas_por_troca_gasolina_ms": {
+      "n": 4,
+      "mediana": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "n_separadas_por_pulso_positivo": 4,
+    "observacao": "Byte 11 fornece a referência. Bytes 6–7 corroboram a troca no mesmo quadro."
+  },
+  "nivel_de_prova": {
+    "efeitos_observados": "MEDIDO",
+    "detector_somente_OBD": "ABERTO"
+  },
+  "n_arquivos": 22,
+  "janela_s": [
+    -5,
+    5
+  ],
+  "contagens_de_ingestao": {
+    "respostas_OBD_sem_midNs_ou_valor": 10476
+  },
+  "metodo": {
+    "referencia_MP48": "Primeiro quadro que muda 0x10 do byte 11; corte 0x04, transição 0x08 e RPM < 600 excluídos.",
+    "regra_curta": "10 quadros no combustível de origem i−12..i−3 e 10 no destino i+2..i+11, em <8 s.",
+    "regra_janela": "±5 s completos no mesmo arquivo, lados puros e lacuna MP48 ≤0,9 s. Requisito adicional para reproduzir a composição 3+1 citada no estudo.",
+    "OBD": "midNs, mediana antes/depois, mínimo de 2 respostas reais por metade e por PID, sem interpolação.",
+    "avaliacao_exploratoria": "Arquivo inteiro retido. Normalização p75 dos |deltas| em janelas sem troca dos demais arquivos, com piso. Pontuação = segundo maior |delta| normalizado entre STFT, avanço e O₂; dispara acima do p95 do treino.",
+    "controles": "Grade de 12 s, janela de 10 s de combustível estável e distância >10 s de cada candidato. Taxa por janela dirigida, com dependência serial; não estima falsos alertas/h em uso contínuo."
+  },
+  "n_candidatos_regra_curta": 6,
+  "n_trocas_limpas": 4,
+  "distribuicao_trocas_limpas": {
+    "GNV → gasolina": 3,
+    "gasolina → GNV": 1
+  },
+  "resultado_OBD_trocas_limpas": {
+    "alertas": 0,
+    "n_com_cobertura": 3,
+    "n_eventos": 4,
+    "IC95_Wilson_exploratorio": [
+      0,
+      0.5615060804490177
+    ]
+  },
+  "resultado_OBD_trocas_limpas_por_direcao": {
+    "GNV → gasolina": {
+      "alertas": 0,
+      "n_com_cobertura": 2,
+      "n_eventos": 3,
+      "IC95_Wilson_exploratorio": [
+        0,
+        0.6576280471103807
+      ]
+    },
+    "gasolina → GNV": {
+      "alertas": 0,
+      "n_com_cobertura": 1,
+      "n_eventos": 1,
+      "IC95_Wilson_exploratorio": [
+        0,
+        0.7934567085261071
+      ]
+    }
+  },
+  "resultado_OBD_todos_os_candidatos": {
+    "alertas": 0,
+    "n_com_cobertura": 5,
+    "n_eventos": 6,
+    "IC95_Wilson_exploratorio": [
+      0,
+      0.43449149475208104
+    ]
+  },
+  "resultado_controles": {
+    "falsos_alertas": 15,
+    "n_janelas_com_cobertura": 293,
+    "IC95_Wilson_exploratorio": [
+      0.03126651806719904,
+      0.08273906605578103
+    ],
+    "dobras": [
+      {
+        "arquivo_teste": "live-1795926766033.ndjson",
+        "n_controles_treino": 293,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5,
+          "o2B1S1V": 0.5574999999999999
+        },
+        "limiar_p95": 1.4887892376681617,
+        "n_controles_teste": 0,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795926854320.ndjson",
+        "n_controles_treino": 293,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5,
+          "o2B1S1V": 0.5574999999999999
+        },
+        "limiar_p95": 1.4887892376681617,
+        "n_controles_teste": 0,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795926900510.ndjson",
+        "n_controles_treino": 293,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5,
+          "o2B1S1V": 0.5574999999999999
+        },
+        "limiar_p95": 1.4887892376681617,
+        "n_controles_teste": 0,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795927305466.ndjson",
+        "n_controles_treino": 293,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5,
+          "o2B1S1V": 0.5574999999999999
+        },
+        "limiar_p95": 1.4887892376681617,
+        "n_controles_teste": 0,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795928463440.ndjson",
+        "n_controles_treino": 293,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5,
+          "o2B1S1V": 0.5574999999999999
+        },
+        "limiar_p95": 1.4887892376681617,
+        "n_controles_teste": 0,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795928762264.ndjson",
+        "n_controles_treino": 293,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5,
+          "o2B1S1V": 0.5574999999999999
+        },
+        "limiar_p95": 1.4887892376681617,
+        "n_controles_teste": 0,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795929110736.ndjson",
+        "n_controles_treino": 246,
+        "escala_delta_p75": {
+          "stftB1": 5.46875,
+          "timingDeg": 5.5,
+          "o2B1S1V": 0.565
+        },
+        "limiar_p95": 1.4545454545454546,
+        "n_controles_teste": 47,
+        "falsos_alertas": 1
+      },
+      {
+        "arquivo_teste": "live-1795929876893.ndjson",
+        "n_controles_treino": 265,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 4.5,
+          "o2B1S1V": 0.5449999999999999
+        },
+        "limiar_p95": 1.522935779816514,
+        "n_controles_teste": 28,
+        "falsos_alertas": 1
+      },
+      {
+        "arquivo_teste": "live-1795930274173.ndjson",
+        "n_controles_treino": 253,
+        "escala_delta_p75": {
+          "stftB1": 5.078125,
+          "timingDeg": 5.25,
+          "o2B1S1V": 0.5625
+        },
+        "limiar_p95": 1.431111111111111,
+        "n_controles_teste": 40,
+        "falsos_alertas": 3
+      },
+      {
+        "arquivo_teste": "live-1795931067336.ndjson",
+        "n_controles_treino": 253,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5,
+          "o2B1S1V": 0.565
+        },
+        "limiar_p95": 1.424778761061947,
+        "n_controles_teste": 40,
+        "falsos_alertas": 5
+      },
+      {
+        "arquivo_teste": "live-1795932299760.ndjson",
+        "n_controles_treino": 275,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5.5,
+          "o2B1S1V": 0.565
+        },
+        "limiar_p95": 1.4646017699115044,
+        "n_controles_teste": 18,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795932577948.ndjson",
+        "n_controles_treino": 270,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5.5,
+          "o2B1S1V": 0.565
+        },
+        "limiar_p95": 1.4646017699115044,
+        "n_controles_teste": 23,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795932896273.ndjson",
+        "n_controles_treino": 293,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5,
+          "o2B1S1V": 0.5574999999999999
+        },
+        "limiar_p95": 1.4887892376681617,
+        "n_controles_teste": 0,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795932920043.ndjson",
+        "n_controles_treino": 292,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5,
+          "o2B1S1V": 0.5574999999999999
+        },
+        "limiar_p95": 1.4887892376681617,
+        "n_controles_teste": 1,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795932962814.ndjson",
+        "n_controles_treino": 280,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5.5,
+          "o2B1S1V": 0.565
+        },
+        "limiar_p95": 1.4545454545454546,
+        "n_controles_teste": 13,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795933150576.ndjson",
+        "n_controles_treino": 284,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 4.75,
+          "o2B1S1V": 0.545
+        },
+        "limiar_p95": 1.5,
+        "n_controles_teste": 9,
+        "falsos_alertas": 1
+      },
+      {
+        "arquivo_teste": "live-1795933311296.ndjson",
+        "n_controles_treino": 256,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 4.5,
+          "o2B1S1V": 0.52
+        },
+        "limiar_p95": 1.5913461538461535,
+        "n_controles_teste": 37,
+        "falsos_alertas": 2
+      },
+      {
+        "arquivo_teste": "live-1795934453299.ndjson",
+        "n_controles_treino": 284,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 4.75,
+          "o2B1S1V": 0.545
+        },
+        "limiar_p95": 1.5,
+        "n_controles_teste": 9,
+        "falsos_alertas": 1
+      },
+      {
+        "arquivo_teste": "live-1795934580822.ndjson",
+        "n_controles_treino": 283,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 5.5,
+          "o2B1S1V": 0.565
+        },
+        "limiar_p95": 1.4545454545454546,
+        "n_controles_teste": 10,
+        "falsos_alertas": 0
+      },
+      {
+        "arquivo_teste": "live-1795934926397.ndjson",
+        "n_controles_treino": 275,
+        "escala_delta_p75": {
+          "stftB1": 4.6875,
+          "timingDeg": 4.75,
+          "o2B1S1V": 0.545
+        },
+        "limiar_p95": 1.5183486238532107,
+        "n_controles_teste": 18,
+        "falsos_alertas": 1
+      }
+    ]
+  },
+  "criterios_prospectivos": {
+    "piloto": "10 trocas comandadas pelo dono em marcha lenta, 5 por direção, com MP48 e OBD no mesmo relógio e ≥20 s entre trocas. Marcar horário, direção e interferências. Pilotar a coleta e congelar o detector antes do teste final.",
+    "teste": "Usar arquivos de sessões novas, nunca usados para escolher sinais, escalas ou limiar. Testar marcha lenta e condução normal, incluindo períodos sem troca, aceleração, desaceleração, corte e partida.",
+    "regra_de_avaliacao": "Varrer só OBD, com centro a cada 1 s e latência de 5 s para obter a janela posterior. Agrupar centros consecutivos disparados em um alerta pelo maior escore. Associar alertas a trocas MP48 um a um, em ±2 s do centro. Alertas restantes são falsos.",
+    "aceite": "≥20 trocas de teste por direção em ao menos 3 sessões, ≥80% detectadas em cada direção contando ausência como falha, IC95 de Wilson com limite inferior ≥60% por direção, cobertura OBD ≥90%, e ≤1 falso alerta/h em ≥3 h sem troca. Relatar latência e IC95 por direção.",
+    "estado": "ABERTO: avaliação histórica usa centros fornecidos pela MP48; varredura contínua e coleta prospectiva pendentes."
+  },
+  "candidatos": [
+    {
+      "arquivo": "live-1795927305466.ndjson",
+      "mono_s_primeiro_quadro": 70644.418351,
+      "intervalo_mono_s_da_troca": [
+        70644.370043,
+        70644.418351
+      ],
+      "direcao": "GNV → gasolina",
+      "janela_mp48_limpa": true,
+      "motivos_exclusao": [],
+      "n_mp48_antes_depois": [
+        58,
+        59
+      ],
+      "lacuna_maxima_mp48_s": 0.517703,
+      "byte12_no_primeiro_quadro": 47,
+      "obd": {
+        "rpm": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null,
+          "amostras": [],
+          "unidade_delta": "rpm"
+        },
+        "mapKpa": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null,
+          "amostras": [],
+          "unidade_delta": "kPa"
+        },
+        "speedKmh": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null,
+          "amostras": [],
+          "unidade_delta": "km/h"
+        },
+        "loadPct": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null,
+          "amostras": [],
+          "unidade_delta": "p.p."
+        },
+        "timingDeg": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null,
+          "amostras": [],
+          "unidade_delta": "graus"
+        },
+        "stftB1": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null,
+          "amostras": [],
+          "unidade_delta": "p.p."
+        },
+        "ltftB1": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null,
+          "amostras": [],
+          "unidade_delta": "p.p."
+        },
+        "o2B1S1V": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null,
+          "amostras": [],
+          "unidade_delta": "V"
+        },
+        "tpsPct": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null,
+          "amostras": [],
+          "unidade_delta": "p.p."
+        },
+        "pedalDPct": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null,
+          "amostras": [],
+          "unidade_delta": "p.p."
+        }
+      },
+      "mp48": {
+        "rpm_b0_1": {
+          "antes": {
+            "n": 58,
+            "mediana": 2190.0,
+            "min": 1948,
+            "max": 2382
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 2729,
+            "min": 2397,
+            "max": 2838
+          },
+          "delta_mediana": 539.0
+        },
+        "pulso_gas_ms_b6_7": {
+          "antes": {
+            "n": 58,
+            "mediana": 11.71456,
+            "min": 7.96928,
+            "max": 15.477760000000002
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "delta_mediana": -11.71456
+        },
+        "pedido_gasolina_ms_b8_9": {
+          "antes": {
+            "n": 58,
+            "mediana": 4.872960000000001,
+            "min": 3.1616000000000004,
+            "max": 6.453760000000001
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 4.49024,
+            "min": 1.9942400000000002,
+            "max": 6.497280000000001
+          },
+          "delta_mediana": -0.38272000000000084
+        },
+        "estado_b11": {
+          "antes": {
+            "n": 58,
+            "mediana": 144.0,
+            "min": 144,
+            "max": 144
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 128,
+            "min": 128,
+            "max": 128
+          },
+          "delta_mediana": -16.0
+        },
+        "agua_raw_b12": {
+          "antes": {
+            "n": 58,
+            "mediana": 47.0,
+            "min": 47,
+            "max": 48
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 47,
+            "min": 47,
+            "max": 47
+          },
+          "delta_mediana": 0.0
+        },
+        "map_mbar_b17_18": {
+          "antes": {
+            "n": 58,
+            "mediana": 693.0,
+            "min": 511,
+            "max": 805
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 590,
+            "min": 247,
+            "max": 805
+          },
+          "delta_mediana": -103.0
+        },
+        "tensao_V_b19": {
+          "antes": {
+            "n": 58,
+            "mediana": 13.9375,
+            "min": 13.625,
+            "max": 14.0
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null
+        },
+        "pulso_gas_banco_2_contagens_b24_25": {
+          "antes": {
+            "n": 58,
+            "mediana": 4608.5,
+            "min": 3124,
+            "max": 6076
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -4608.5
+        },
+        "delta_rpm_b30_31": {
+          "antes": {
+            "n": 58,
+            "mediana": 5.5,
+            "min": -13,
+            "max": 38
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 5,
+            "min": -45,
+            "max": 64
+          },
+          "delta_mediana": -0.5
+        }
+      },
+      "bytes_0_a_33": {
+        "0": {
+          "antes": {
+            "n": 58,
+            "mediana": 152.5,
+            "min": 0,
+            "max": 253
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 165,
+            "min": 4,
+            "max": 251
+          },
+          "delta_mediana": 12.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.1862885272104823
+        },
+        "1": {
+          "antes": {
+            "n": 58,
+            "mediana": 8.0,
+            "min": 7,
+            "max": 9
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 10,
+            "min": 9,
+            "max": 11
+          },
+          "delta_mediana": 2.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.769593278422124
+        },
+        "2": {
+          "antes": {
+            "n": 58,
+            "mediana": 162.0,
+            "min": 161,
+            "max": 162
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 97,
+            "min": 64,
+            "max": 162
+          },
+          "delta_mediana": -65.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.6255027676311773
+        },
+        "3": {
+          "antes": {
+            "n": 58,
+            "mediana": 60.5,
+            "min": 42,
+            "max": 72
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 50,
+            "min": 15,
+            "max": 72
+          },
+          "delta_mediana": -10.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.8837620062387459
+        },
+        "4": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "5": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "6": {
+          "antes": {
+            "n": 58,
+            "mediana": 129.0,
+            "min": 4,
+            "max": 251
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -129.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.5776231872303847
+        },
+        "7": {
+          "antes": {
+            "n": 58,
+            "mediana": 17.0,
+            "min": 12,
+            "max": 23
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -17.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.9512974837442072
+        },
+        "8": {
+          "antes": {
+            "n": 58,
+            "mediana": 112.5,
+            "min": 4,
+            "max": 255
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 81,
+            "min": 5,
+            "max": 255
+          },
+          "delta_mediana": -31.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.12720451348628092
+        },
+        "9": {
+          "antes": {
+            "n": 58,
+            "mediana": 7.0,
+            "min": 4,
+            "max": 9
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 6,
+            "min": 3,
+            "max": 9
+          },
+          "delta_mediana": -1.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.41525900652574954
+        },
+        "10": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "11": {
+          "antes": {
+            "n": 58,
+            "mediana": 144.0,
+            "min": 144,
+            "max": 144
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 128,
+            "min": 128,
+            "max": 128
+          },
+          "delta_mediana": -16.0,
+          "efeito_media_absoluta_por_dp_combinado": 2.0000730553577215
+        },
+        "12": {
+          "antes": {
+            "n": 58,
+            "mediana": 47.0,
+            "min": 47,
+            "max": 48
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 47,
+            "min": 47,
+            "max": 47
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.7735767559926122
+        },
+        "13": {
+          "antes": {
+            "n": 58,
+            "mediana": 179.0,
+            "min": 179,
+            "max": 179
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 179,
+            "min": 179,
+            "max": 179
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "14": {
+          "antes": {
+            "n": 58,
+            "mediana": 94.0,
+            "min": 4,
+            "max": 170
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 131,
+            "min": 1,
+            "max": 255
+          },
+          "delta_mediana": 37.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.6018341214549612
+        },
+        "15": {
+          "antes": {
+            "n": 58,
+            "mediana": 7.0,
+            "min": 7,
+            "max": 7
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 9,
+            "min": 7,
+            "max": 10
+          },
+          "delta_mediana": 2.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.7298293461170102
+        },
+        "16": {
+          "antes": {
+            "n": 58,
+            "mediana": 83.0,
+            "min": 83,
+            "max": 83
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 83,
+            "min": 83,
+            "max": 83
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "17": {
+          "antes": {
+            "n": 58,
+            "mediana": 141.5,
+            "min": 8,
+            "max": 255
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 117,
+            "min": 8,
+            "max": 255
+          },
+          "delta_mediana": -24.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.1548508642157479
+        },
+        "18": {
+          "antes": {
+            "n": 58,
+            "mediana": 2.0,
+            "min": 1,
+            "max": 3
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 2,
+            "min": 0,
+            "max": 3
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.7400466351070478
+        },
+        "19": {
+          "antes": {
+            "n": 58,
+            "mediana": 223.0,
+            "min": 218,
+            "max": 224
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -223.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.9999276508495942
+        },
+        "20": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "21": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "22": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "23": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "24": {
+          "antes": {
+            "n": 58,
+            "mediana": 147.0,
+            "min": 6,
+            "max": 252
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -147.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.5776175555439573
+        },
+        "25": {
+          "antes": {
+            "n": 58,
+            "mediana": 17.5,
+            "min": 12,
+            "max": 23
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -17.5,
+          "efeito_media_absoluta_por_dp_combinado": 1.9516420901984854
+        },
+        "26": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "27": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "28": {
+          "antes": {
+            "n": 58,
+            "mediana": 98.5,
+            "min": 1,
+            "max": 253
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 104,
+            "min": 1,
+            "max": 255
+          },
+          "delta_mediana": 5.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.08691250191643779
+        },
+        "29": {
+          "antes": {
+            "n": 58,
+            "mediana": 7.0,
+            "min": 4,
+            "max": 9
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 6,
+            "min": 2,
+            "max": 9
+          },
+          "delta_mediana": -1.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.45426504897451636
+        },
+        "30": {
+          "antes": {
+            "n": 58,
+            "mediana": 13.0,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 15,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 2.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.12593288919678275
+        },
+        "31": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.14656481282510467
+        },
+        "32": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "33": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        }
+      },
+      "avaliacao_obd": {
+        "pontuacao": null,
+        "limiar": 1.4887892376681617,
+        "disparou": null
+      }
+    },
+    {
+      "arquivo": "live-1795929110736.ndjson",
+      "mono_s_primeiro_quadro": 72385.028309,
+      "intervalo_mono_s_da_troca": [
+        72384.978772,
+        72385.028309
+      ],
+      "direcao": "GNV → gasolina",
+      "janela_mp48_limpa": true,
+      "motivos_exclusao": [],
+      "n_mp48_antes_depois": [
+        58,
+        59
+      ],
+      "lacuna_maxima_mp48_s": 0.527067,
+      "byte12_no_primeiro_quadro": 37,
+      "obd": {
+        "rpm": {
+          "antes": {
+            "n": 12,
+            "mediana": 1626.0,
+            "min": 680,
+            "max": 1978
+          },
+          "depois": {
+            "n": 11,
+            "mediana": 892,
+            "min": 844,
+            "max": 1465
+          },
+          "delta_mediana": -734.0,
+          "amostras": [
+            [
+              -4.865067,
+              1978
+            ],
+            [
+              -4.381103,
+              1875
+            ],
+            [
+              -3.96173,
+              1780
+            ],
+            [
+              -3.476273,
+              1670
+            ],
+            [
+              -3.01908,
+              1523
+            ],
+            [
+              -2.462067,
+              1679
+            ],
+            [
+              -2.024419,
+              1741
+            ],
+            [
+              -1.560251,
+              1582
+            ],
+            [
+              -1.151444,
+              1288
+            ],
+            [
+              -0.76508,
+              1114
+            ],
+            [
+              -0.534327,
+              984
+            ],
+            [
+              -0.082171,
+              680
+            ],
+            [
+              0.327171,
+              1465
+            ],
+            [
+              0.803082,
+              1140
+            ],
+            [
+              1.233652,
+              987
+            ],
+            [
+              1.696591,
+              926
+            ],
+            [
+              2.186781,
+              892
+            ],
+            [
+              2.545552,
+              873
+            ],
+            [
+              2.914715,
+              844
+            ],
+            [
+              3.347173,
+              845
+            ],
+            [
+              3.820659,
+              878
+            ],
+            [
+              4.193189,
+              894
+            ],
+            [
+              4.693154,
+              883
+            ]
+          ],
+          "unidade_delta": "rpm"
+        },
+        "mapKpa": {
+          "antes": {
+            "n": 12,
+            "mediana": 37.5,
+            "min": 20,
+            "max": 98
+          },
+          "depois": {
+            "n": 11,
+            "mediana": 40,
+            "min": 34,
+            "max": 53
+          },
+          "delta_mediana": 2.5,
+          "amostras": [
+            [
+              -4.865067,
+              20
+            ],
+            [
+              -4.381103,
+              30
+            ],
+            [
+              -3.96173,
+              23
+            ],
+            [
+              -3.476273,
+              25
+            ],
+            [
+              -3.01908,
+              45
+            ],
+            [
+              -2.462067,
+              87
+            ],
+            [
+              -2.024419,
+              80
+            ],
+            [
+              -1.560251,
+              49
+            ],
+            [
+              -1.151444,
+              33
+            ],
+            [
+              -0.76508,
+              34
+            ],
+            [
+              -0.534327,
+              41
+            ],
+            [
+              -0.082171,
+              98
+            ],
+            [
+              0.327171,
+              52
+            ],
+            [
+              0.803082,
+              34
+            ],
+            [
+              1.233652,
+              35
+            ],
+            [
+              1.696591,
+              36
+            ],
+            [
+              2.186781,
+              37
+            ],
+            [
+              2.545552,
+              38
+            ],
+            [
+              2.914715,
+              40
+            ],
+            [
+              3.347173,
+              40
+            ],
+            [
+              3.820659,
+              51
+            ],
+            [
+              4.193189,
+              53
+            ],
+            [
+              4.693154,
+              50
+            ]
+          ],
+          "unidade_delta": "kPa"
+        },
+        "speedKmh": {
+          "antes": {
+            "n": 3,
+            "mediana": 17,
+            "min": 15,
+            "max": 20
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 14,
+            "min": 13,
+            "max": 16
+          },
+          "delta_mediana": -3,
+          "amostras": [
+            [
+              -4.689441,
+              20
+            ],
+            [
+              -2.846822,
+              15
+            ],
+            [
+              -1.010492,
+              17
+            ],
+            [
+              0.49907,
+              16
+            ],
+            [
+              2.346833,
+              14
+            ],
+            [
+              3.950463,
+              13
+            ]
+          ],
+          "unidade_delta": "km/h"
+        },
+        "loadPct": {
+          "antes": {
+            "n": 2,
+            "mediana": 3.9215686274509802,
+            "min": 3.9215686274509802,
+            "max": 3.9215686274509802
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 2.7450980392156863,
+            "min": 1.9607843137254901,
+            "max": 6.666666666666667
+          },
+          "delta_mediana": -1.176470588235294,
+          "amostras": [
+            [
+              -3.318371,
+              3.9215686274509802
+            ],
+            [
+              -1.409547,
+              3.9215686274509802
+            ],
+            [
+              0.032528,
+              6.666666666666667
+            ],
+            [
+              1.864759,
+              1.9607843137254901
+            ],
+            [
+              3.473166,
+              2.7450980392156863
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "timingDeg": {
+          "antes": {
+            "n": 3,
+            "mediana": 11,
+            "min": 3,
+            "max": 15
+          },
+          "depois": {
+            "n": 3,
+            "mediana": -7,
+            "min": -8.5,
+            "max": -5
+          },
+          "delta_mediana": -18,
+          "amostras": [
+            [
+              -4.240374,
+              3
+            ],
+            [
+              -2.357887,
+              11
+            ],
+            [
+              -0.69081,
+              15
+            ],
+            [
+              0.930856,
+              -5
+            ],
+            [
+              2.62497,
+              -8.5
+            ],
+            [
+              4.367531,
+              -7
+            ]
+          ],
+          "unidade_delta": "graus"
+        },
+        "stftB1": {
+          "antes": {
+            "n": 2,
+            "mediana": -3.125,
+            "min": -3.125,
+            "max": -3.125
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 1.5625,
+            "min": -7.03125,
+            "max": 10.9375
+          },
+          "delta_mediana": 4.6875,
+          "amostras": [
+            [
+              -3.318371,
+              -3.125
+            ],
+            [
+              -1.409547,
+              -3.125
+            ],
+            [
+              0.032528,
+              -7.03125
+            ],
+            [
+              1.864759,
+              1.5625
+            ],
+            [
+              3.473166,
+              10.9375
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "ltftB1": {
+          "antes": {
+            "n": 3,
+            "mediana": -17.1875,
+            "min": -21.875,
+            "max": -14.0625
+          },
+          "depois": {
+            "n": 3,
+            "mediana": -20.3125,
+            "min": -25,
+            "max": -17.1875
+          },
+          "delta_mediana": -3.125,
+          "amostras": [
+            [
+              -4.689441,
+              -14.0625
+            ],
+            [
+              -2.846822,
+              -21.875
+            ],
+            [
+              -1.010492,
+              -17.1875
+            ],
+            [
+              0.49907,
+              -20.3125
+            ],
+            [
+              2.346833,
+              -17.1875
+            ],
+            [
+              3.950463,
+              -25
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "o2B1S1V": {
+          "antes": {
+            "n": 3,
+            "mediana": 0.65,
+            "min": 0.02,
+            "max": 0.925
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 0.045,
+            "min": 0.035,
+            "max": 0.045
+          },
+          "delta_mediana": -0.605,
+          "amostras": [
+            [
+              -3.833938,
+              0.65
+            ],
+            [
+              -1.873401,
+              0.02
+            ],
+            [
+              -0.40587,
+              0.925
+            ],
+            [
+              1.359698,
+              0.035
+            ],
+            [
+              3.088032,
+              0.045
+            ],
+            [
+              4.853294,
+              0.045
+            ]
+          ],
+          "unidade_delta": "V"
+        },
+        "tpsPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 17.254901960784313,
+            "min": 13.72549019607843,
+            "max": 23.529411764705884
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 15.686274509803921,
+            "min": 15.294117647058824,
+            "max": 16.07843137254902
+          },
+          "delta_mediana": -1.568627450980392,
+          "amostras": [
+            [
+              -4.240374,
+              13.72549019607843
+            ],
+            [
+              -2.357887,
+              23.529411764705884
+            ],
+            [
+              -0.69081,
+              17.254901960784313
+            ],
+            [
+              0.930856,
+              15.294117647058824
+            ],
+            [
+              2.62497,
+              15.686274509803921
+            ],
+            [
+              4.367531,
+              16.07843137254902
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "pedalDPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 7.450980392156863,
+            "min": 7.450980392156863,
+            "max": 12.941176470588236
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 7.450980392156863,
+            "min": 7.450980392156863,
+            "max": 7.450980392156863
+          },
+          "delta_mediana": 0.0,
+          "amostras": [
+            [
+              -3.833938,
+              7.450980392156863
+            ],
+            [
+              -1.873401,
+              12.941176470588236
+            ],
+            [
+              -0.40587,
+              7.450980392156863
+            ],
+            [
+              1.359698,
+              7.450980392156863
+            ],
+            [
+              3.088032,
+              7.450980392156863
+            ],
+            [
+              4.853294,
+              7.450980392156863
+            ]
+          ],
+          "unidade_delta": "p.p."
+        }
+      },
+      "mp48": {
+        "rpm_b0_1": {
+          "antes": {
+            "n": 58,
+            "mediana": 1671.0,
+            "min": 724,
+            "max": 2062
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 885,
+            "min": 724,
+            "max": 1288
+          },
+          "delta_mediana": -786.0
+        },
+        "pulso_gas_ms_b6_7": {
+          "antes": {
+            "n": 58,
+            "mediana": 9.333760000000002,
+            "min": 3.7836800000000004,
+            "max": 23.185920000000003
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "delta_mediana": -9.333760000000002
+        },
+        "pedido_gasolina_ms_b8_9": {
+          "antes": {
+            "n": 58,
+            "mediana": 3.1628800000000004,
+            "min": 1.6537600000000001,
+            "max": 8.335360000000001
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 3.67104,
+            "min": 2.56,
+            "max": 11.27936
+          },
+          "delta_mediana": 0.5081599999999997
+        },
+        "estado_b11": {
+          "antes": {
+            "n": 58,
+            "mediana": 144.0,
+            "min": 144,
+            "max": 144
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 128,
+            "min": 128,
+            "max": 128
+          },
+          "delta_mediana": -16.0
+        },
+        "agua_raw_b12": {
+          "antes": {
+            "n": 58,
+            "mediana": 37.0,
+            "min": 37,
+            "max": 37
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 37,
+            "min": 37,
+            "max": 37
+          },
+          "delta_mediana": 0.0
+        },
+        "map_mbar_b17_18": {
+          "antes": {
+            "n": 58,
+            "mediana": 369.0,
+            "min": 168,
+            "max": 943
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 384,
+            "min": 325,
+            "max": 962
+          },
+          "delta_mediana": 15.0
+        },
+        "tensao_V_b19": {
+          "antes": {
+            "n": 58,
+            "mediana": 13.9375,
+            "min": 13.5625,
+            "max": 14.375
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null
+        },
+        "pulso_gas_banco_2_contagens_b24_25": {
+          "antes": {
+            "n": 58,
+            "mediana": 3463.0,
+            "min": 0,
+            "max": 8881
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -3463.0
+        },
+        "delta_rpm_b30_31": {
+          "antes": {
+            "n": 58,
+            "mediana": -30.5,
+            "min": -201,
+            "max": 114
+          },
+          "depois": {
+            "n": 59,
+            "mediana": -10,
+            "min": -139,
+            "max": 327
+          },
+          "delta_mediana": 20.5
+        }
+      },
+      "bytes_0_a_33": {
+        "0": {
+          "antes": {
+            "n": 58,
+            "mediana": 154.5,
+            "min": 8,
+            "max": 248
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 110,
+            "min": 8,
+            "max": 254
+          },
+          "delta_mediana": -44.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.45119414926788837
+        },
+        "1": {
+          "antes": {
+            "n": 58,
+            "mediana": 6.0,
+            "min": 2,
+            "max": 8
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 3,
+            "min": 2,
+            "max": 5
+          },
+          "delta_mediana": -3.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.46050117858925
+        },
+        "2": {
+          "antes": {
+            "n": 58,
+            "mediana": 129.0,
+            "min": 128,
+            "max": 130
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 58,
+            "min": 45,
+            "max": 129
+          },
+          "delta_mediana": -71.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.7454368914270877
+        },
+        "3": {
+          "antes": {
+            "n": 58,
+            "mediana": 27.5,
+            "min": 7,
+            "max": 86
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 29,
+            "min": 23,
+            "max": 88
+          },
+          "delta_mediana": 1.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.05590985580698334
+        },
+        "4": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "5": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "6": {
+          "antes": {
+            "n": 58,
+            "mediana": 112.5,
+            "min": 6,
+            "max": 244
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -112.5,
+          "efeito_media_absoluta_por_dp_combinado": 1.5750200168852897
+        },
+        "7": {
+          "antes": {
+            "n": 58,
+            "mediana": 14.0,
+            "min": 5,
+            "max": 35
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -14.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.6007697336236404
+        },
+        "8": {
+          "antes": {
+            "n": 58,
+            "mediana": 173.0,
+            "min": 9,
+            "max": 255
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 166,
+            "min": 19,
+            "max": 247
+          },
+          "delta_mediana": -7.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.07047484788407385
+        },
+        "9": {
+          "antes": {
+            "n": 58,
+            "mediana": 4.0,
+            "min": 2,
+            "max": 12
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 5,
+            "min": 3,
+            "max": 17
+          },
+          "delta_mediana": 1.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.1360406107767761
+        },
+        "10": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 8
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.2660259151286451
+        },
+        "11": {
+          "antes": {
+            "n": 58,
+            "mediana": 144.0,
+            "min": 144,
+            "max": 144
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 128,
+            "min": 128,
+            "max": 128
+          },
+          "delta_mediana": -16.0,
+          "efeito_media_absoluta_por_dp_combinado": 2.0000730553577215
+        },
+        "12": {
+          "antes": {
+            "n": 58,
+            "mediana": 37.0,
+            "min": 37,
+            "max": 37
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 37,
+            "min": 37,
+            "max": 37
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "13": {
+          "antes": {
+            "n": 58,
+            "mediana": 211.0,
+            "min": 210,
+            "max": 211
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 211,
+            "min": 210,
+            "max": 211
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.9787014191500576
+        },
+        "14": {
+          "antes": {
+            "n": 58,
+            "mediana": 133.5,
+            "min": 31,
+            "max": 222
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 182,
+            "min": 31,
+            "max": 235
+          },
+          "delta_mediana": 48.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.5544386079982557
+        },
+        "15": {
+          "antes": {
+            "n": 58,
+            "mediana": 7.0,
+            "min": 6,
+            "max": 9
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 10,
+            "min": 7,
+            "max": 10
+          },
+          "delta_mediana": 3.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.8889356589366482
+        },
+        "16": {
+          "antes": {
+            "n": 58,
+            "mediana": 65.0,
+            "min": 65,
+            "max": 65
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 65,
+            "min": 64,
+            "max": 65
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.7311041608976594
+        },
+        "17": {
+          "antes": {
+            "n": 58,
+            "mediana": 167.5,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 118,
+            "min": 9,
+            "max": 255
+          },
+          "delta_mediana": -49.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.330995564975933
+        },
+        "18": {
+          "antes": {
+            "n": 58,
+            "mediana": 1.0,
+            "min": 0,
+            "max": 3
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 1,
+            "min": 1,
+            "max": 3
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.17437171244886032
+        },
+        "19": {
+          "antes": {
+            "n": 58,
+            "mediana": 223.0,
+            "min": 217,
+            "max": 230
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -223.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.9998869386931637
+        },
+        "20": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "21": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "22": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "23": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "24": {
+          "antes": {
+            "n": 58,
+            "mediana": 111.0,
+            "min": 0,
+            "max": 246
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -111.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.5668205900070398
+        },
+        "25": {
+          "antes": {
+            "n": 58,
+            "mediana": 13.0,
+            "min": 0,
+            "max": 34
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -13.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.5636694178102357
+        },
+        "26": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "27": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "28": {
+          "antes": {
+            "n": 58,
+            "mediana": 157.5,
+            "min": 1,
+            "max": 248
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 155,
+            "min": 1,
+            "max": 253
+          },
+          "delta_mediana": -2.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.07983689809562927
+        },
+        "29": {
+          "antes": {
+            "n": 58,
+            "mediana": 4.0,
+            "min": 2,
+            "max": 14
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 5,
+            "min": 3,
+            "max": 17
+          },
+          "delta_mediana": 1.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.11206096623471445
+        },
+        "30": {
+          "antes": {
+            "n": 58,
+            "mediana": 184.0,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 213,
+            "min": 1,
+            "max": 253
+          },
+          "delta_mediana": 29.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.06331290973202056
+        },
+        "31": {
+          "antes": {
+            "n": 58,
+            "mediana": 255.0,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 255,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.10070357334600219
+        },
+        "32": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "33": {
+          "antes": {
+            "n": 58,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        }
+      },
+      "avaliacao_obd": {
+        "pontuacao": 1.0707964601769913,
+        "limiar": 1.4545454545454546,
+        "disparou": false
+      }
+    },
+    {
+      "arquivo": "live-1795930274173.ndjson",
+      "mono_s_primeiro_quadro": 72969.922379,
+      "intervalo_mono_s_da_troca": [
+        72969.870088,
+        72969.922379
+      ],
+      "direcao": "gasolina → GNV",
+      "janela_mp48_limpa": true,
+      "motivos_exclusao": [],
+      "n_mp48_antes_depois": [
+        52,
+        50
+      ],
+      "lacuna_maxima_mp48_s": 0.589956,
+      "byte12_no_primeiro_quadro": 62,
+      "obd": {
+        "rpm": {
+          "antes": {
+            "n": 11,
+            "mediana": 1934,
+            "min": 1846,
+            "max": 1964
+          },
+          "depois": {
+            "n": 11,
+            "mediana": 1919,
+            "min": 699,
+            "max": 2035
+          },
+          "delta_mediana": -15,
+          "amostras": [
+            [
+              -4.714661,
+              1846
+            ],
+            [
+              -4.266343,
+              1873
+            ],
+            [
+              -3.78257,
+              1887
+            ],
+            [
+              -3.23004,
+              1918
+            ],
+            [
+              -2.810387,
+              1935
+            ],
+            [
+              -2.420921,
+              1947
+            ],
+            [
+              -1.911722,
+              1962
+            ],
+            [
+              -1.483993,
+              1964
+            ],
+            [
+              -1.161188,
+              1941
+            ],
+            [
+              -0.480775,
+              1933
+            ],
+            [
+              -0.180194,
+              1934
+            ],
+            [
+              0.29975,
+              1944
+            ],
+            [
+              0.598063,
+              1948
+            ],
+            [
+              1.16042,
+              1961
+            ],
+            [
+              1.630307,
+              1982
+            ],
+            [
+              2.025358,
+              2035
+            ],
+            [
+              2.390509,
+              1919
+            ],
+            [
+              2.870732,
+              1502
+            ],
+            [
+              3.352986,
+              1036
+            ],
+            [
+              3.849641,
+              699
+            ],
+            [
+              4.20589,
+              1264
+            ],
+            [
+              4.852521,
+              939
+            ]
+          ],
+          "unidade_delta": "rpm"
+        },
+        "mapKpa": {
+          "antes": {
+            "n": 11,
+            "mediana": 92,
+            "min": 21,
+            "max": 99
+          },
+          "depois": {
+            "n": 11,
+            "mediana": 65,
+            "min": 22,
+            "max": 102
+          },
+          "delta_mediana": -27,
+          "amostras": [
+            [
+              -4.714661,
+              93
+            ],
+            [
+              -4.266343,
+              95
+            ],
+            [
+              -3.78257,
+              95
+            ],
+            [
+              -3.23004,
+              99
+            ],
+            [
+              -2.810387,
+              96
+            ],
+            [
+              -2.420921,
+              92
+            ],
+            [
+              -1.911722,
+              78
+            ],
+            [
+              -1.483993,
+              31
+            ],
+            [
+              -1.161188,
+              21
+            ],
+            [
+              -0.480775,
+              73
+            ],
+            [
+              -0.180194,
+              67
+            ],
+            [
+              0.29975,
+              98
+            ],
+            [
+              0.598063,
+              102
+            ],
+            [
+              1.16042,
+              97
+            ],
+            [
+              1.630307,
+              99
+            ],
+            [
+              2.025358,
+              65
+            ],
+            [
+              2.390509,
+              34
+            ],
+            [
+              2.870732,
+              22
+            ],
+            [
+              3.352986,
+              33
+            ],
+            [
+              3.849641,
+              97
+            ],
+            [
+              4.20589,
+              54
+            ],
+            [
+              4.852521,
+              50
+            ]
+          ],
+          "unidade_delta": "kPa"
+        },
+        "speedKmh": {
+          "antes": {
+            "n": 2,
+            "mediana": 64.0,
+            "min": 63,
+            "max": 65
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 64,
+            "min": 60,
+            "max": 65
+          },
+          "delta_mediana": 0.0,
+          "amostras": [
+            [
+              -3.017985,
+              63
+            ],
+            [
+              -1.375631,
+              65
+            ],
+            [
+              0.430498,
+              64
+            ],
+            [
+              2.142002,
+              65
+            ],
+            [
+              3.988061,
+              60
+            ]
+          ],
+          "unidade_delta": "km/h"
+        },
+        "loadPct": {
+          "antes": {
+            "n": 2,
+            "mediana": 11.764705882352942,
+            "min": 6.666666666666667,
+            "max": 16.862745098039216
+          },
+          "depois": {
+            "n": 2,
+            "mediana": 11.372549019607844,
+            "min": 3.9215686274509802,
+            "max": 18.823529411764707
+          },
+          "delta_mediana": -0.3921568627450984,
+          "amostras": [
+            [
+              -3.625061,
+              16.862745098039216
+            ],
+            [
+              -0.058331,
+              6.666666666666667
+            ],
+            [
+              1.761384,
+              18.823529411764707
+            ],
+            [
+              3.50136,
+              3.9215686274509802
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "timingDeg": {
+          "antes": {
+            "n": 3,
+            "mediana": 6.5,
+            "min": 4.5,
+            "max": 31.5
+          },
+          "depois": {
+            "n": 3,
+            "mediana": -8.5,
+            "min": -9.5,
+            "max": 6
+          },
+          "delta_mediana": -15.0,
+          "amostras": [
+            [
+              -4.538649,
+              4.5
+            ],
+            [
+              -2.723592,
+              6.5
+            ],
+            [
+              -0.94486,
+              31.5
+            ],
+            [
+              0.732794,
+              6
+            ],
+            [
+              2.561065,
+              -9.5
+            ],
+            [
+              4.419868,
+              -8.5
+            ]
+          ],
+          "unidade_delta": "graus"
+        },
+        "stftB1": {
+          "antes": {
+            "n": 2,
+            "mediana": 4.296875,
+            "min": 3.90625,
+            "max": 4.6875
+          },
+          "depois": {
+            "n": 2,
+            "mediana": 3.515625,
+            "min": 1.5625,
+            "max": 5.46875
+          },
+          "delta_mediana": -0.78125,
+          "amostras": [
+            [
+              -3.625061,
+              4.6875
+            ],
+            [
+              -0.058331,
+              3.90625
+            ],
+            [
+              1.761384,
+              1.5625
+            ],
+            [
+              3.50136,
+              5.46875
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "ltftB1": {
+          "antes": {
+            "n": 2,
+            "mediana": -4.296875,
+            "min": -21.09375,
+            "max": 12.5
+          },
+          "depois": {
+            "n": 3,
+            "mediana": -8.59375,
+            "min": -14.0625,
+            "max": 15.625
+          },
+          "delta_mediana": -4.296875,
+          "amostras": [
+            [
+              -3.017985,
+              12.5
+            ],
+            [
+              -1.375631,
+              -21.09375
+            ],
+            [
+              0.430498,
+              15.625
+            ],
+            [
+              2.142002,
+              -14.0625
+            ],
+            [
+              3.988061,
+              -8.59375
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "o2B1S1V": {
+          "antes": {
+            "n": 3,
+            "mediana": 0.395,
+            "min": 0.095,
+            "max": 0.855
+          },
+          "depois": {
+            "n": 2,
+            "mediana": 0.8049999999999999,
+            "min": 0.75,
+            "max": 0.86
+          },
+          "delta_mediana": 0.4099999999999999,
+          "amostras": [
+            [
+              -4.107822,
+              0.855
+            ],
+            [
+              -2.248405,
+              0.095
+            ],
+            [
+              -0.352501,
+              0.395
+            ],
+            [
+              1.35273,
+              0.86
+            ],
+            [
+              3.028324,
+              0.75
+            ]
+          ],
+          "unidade_delta": "V"
+        },
+        "tpsPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 30.19607843137255,
+            "min": 19.215686274509803,
+            "max": 30.58823529411765
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 14.509803921568627,
+            "min": 12.156862745098039,
+            "max": 63.529411764705884
+          },
+          "delta_mediana": -15.686274509803921,
+          "amostras": [
+            [
+              -4.538649,
+              30.58823529411765
+            ],
+            [
+              -2.723592,
+              30.19607843137255
+            ],
+            [
+              -0.94486,
+              19.215686274509803
+            ],
+            [
+              0.732794,
+              63.529411764705884
+            ],
+            [
+              2.561065,
+              12.156862745098039
+            ],
+            [
+              4.419868,
+              14.509803921568627
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "pedalDPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 33.72549019607843,
+            "min": 15.294117647058824,
+            "max": 35.294117647058826
+          },
+          "depois": {
+            "n": 2,
+            "mediana": 29.411764705882355,
+            "min": 7.450980392156863,
+            "max": 51.372549019607845
+          },
+          "delta_mediana": -4.313725490196077,
+          "amostras": [
+            [
+              -4.107822,
+              35.294117647058826
+            ],
+            [
+              -2.248405,
+              33.72549019607843
+            ],
+            [
+              -0.352501,
+              15.294117647058824
+            ],
+            [
+              1.35273,
+              51.372549019607845
+            ],
+            [
+              3.028324,
+              7.450980392156863
+            ]
+          ],
+          "unidade_delta": "p.p."
+        }
+      },
+      "mp48": {
+        "rpm_b0_1": {
+          "antes": {
+            "n": 52,
+            "mediana": 1938.0,
+            "min": 1808,
+            "max": 1982
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 1511.5,
+            "min": 693,
+            "max": 1987
+          },
+          "delta_mediana": -426.5
+        },
+        "pulso_gas_ms_b6_7": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 12.803840000000001,
+            "min": 0.0,
+            "max": 24.3072
+          },
+          "delta_mediana": 12.803840000000001
+        },
+        "pedido_gasolina_ms_b8_9": {
+          "antes": {
+            "n": 52,
+            "mediana": 8.811520000000002,
+            "min": 1.9404800000000002,
+            "max": 11.025920000000001
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 5.51552,
+            "min": 1.88416,
+            "max": 11.4304
+          },
+          "delta_mediana": -3.296000000000001
+        },
+        "estado_b11": {
+          "antes": {
+            "n": 52,
+            "mediana": 128.0,
+            "min": 128,
+            "max": 128
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 144.0,
+            "min": 144,
+            "max": 144
+          },
+          "delta_mediana": 16.0
+        },
+        "agua_raw_b12": {
+          "antes": {
+            "n": 52,
+            "mediana": 62.0,
+            "min": 62,
+            "max": 62
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 62.0,
+            "min": 62,
+            "max": 62
+          },
+          "delta_mediana": 0.0
+        },
+        "map_mbar_b17_18": {
+          "antes": {
+            "n": 52,
+            "mediana": 825.0,
+            "min": 256,
+            "max": 972
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 457.0,
+            "min": 207,
+            "max": 982
+          },
+          "delta_mediana": -368.0
+        },
+        "tensao_V_b19": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 12.8125,
+            "min": 3.6875,
+            "max": 13.9375
+          },
+          "delta_mediana": null
+        },
+        "pulso_gas_banco_2_contagens_b24_25": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 4453.0,
+            "min": 0,
+            "max": 9693
+          },
+          "delta_mediana": 4453.0
+        },
+        "delta_rpm_b30_31": {
+          "antes": {
+            "n": 52,
+            "mediana": 1.5,
+            "min": -52,
+            "max": 64
+          },
+          "depois": {
+            "n": 50,
+            "mediana": -48.0,
+            "min": -185,
+            "max": 37
+          },
+          "delta_mediana": -49.5
+        }
+      },
+      "bytes_0_a_33": {
+        "0": {
+          "antes": {
+            "n": 52,
+            "mediana": 146.0,
+            "min": 16,
+            "max": 190
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 166.5,
+            "min": 5,
+            "max": 224
+          },
+          "delta_mediana": 20.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.22597837840224172
+        },
+        "1": {
+          "antes": {
+            "n": 52,
+            "mediana": 7.0,
+            "min": 7,
+            "max": 7
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 5.5,
+            "min": 2,
+            "max": 7
+          },
+          "delta_mediana": -1.5,
+          "efeito_media_absoluta_por_dp_combinado": 1.1927778430501086
+        },
+        "2": {
+          "antes": {
+            "n": 52,
+            "mediana": 64.0,
+            "min": 63,
+            "max": 64
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 130.0,
+            "min": 64,
+            "max": 151
+          },
+          "delta_mediana": 66.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.7029639664183496
+        },
+        "3": {
+          "antes": {
+            "n": 52,
+            "mediana": 74.0,
+            "min": 16,
+            "max": 89
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 36.5,
+            "min": 11,
+            "max": 90
+          },
+          "delta_mediana": -37.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.6680452461881731
+        },
+        "4": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "5": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "6": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 139.5,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 139.5,
+          "efeito_media_absoluta_por_dp_combinado": 1.4733730451132334
+        },
+        "7": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 19.0,
+            "min": 0,
+            "max": 37
+          },
+          "delta_mediana": 19.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.5426867207353376
+        },
+        "8": {
+          "antes": {
+            "n": 52,
+            "mediana": 149.0,
+            "min": 2,
+            "max": 253
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 139.0,
+            "min": 7,
+            "max": 248
+          },
+          "delta_mediana": -10.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.18817863806919194
+        },
+        "9": {
+          "antes": {
+            "n": 52,
+            "mediana": 13.0,
+            "min": 2,
+            "max": 16
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 8.0,
+            "min": 2,
+            "max": 17
+          },
+          "delta_mediana": -5.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.5279377209216416
+        },
+        "10": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 8
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.5537546483112498
+        },
+        "11": {
+          "antes": {
+            "n": 52,
+            "mediana": 128.0,
+            "min": 128,
+            "max": 128
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 144.0,
+            "min": 144,
+            "max": 144
+          },
+          "delta_mediana": 16.0,
+          "efeito_media_absoluta_por_dp_combinado": 2.000384578409477
+        },
+        "12": {
+          "antes": {
+            "n": 52,
+            "mediana": 62.0,
+            "min": 62,
+            "max": 62
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 62.0,
+            "min": 62,
+            "max": 62
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "13": {
+          "antes": {
+            "n": 52,
+            "mediana": 209.0,
+            "min": 208,
+            "max": 211
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 209.0,
+            "min": 207,
+            "max": 210
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.605156236671139
+        },
+        "14": {
+          "antes": {
+            "n": 52,
+            "mediana": 104.0,
+            "min": 2,
+            "max": 246
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 116.0,
+            "min": 14,
+            "max": 252
+          },
+          "delta_mediana": 12.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.07641740452160538
+        },
+        "15": {
+          "antes": {
+            "n": 52,
+            "mediana": 8.0,
+            "min": 8,
+            "max": 10
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 7.0,
+            "min": 6,
+            "max": 9
+          },
+          "delta_mediana": -1.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.3079246178096375
+        },
+        "16": {
+          "antes": {
+            "n": 52,
+            "mediana": 71.0,
+            "min": 71,
+            "max": 71
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 72.0,
+            "min": 71,
+            "max": 73
+          },
+          "delta_mediana": 1.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.477729189303077
+        },
+        "17": {
+          "antes": {
+            "n": 52,
+            "mediana": 145.0,
+            "min": 0,
+            "max": 244
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 195.5,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 50.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.4159483812656768
+        },
+        "18": {
+          "antes": {
+            "n": 52,
+            "mediana": 3.0,
+            "min": 1,
+            "max": 3
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 1.0,
+            "min": 0,
+            "max": 3
+          },
+          "delta_mediana": -2.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.7660044332348064
+        },
+        "19": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 205.0,
+            "min": 59,
+            "max": 223
+          },
+          "delta_mediana": 205.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.9782055893757944
+        },
+        "20": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "21": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "22": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "23": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "24": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 113.0,
+            "min": 0,
+            "max": 251
+          },
+          "delta_mediana": 113.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.4615130231283544
+        },
+        "25": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 17.0,
+            "min": 0,
+            "max": 37
+          },
+          "delta_mediana": 17.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.4662779980820682
+        },
+        "26": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "27": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "28": {
+          "antes": {
+            "n": 52,
+            "mediana": 131.0,
+            "min": 2,
+            "max": 255
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 187.5,
+            "min": 1,
+            "max": 251
+          },
+          "delta_mediana": 56.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.19164454218970592
+        },
+        "29": {
+          "antes": {
+            "n": 52,
+            "mediana": 13.0,
+            "min": 3,
+            "max": 16
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 7.0,
+            "min": 2,
+            "max": 17
+          },
+          "delta_mediana": -6.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.5689432795217082
+        },
+        "30": {
+          "antes": {
+            "n": 52,
+            "mediana": 24.5,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 171.0,
+            "min": 1,
+            "max": 253
+          },
+          "delta_mediana": 146.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.37052294325073
+        },
+        "31": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 255.0,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 255.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.7157397055261401
+        },
+        "32": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "33": {
+          "antes": {
+            "n": 52,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 50,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        }
+      },
+      "avaliacao_obd": {
+        "pontuacao": 0.7288888888888887,
+        "limiar": 1.431111111111111,
+        "disparou": false
+      }
+    },
+    {
+      "arquivo": "live-1795931067336.ndjson",
+      "mono_s_primeiro_quadro": 73922.618651,
+      "intervalo_mono_s_da_troca": [
+        73922.531626,
+        73922.618651
+      ],
+      "direcao": "GNV → gasolina",
+      "janela_mp48_limpa": false,
+      "motivos_exclusao": [
+        "corte, transição, rotação baixa ou combustível divergente na janela"
+      ],
+      "n_mp48_antes_depois": [
+        51,
+        49
+      ],
+      "lacuna_maxima_mp48_s": 0.589513,
+      "byte12_no_primeiro_quadro": 52,
+      "obd": {
+        "rpm": {
+          "antes": {
+            "n": 11,
+            "mediana": 2000,
+            "min": 1927,
+            "max": 2087
+          },
+          "depois": {
+            "n": 11,
+            "mediana": 2232,
+            "min": 1993,
+            "max": 2520
+          },
+          "delta_mediana": 232,
+          "amostras": [
+            [
+              -4.747333,
+              2087
+            ],
+            [
+              -4.331605,
+              2059
+            ],
+            [
+              -3.881988,
+              2035
+            ],
+            [
+              -3.390761,
+              2036
+            ],
+            [
+              -2.827388,
+              1995
+            ],
+            [
+              -2.335222,
+              2002
+            ],
+            [
+              -1.967347,
+              1959
+            ],
+            [
+              -1.644561,
+              2000
+            ],
+            [
+              -1.199477,
+              1960
+            ],
+            [
+              -0.818857,
+              1982
+            ],
+            [
+              -0.403212,
+              1927
+            ],
+            [
+              0.075941,
+              1993
+            ],
+            [
+              0.585043,
+              1999
+            ],
+            [
+              1.168809,
+              2075
+            ],
+            [
+              1.589009,
+              2119
+            ],
+            [
+              2.155613,
+              2187
+            ],
+            [
+              2.446893,
+              2232
+            ],
+            [
+              2.729251,
+              2281
+            ],
+            [
+              3.21876,
+              2333
+            ],
+            [
+              3.616224,
+              2390
+            ],
+            [
+              4.101623,
+              2442
+            ],
+            [
+              4.712602,
+              2520
+            ]
+          ],
+          "unidade_delta": "rpm"
+        },
+        "mapKpa": {
+          "antes": {
+            "n": 11,
+            "mediana": 31,
+            "min": 19,
+            "max": 78
+          },
+          "depois": {
+            "n": 11,
+            "mediana": 101,
+            "min": 94,
+            "max": 102
+          },
+          "delta_mediana": 70,
+          "amostras": [
+            [
+              -4.747333,
+              19
+            ],
+            [
+              -4.331605,
+              22
+            ],
+            [
+              -3.881988,
+              30
+            ],
+            [
+              -3.390761,
+              20
+            ],
+            [
+              -2.827388,
+              73
+            ],
+            [
+              -2.335222,
+              78
+            ],
+            [
+              -1.967347,
+              48
+            ],
+            [
+              -1.644561,
+              31
+            ],
+            [
+              -1.199477,
+              20
+            ],
+            [
+              -0.818857,
+              64
+            ],
+            [
+              -0.403212,
+              75
+            ],
+            [
+              0.075941,
+              94
+            ],
+            [
+              0.585043,
+              102
+            ],
+            [
+              1.168809,
+              99
+            ],
+            [
+              1.589009,
+              101
+            ],
+            [
+              2.155613,
+              101
+            ],
+            [
+              2.446893,
+              101
+            ],
+            [
+              2.729251,
+              99
+            ],
+            [
+              3.21876,
+              101
+            ],
+            [
+              3.616224,
+              101
+            ],
+            [
+              4.101623,
+              99
+            ],
+            [
+              4.712602,
+              101
+            ]
+          ],
+          "unidade_delta": "kPa"
+        },
+        "speedKmh": {
+          "antes": {
+            "n": 3,
+            "mediana": 48,
+            "min": 47,
+            "max": 49
+          },
+          "depois": {
+            "n": 2,
+            "mediana": 54.5,
+            "min": 52,
+            "max": 57
+          },
+          "delta_mediana": 6.5,
+          "amostras": [
+            [
+              -3.719203,
+              49
+            ],
+            [
+              -1.835123,
+              48
+            ],
+            [
+              -0.272642,
+              47
+            ],
+            [
+              1.766245,
+              52
+            ],
+            [
+              3.367315,
+              57
+            ]
+          ],
+          "unidade_delta": "km/h"
+        },
+        "loadPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 8.627450980392156,
+            "min": 6.666666666666667,
+            "max": 10.980392156862745
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 22.745098039215687,
+            "min": 20,
+            "max": 24.705882352941178
+          },
+          "delta_mediana": 14.11764705882353,
+          "amostras": [
+            [
+              -4.158847,
+              6.666666666666667
+            ],
+            [
+              -2.252717,
+              10.980392156862745
+            ],
+            [
+              -0.640985,
+              8.627450980392156
+            ],
+            [
+              1.315555,
+              20
+            ],
+            [
+              2.890493,
+              22.745098039215687
+            ],
+            [
+              4.880277,
+              24.705882352941178
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "timingDeg": {
+          "antes": {
+            "n": 3,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 10,
+            "min": -1.5,
+            "max": 11
+          },
+          "delta_mediana": 10,
+          "amostras": [
+            [
+              -4.974705,
+              0
+            ],
+            [
+              -3.220365,
+              0
+            ],
+            [
+              -1.511654,
+              0
+            ],
+            [
+              0.251046,
+              -1.5
+            ],
+            [
+              2.281906,
+              10
+            ],
+            [
+              3.773549,
+              11
+            ]
+          ],
+          "unidade_delta": "graus"
+        },
+        "stftB1": {
+          "antes": {
+            "n": 3,
+            "mediana": -1.5625,
+            "min": -3.90625,
+            "max": 3.90625
+          },
+          "depois": {
+            "n": 3,
+            "mediana": -5.46875,
+            "min": -6.25,
+            "max": -0.78125
+          },
+          "delta_mediana": -3.90625,
+          "amostras": [
+            [
+              -4.158847,
+              3.90625
+            ],
+            [
+              -2.252717,
+              -3.90625
+            ],
+            [
+              -0.640985,
+              -1.5625
+            ],
+            [
+              1.315555,
+              -0.78125
+            ],
+            [
+              2.890493,
+              -5.46875
+            ],
+            [
+              4.880277,
+              -6.25
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "ltftB1": {
+          "antes": {
+            "n": 3,
+            "mediana": -15.625,
+            "min": -23.4375,
+            "max": -7.8125
+          },
+          "depois": {
+            "n": 2,
+            "mediana": 16.015625,
+            "min": 14.84375,
+            "max": 17.1875
+          },
+          "delta_mediana": 31.640625,
+          "amostras": [
+            [
+              -3.719203,
+              -23.4375
+            ],
+            [
+              -1.835123,
+              -15.625
+            ],
+            [
+              -0.272642,
+              -7.8125
+            ],
+            [
+              1.766245,
+              14.84375
+            ],
+            [
+              3.367315,
+              17.1875
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "o2B1S1V": {
+          "antes": {
+            "n": 3,
+            "mediana": 0.335,
+            "min": 0,
+            "max": 0.89
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 0.085,
+            "min": 0.05,
+            "max": 0.84
+          },
+          "delta_mediana": -0.25,
+          "amostras": [
+            [
+              -4.629754,
+              0
+            ],
+            [
+              -2.583961,
+              0.89
+            ],
+            [
+              -1.071783,
+              0.335
+            ],
+            [
+              0.809163,
+              0.05
+            ],
+            [
+              2.530144,
+              0.84
+            ],
+            [
+              4.323527,
+              0.085
+            ]
+          ],
+          "unidade_delta": "V"
+        },
+        "tpsPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 12.941176470588236,
+            "min": 12.941176470588236,
+            "max": 13.72549019607843
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 86.66666666666667,
+            "min": 46.666666666666664,
+            "max": 86.66666666666667
+          },
+          "delta_mediana": 73.72549019607844,
+          "amostras": [
+            [
+              -4.974705,
+              12.941176470588236
+            ],
+            [
+              -3.220365,
+              13.72549019607843
+            ],
+            [
+              -1.511654,
+              12.941176470588236
+            ],
+            [
+              0.251046,
+              46.666666666666664
+            ],
+            [
+              2.281906,
+              86.66666666666667
+            ],
+            [
+              3.773549,
+              86.66666666666667
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "pedalDPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 16.470588235294116,
+            "min": 7.450980392156863,
+            "max": 17.647058823529413
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 74.90196078431373,
+            "min": 64.70588235294117,
+            "max": 74.90196078431373
+          },
+          "delta_mediana": 58.43137254901961,
+          "amostras": [
+            [
+              -4.629754,
+              7.450980392156863
+            ],
+            [
+              -2.583961,
+              17.647058823529413
+            ],
+            [
+              -1.071783,
+              16.470588235294116
+            ],
+            [
+              0.809163,
+              74.90196078431373
+            ],
+            [
+              2.530144,
+              64.70588235294117
+            ],
+            [
+              4.323527,
+              74.90196078431373
+            ]
+          ],
+          "unidade_delta": "p.p."
+        }
+      },
+      "mp48": {
+        "rpm_b0_1": {
+          "antes": {
+            "n": 51,
+            "mediana": 1999,
+            "min": 1884,
+            "max": 2187
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 2245,
+            "min": 1933,
+            "max": 2537
+          },
+          "delta_mediana": 246
+        },
+        "pulso_gas_ms_b6_7": {
+          "antes": {
+            "n": 51,
+            "mediana": 10.2528,
+            "min": 0.0,
+            "max": 21.273600000000002
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "delta_mediana": -10.2528
+        },
+        "pedido_gasolina_ms_b8_9": {
+          "antes": {
+            "n": 51,
+            "mediana": 3.8912000000000004,
+            "min": 0.0,
+            "max": 7.72864
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 10.516480000000001,
+            "min": 6.960640000000001,
+            "max": 11.335680000000002
+          },
+          "delta_mediana": 6.625280000000001
+        },
+        "estado_b11": {
+          "antes": {
+            "n": 51,
+            "mediana": 144,
+            "min": 144,
+            "max": 148
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 160,
+            "min": 128,
+            "max": 160
+          },
+          "delta_mediana": 16
+        },
+        "agua_raw_b12": {
+          "antes": {
+            "n": 51,
+            "mediana": 52,
+            "min": 52,
+            "max": 52
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 52,
+            "min": 52,
+            "max": 52
+          },
+          "delta_mediana": 0
+        },
+        "map_mbar_b17_18": {
+          "antes": {
+            "n": 51,
+            "mediana": 413,
+            "min": 168,
+            "max": 786
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 982,
+            "min": 825,
+            "max": 982
+          },
+          "delta_mediana": 569
+        },
+        "tensao_V_b19": {
+          "antes": {
+            "n": 51,
+            "mediana": 13.9375,
+            "min": 13.5625,
+            "max": 14.0625
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null
+        },
+        "pulso_gas_banco_2_contagens_b24_25": {
+          "antes": {
+            "n": 51,
+            "mediana": 3850,
+            "min": 0,
+            "max": 8140
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -3850
+        },
+        "delta_rpm_b30_31": {
+          "antes": {
+            "n": 51,
+            "mediana": -6,
+            "min": -169,
+            "max": 121
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 7,
+            "min": -13,
+            "max": 23
+          },
+          "delta_mediana": 13
+        }
+      },
+      "bytes_0_a_33": {
+        "0": {
+          "antes": {
+            "n": 51,
+            "mediana": 188,
+            "min": 3,
+            "max": 249
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 193,
+            "min": 5,
+            "max": 253
+          },
+          "delta_mediana": 5,
+          "efeito_media_absoluta_por_dp_combinado": 0.09506167494623452
+        },
+        "1": {
+          "antes": {
+            "n": 51,
+            "mediana": 7,
+            "min": 7,
+            "max": 8
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 8,
+            "min": 7,
+            "max": 9
+          },
+          "delta_mediana": 1,
+          "efeito_media_absoluta_por_dp_combinado": 1.1843479226608178
+        },
+        "2": {
+          "antes": {
+            "n": 51,
+            "mediana": 170,
+            "min": 169,
+            "max": 171
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 96,
+            "min": 70,
+            "max": 167
+          },
+          "delta_mediana": -74,
+          "efeito_media_absoluta_por_dp_combinado": 1.7733142711129677
+        },
+        "3": {
+          "antes": {
+            "n": 51,
+            "mediana": 32,
+            "min": 7,
+            "max": 70
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 90,
+            "min": 74,
+            "max": 90
+          },
+          "delta_mediana": 58,
+          "efeito_media_absoluta_por_dp_combinado": 1.6413602032193984
+        },
+        "4": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "5": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "6": {
+          "antes": {
+            "n": 51,
+            "mediana": 118,
+            "min": 0,
+            "max": 245
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -118,
+          "efeito_media_absoluta_por_dp_combinado": 1.4250444742157866
+        },
+        "7": {
+          "antes": {
+            "n": 51,
+            "mediana": 15,
+            "min": 0,
+            "max": 32
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -15,
+          "efeito_media_absoluta_por_dp_combinado": 1.5774326012309057
+        },
+        "8": {
+          "antes": {
+            "n": 51,
+            "mediana": 137,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 126,
+            "min": 0,
+            "max": 245
+          },
+          "delta_mediana": -11,
+          "efeito_media_absoluta_por_dp_combinado": 0.3111762882152984
+        },
+        "9": {
+          "antes": {
+            "n": 51,
+            "mediana": 5,
+            "min": 0,
+            "max": 11
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 16,
+            "min": 10,
+            "max": 17
+          },
+          "delta_mediana": 11,
+          "efeito_media_absoluta_por_dp_combinado": 1.7920165736489697
+        },
+        "10": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "11": {
+          "antes": {
+            "n": 51,
+            "mediana": 144,
+            "min": 144,
+            "max": 148
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 160,
+            "min": 128,
+            "max": 160
+          },
+          "delta_mediana": 16,
+          "efeito_media_absoluta_por_dp_combinado": 0.1767753272277655
+        },
+        "12": {
+          "antes": {
+            "n": 51,
+            "mediana": 52,
+            "min": 52,
+            "max": 52
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 52,
+            "min": 52,
+            "max": 52
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "13": {
+          "antes": {
+            "n": 51,
+            "mediana": 244,
+            "min": 244,
+            "max": 245
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 245,
+            "min": 244,
+            "max": 245
+          },
+          "delta_mediana": 1,
+          "efeito_media_absoluta_por_dp_combinado": 1.1268812353906916
+        },
+        "14": {
+          "antes": {
+            "n": 51,
+            "mediana": 111,
+            "min": 9,
+            "max": 253
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 159,
+            "min": 142,
+            "max": 169
+          },
+          "delta_mediana": 48,
+          "efeito_media_absoluta_por_dp_combinado": 0.6458299572348003
+        },
+        "15": {
+          "antes": {
+            "n": 51,
+            "mediana": 7,
+            "min": 6,
+            "max": 9
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 7,
+            "min": 7,
+            "max": 7
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": 0.46846929988402913
+        },
+        "16": {
+          "antes": {
+            "n": 51,
+            "mediana": 84,
+            "min": 84,
+            "max": 84
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 84,
+            "min": 84,
+            "max": 84
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "17": {
+          "antes": {
+            "n": 51,
+            "mediana": 157,
+            "min": 0,
+            "max": 254
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 214,
+            "min": 57,
+            "max": 214
+          },
+          "delta_mediana": 57,
+          "efeito_media_absoluta_por_dp_combinado": 0.9620252271948642
+        },
+        "18": {
+          "antes": {
+            "n": 51,
+            "mediana": 1,
+            "min": 0,
+            "max": 3
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 3,
+            "min": 3,
+            "max": 3
+          },
+          "delta_mediana": 2,
+          "efeito_media_absoluta_por_dp_combinado": 1.514140383673225
+        },
+        "19": {
+          "antes": {
+            "n": 51,
+            "mediana": 223,
+            "min": 217,
+            "max": 225
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -223,
+          "efeito_media_absoluta_por_dp_combinado": 2.000182609239516
+        },
+        "20": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "21": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "22": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "23": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "24": {
+          "antes": {
+            "n": 51,
+            "mediana": 118,
+            "min": 0,
+            "max": 253
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -118,
+          "efeito_media_absoluta_por_dp_combinado": 1.3798649081223544
+        },
+        "25": {
+          "antes": {
+            "n": 51,
+            "mediana": 15,
+            "min": 0,
+            "max": 31
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -15,
+          "efeito_media_absoluta_por_dp_combinado": 1.580670664043775
+        },
+        "26": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "27": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "28": {
+          "antes": {
+            "n": 51,
+            "mediana": 109,
+            "min": 0,
+            "max": 249
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 147,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 38,
+          "efeito_media_absoluta_por_dp_combinado": 0.3579026770670128
+        },
+        "29": {
+          "antes": {
+            "n": 51,
+            "mediana": 6,
+            "min": 0,
+            "max": 11
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 16,
+            "min": 11,
+            "max": 17
+          },
+          "delta_mediana": 10,
+          "efeito_media_absoluta_por_dp_combinado": 1.794248333795092
+        },
+        "30": {
+          "antes": {
+            "n": 51,
+            "mediana": 190,
+            "min": 0,
+            "max": 254
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 11,
+            "min": 1,
+            "max": 255
+          },
+          "delta_mediana": -179,
+          "efeito_media_absoluta_por_dp_combinado": 0.788215628655166
+        },
+        "31": {
+          "antes": {
+            "n": 51,
+            "mediana": 255,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": -255,
+          "efeito_media_absoluta_por_dp_combinado": 0.7474031085868436
+        },
+        "32": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "33": {
+          "antes": {
+            "n": 51,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 49,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        }
+      },
+      "avaliacao_obd": {
+        "pontuacao": 0.8333333333333334,
+        "limiar": 1.424778761061947,
+        "disparou": false
+      }
+    },
+    {
+      "arquivo": "live-1795933311296.ndjson",
+      "mono_s_primeiro_quadro": 76408.520221,
+      "intervalo_mono_s_da_troca": [
+        76408.090072,
+        76408.520221
+      ],
+      "direcao": "gasolina → GNV",
+      "janela_mp48_limpa": false,
+      "motivos_exclusao": [
+        "corte, transição, rotação baixa ou combustível divergente na janela"
+      ],
+      "n_mp48_antes_depois": [
+        56,
+        59
+      ],
+      "lacuna_maxima_mp48_s": 0.52198,
+      "byte12_no_primeiro_quadro": 61,
+      "obd": {
+        "rpm": {
+          "antes": {
+            "n": 11,
+            "mediana": 3007,
+            "min": 2894,
+            "max": 3115
+          },
+          "depois": {
+            "n": 12,
+            "mediana": 3158.5,
+            "min": 3043,
+            "max": 3242
+          },
+          "delta_mediana": 151.5,
+          "amostras": [
+            [
+              -4.705724,
+              2894
+            ],
+            [
+              -4.291706,
+              2923
+            ],
+            [
+              -3.814572,
+              2967
+            ],
+            [
+              -3.355693,
+              2945
+            ],
+            [
+              -2.888017,
+              2987
+            ],
+            [
+              -2.443666,
+              3007
+            ],
+            [
+              -2.028293,
+              3045
+            ],
+            [
+              -1.541018,
+              3077
+            ],
+            [
+              -1.12829,
+              3115
+            ],
+            [
+              -0.652939,
+              3091
+            ],
+            [
+              -0.268622,
+              3080
+            ],
+            [
+              0.118663,
+              3096
+            ],
+            [
+              0.638841,
+              3113
+            ],
+            [
+              0.985098,
+              3144
+            ],
+            [
+              1.469137,
+              3185
+            ],
+            [
+              1.98282,
+              3227
+            ],
+            [
+              2.325535,
+              3234
+            ],
+            [
+              2.749385,
+              3242
+            ],
+            [
+              3.178836,
+              3189
+            ],
+            [
+              3.631654,
+              3164
+            ],
+            [
+              4.124865,
+              3153
+            ],
+            [
+              4.518521,
+              3108
+            ],
+            [
+              4.938055,
+              3043
+            ]
+          ],
+          "unidade_delta": "rpm"
+        },
+        "mapKpa": {
+          "antes": {
+            "n": 11,
+            "mediana": 82,
+            "min": 15,
+            "max": 92
+          },
+          "depois": {
+            "n": 12,
+            "mediana": 42.0,
+            "min": 14,
+            "max": 99
+          },
+          "delta_mediana": -40.0,
+          "amostras": [
+            [
+              -4.705724,
+              90
+            ],
+            [
+              -4.291706,
+              83
+            ],
+            [
+              -3.814572,
+              71
+            ],
+            [
+              -3.355693,
+              35
+            ],
+            [
+              -2.888017,
+              92
+            ],
+            [
+              -2.443666,
+              90
+            ],
+            [
+              -2.028293,
+              88
+            ],
+            [
+              -1.541018,
+              82
+            ],
+            [
+              -1.12829,
+              79
+            ],
+            [
+              -0.652939,
+              24
+            ],
+            [
+              -0.268622,
+              15
+            ],
+            [
+              0.118663,
+              81
+            ],
+            [
+              0.638841,
+              97
+            ],
+            [
+              0.985098,
+              99
+            ],
+            [
+              1.469137,
+              99
+            ],
+            [
+              1.98282,
+              92
+            ],
+            [
+              2.325535,
+              62
+            ],
+            [
+              2.749385,
+              22
+            ],
+            [
+              3.178836,
+              14
+            ],
+            [
+              3.631654,
+              14
+            ],
+            [
+              4.124865,
+              14
+            ],
+            [
+              4.518521,
+              14
+            ],
+            [
+              4.938055,
+              15
+            ]
+          ],
+          "unidade_delta": "kPa"
+        },
+        "speedKmh": {
+          "antes": {
+            "n": 3,
+            "mediana": 73,
+            "min": 71,
+            "max": 75
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 76,
+            "min": 75,
+            "max": 78
+          },
+          "delta_mediana": 3,
+          "amostras": [
+            [
+              -4.165817,
+              71
+            ],
+            [
+              -2.313444,
+              73
+            ],
+            [
+              -0.481998,
+              75
+            ],
+            [
+              1.15031,
+              76
+            ],
+            [
+              2.881535,
+              78
+            ],
+            [
+              4.646773,
+              75
+            ]
+          ],
+          "unidade_delta": "km/h"
+        },
+        "loadPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 24.705882352941178,
+            "min": 20.784313725490197,
+            "max": 26.666666666666668
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 11.764705882352942,
+            "min": 2.7450980392156863,
+            "max": 31.764705882352942
+          },
+          "delta_mediana": -12.941176470588236,
+          "amostras": [
+            [
+              -4.533581,
+              24.705882352941178
+            ],
+            [
+              -2.715006,
+              26.666666666666668
+            ],
+            [
+              -0.995764,
+              20.784313725490197
+            ],
+            [
+              0.767808,
+              31.764705882352942
+            ],
+            [
+              2.47045,
+              11.764705882352942
+            ],
+            [
+              4.298834,
+              2.7450980392156863
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "timingDeg": {
+          "antes": {
+            "n": 3,
+            "mediana": 3.5,
+            "min": 0,
+            "max": 12.5
+          },
+          "depois": {
+            "n": 2,
+            "mediana": 1.75,
+            "min": 0,
+            "max": 3.5
+          },
+          "delta_mediana": -1.75,
+          "amostras": [
+            [
+              -3.633479,
+              3.5
+            ],
+            [
+              -1.856389,
+              12.5
+            ],
+            [
+              -0.181527,
+              0
+            ],
+            [
+              1.642094,
+              3.5
+            ],
+            [
+              3.363322,
+              0
+            ]
+          ],
+          "unidade_delta": "graus"
+        },
+        "stftB1": {
+          "antes": {
+            "n": 3,
+            "mediana": -4.6875,
+            "min": -4.6875,
+            "max": -3.125
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 0,
+            "min": 0,
+            "max": 3.125
+          },
+          "delta_mediana": 4.6875,
+          "amostras": [
+            [
+              -4.533581,
+              -4.6875
+            ],
+            [
+              -2.715006,
+              -4.6875
+            ],
+            [
+              -0.995764,
+              -3.125
+            ],
+            [
+              0.767808,
+              3.125
+            ],
+            [
+              2.47045,
+              0
+            ],
+            [
+              4.298834,
+              0
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "ltftB1": {
+          "antes": {
+            "n": 3,
+            "mediana": -0.78125,
+            "min": -1.5625,
+            "max": 6.25
+          },
+          "depois": {
+            "n": 3,
+            "mediana": -0.78125,
+            "min": -0.78125,
+            "max": 6.25
+          },
+          "delta_mediana": 0.0,
+          "amostras": [
+            [
+              -4.165817,
+              6.25
+            ],
+            [
+              -2.313444,
+              -1.5625
+            ],
+            [
+              -0.481998,
+              -0.78125
+            ],
+            [
+              1.15031,
+              6.25
+            ],
+            [
+              2.881535,
+              -0.78125
+            ],
+            [
+              4.646773,
+              -0.78125
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "o2B1S1V": {
+          "antes": {
+            "n": 3,
+            "mediana": 0.865,
+            "min": 0.245,
+            "max": 0.88
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 0.74,
+            "min": 0,
+            "max": 0.8
+          },
+          "delta_mediana": -0.125,
+          "amostras": [
+            [
+              -4.992025,
+              0.865
+            ],
+            [
+              -3.228177,
+              0.88
+            ],
+            [
+              -1.411758,
+              0.245
+            ],
+            [
+              0.294986,
+              0.8
+            ],
+            [
+              2.11284,
+              0.74
+            ],
+            [
+              3.790803,
+              0
+            ]
+          ],
+          "unidade_delta": "V"
+        },
+        "tpsPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 20.392156862745097,
+            "min": 14.509803921568627,
+            "max": 32.94117647058823
+          },
+          "depois": {
+            "n": 2,
+            "mediana": 36.27450980392157,
+            "min": 14.509803921568627,
+            "max": 58.03921568627451
+          },
+          "delta_mediana": 15.882352941176471,
+          "amostras": [
+            [
+              -3.633479,
+              20.392156862745097
+            ],
+            [
+              -1.856389,
+              32.94117647058823
+            ],
+            [
+              -0.181527,
+              14.509803921568627
+            ],
+            [
+              1.642094,
+              58.03921568627451
+            ],
+            [
+              3.363322,
+              14.509803921568627
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "pedalDPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 26.274509803921568,
+            "min": 20.784313725490197,
+            "max": 27.058823529411764
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 21.176470588235293,
+            "min": 7.450980392156863,
+            "max": 25.49019607843137
+          },
+          "delta_mediana": -5.098039215686274,
+          "amostras": [
+            [
+              -4.992025,
+              27.058823529411764
+            ],
+            [
+              -3.228177,
+              20.784313725490197
+            ],
+            [
+              -1.411758,
+              26.274509803921568
+            ],
+            [
+              0.294986,
+              25.49019607843137
+            ],
+            [
+              2.11284,
+              21.176470588235293
+            ],
+            [
+              3.790803,
+              7.450980392156863
+            ]
+          ],
+          "unidade_delta": "p.p."
+        }
+      },
+      "mp48": {
+        "rpm_b0_1": {
+          "antes": {
+            "n": 56,
+            "mediana": 2994.0,
+            "min": 2865,
+            "max": 3114
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 3180,
+            "min": 3026,
+            "max": 3247
+          },
+          "delta_mediana": 186.0
+        },
+        "pulso_gas_ms_b6_7": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 19.63776,
+            "min": 0.0,
+            "max": 27.35104
+          },
+          "delta_mediana": 19.63776
+        },
+        "pedido_gasolina_ms_b8_9": {
+          "antes": {
+            "n": 56,
+            "mediana": 8.48384,
+            "min": 1.6844800000000002,
+            "max": 9.5744
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 8.19968,
+            "min": 0.0,
+            "max": 12.26496
+          },
+          "delta_mediana": -0.28415999999999997
+        },
+        "estado_b11": {
+          "antes": {
+            "n": 56,
+            "mediana": 128.0,
+            "min": 128,
+            "max": 128
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 144,
+            "min": 144,
+            "max": 148
+          },
+          "delta_mediana": 16.0
+        },
+        "agua_raw_b12": {
+          "antes": {
+            "n": 56,
+            "mediana": 61.0,
+            "min": 61,
+            "max": 61
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 61,
+            "min": 61,
+            "max": 61
+          },
+          "delta_mediana": 0.0
+        },
+        "map_mbar_b17_18": {
+          "antes": {
+            "n": 56,
+            "mediana": 815.0,
+            "min": 168,
+            "max": 894
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 727,
+            "min": 149,
+            "max": 982
+          },
+          "delta_mediana": -88.0
+        },
+        "tensao_V_b19": {
+          "antes": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 13.875,
+            "min": 13.5625,
+            "max": 14.0625
+          },
+          "delta_mediana": null
+        },
+        "pulso_gas_banco_2_contagens_b24_25": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 7600,
+            "min": 0,
+            "max": 10741
+          },
+          "delta_mediana": 7600.0
+        },
+        "delta_rpm_b30_31": {
+          "antes": {
+            "n": 56,
+            "mediana": 4.0,
+            "min": -155,
+            "max": 92
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": -64,
+            "max": 103
+          },
+          "delta_mediana": -4.0
+        }
+      },
+      "bytes_0_a_33": {
+        "0": {
+          "antes": {
+            "n": 56,
+            "mediana": 123.0,
+            "min": 7,
+            "max": 251
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 110,
+            "min": 2,
+            "max": 254
+          },
+          "delta_mediana": -13.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.18088778556912835
+        },
+        "1": {
+          "antes": {
+            "n": 56,
+            "mediana": 11.0,
+            "min": 11,
+            "max": 12
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 12,
+            "min": 11,
+            "max": 12
+          },
+          "delta_mediana": 1.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.424065775396893
+        },
+        "2": {
+          "antes": {
+            "n": 56,
+            "mediana": 64.0,
+            "min": 63,
+            "max": 64
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 123,
+            "min": 68,
+            "max": 155
+          },
+          "delta_mediana": 59.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.682141047845764
+        },
+        "3": {
+          "antes": {
+            "n": 56,
+            "mediana": 73.0,
+            "min": 7,
+            "max": 81
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 64,
+            "min": 5,
+            "max": 90
+          },
+          "delta_mediana": -9.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.5309499146539768
+        },
+        "4": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "5": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "6": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 67,
+            "min": 0,
+            "max": 250
+          },
+          "delta_mediana": 67.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.131479201352696
+        },
+        "7": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 29,
+            "min": 0,
+            "max": 41
+          },
+          "delta_mediana": 29.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.248257283083586
+        },
+        "8": {
+          "antes": {
+            "n": 56,
+            "mediana": 146.0,
+            "min": 36,
+            "max": 245
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 64,
+            "min": 0,
+            "max": 241
+          },
+          "delta_mediana": -82.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.7645370201516025
+        },
+        "9": {
+          "antes": {
+            "n": 56,
+            "mediana": 12.0,
+            "min": 2,
+            "max": 14
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 12,
+            "min": 0,
+            "max": 18
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.3710213651836888
+        },
+        "10": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "11": {
+          "antes": {
+            "n": 56,
+            "mediana": 128.0,
+            "min": 128,
+            "max": 128
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 144,
+            "min": 144,
+            "max": 148
+          },
+          "delta_mediana": 16.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.9760230075153438
+        },
+        "12": {
+          "antes": {
+            "n": 56,
+            "mediana": 61.0,
+            "min": 61,
+            "max": 61
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 61,
+            "min": 61,
+            "max": 61
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "13": {
+          "antes": {
+            "n": 56,
+            "mediana": 253.0,
+            "min": 253,
+            "max": 253
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 253,
+            "min": 253,
+            "max": 253
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "14": {
+          "antes": {
+            "n": 56,
+            "mediana": 86.0,
+            "min": 17,
+            "max": 253
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 85,
+            "min": 3,
+            "max": 255
+          },
+          "delta_mediana": -1.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.23138641651885025
+        },
+        "15": {
+          "antes": {
+            "n": 56,
+            "mediana": 6.0,
+            "min": 6,
+            "max": 8
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 7,
+            "min": 6,
+            "max": 9
+          },
+          "delta_mediana": 1.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.006691051773442
+        },
+        "16": {
+          "antes": {
+            "n": 56,
+            "mediana": 73.0,
+            "min": 73,
+            "max": 73
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 73,
+            "min": 73,
+            "max": 74
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.079658416640761
+        },
+        "17": {
+          "antes": {
+            "n": 56,
+            "mediana": 86.0,
+            "min": 0,
+            "max": 254
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 149,
+            "min": 8,
+            "max": 247
+          },
+          "delta_mediana": 63.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.8484300005515183
+        },
+        "18": {
+          "antes": {
+            "n": 56,
+            "mediana": 3.0,
+            "min": 0,
+            "max": 3
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 2,
+            "min": 0,
+            "max": 3
+          },
+          "delta_mediana": -1.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.6591983130472489
+        },
+        "19": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 222,
+            "min": 217,
+            "max": 225
+          },
+          "delta_mediana": 222.0,
+          "efeito_media_absoluta_por_dp_combinado": 2.0004247869225518
+        },
+        "20": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "21": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "22": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "23": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "24": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 81,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 81.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.1469839598524905
+        },
+        "25": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 29,
+            "min": 0,
+            "max": 41
+          },
+          "delta_mediana": 29.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.2492867214384342
+        },
+        "26": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "27": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "28": {
+          "antes": {
+            "n": 56,
+            "mediana": 127.0,
+            "min": 10,
+            "max": 248
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 72,
+            "min": 0,
+            "max": 253
+          },
+          "delta_mediana": -55.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.42398258162713004
+        },
+        "29": {
+          "antes": {
+            "n": 56,
+            "mediana": 12.5,
+            "min": 2,
+            "max": 14
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 12,
+            "min": 0,
+            "max": 19
+          },
+          "delta_mediana": -0.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.3893508222287889
+        },
+        "30": {
+          "antes": {
+            "n": 56,
+            "mediana": 12.5,
+            "min": 0,
+            "max": 254
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 103,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 90.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.3801066481327163
+        },
+        "31": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.34601165835410913
+        },
+        "32": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "33": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 59,
+            "mediana": 0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        }
+      },
+      "avaliacao_obd": {
+        "pontuacao": 0.3888888888888889,
+        "limiar": 1.5913461538461535,
+        "disparou": false
+      }
+    },
+    {
+      "arquivo": "live-1795933311296.ndjson",
+      "mono_s_primeiro_quadro": 76982.774227,
+      "intervalo_mono_s_da_troca": [
+        76982.265238,
+        76982.774227
+      ],
+      "direcao": "GNV → gasolina",
+      "janela_mp48_limpa": true,
+      "motivos_exclusao": [],
+      "n_mp48_antes_depois": [
+        56,
+        60
+      ],
+      "lacuna_maxima_mp48_s": 0.517237,
+      "byte12_no_primeiro_quadro": 54,
+      "obd": {
+        "rpm": {
+          "antes": {
+            "n": 11,
+            "mediana": 2428,
+            "min": 2308,
+            "max": 2717
+          },
+          "depois": {
+            "n": 11,
+            "mediana": 2951,
+            "min": 2772,
+            "max": 3035
+          },
+          "delta_mediana": 523,
+          "amostras": [
+            [
+              -4.583523,
+              2308
+            ],
+            [
+              -4.158543,
+              2319
+            ],
+            [
+              -3.681999,
+              2329
+            ],
+            [
+              -3.216404,
+              2352
+            ],
+            [
+              -2.857721,
+              2388
+            ],
+            [
+              -2.450963,
+              2428
+            ],
+            [
+              -1.969376,
+              2482
+            ],
+            [
+              -1.480397,
+              2531
+            ],
+            [
+              -1.026484,
+              2590
+            ],
+            [
+              -0.51454,
+              2659
+            ],
+            [
+              -0.114732,
+              2717
+            ],
+            [
+              0.358116,
+              2772
+            ],
+            [
+              0.705192,
+              2818
+            ],
+            [
+              1.213811,
+              2852
+            ],
+            [
+              1.602623,
+              2870
+            ],
+            [
+              2.071604,
+              2914
+            ],
+            [
+              2.535084,
+              2951
+            ],
+            [
+              3.014657,
+              2962
+            ],
+            [
+              3.494487,
+              2995
+            ],
+            [
+              3.83193,
+              3006
+            ],
+            [
+              4.276235,
+              3025
+            ],
+            [
+              4.842058,
+              3035
+            ]
+          ],
+          "unidade_delta": "rpm"
+        },
+        "mapKpa": {
+          "antes": {
+            "n": 11,
+            "mediana": 85,
+            "min": 72,
+            "max": 92
+          },
+          "depois": {
+            "n": 11,
+            "mediana": 65,
+            "min": 61,
+            "max": 82
+          },
+          "delta_mediana": -20,
+          "amostras": [
+            [
+              -4.583523,
+              72
+            ],
+            [
+              -4.158543,
+              83
+            ],
+            [
+              -3.681999,
+              83
+            ],
+            [
+              -3.216404,
+              85
+            ],
+            [
+              -2.857721,
+              92
+            ],
+            [
+              -2.450963,
+              87
+            ],
+            [
+              -1.969376,
+              86
+            ],
+            [
+              -1.480397,
+              86
+            ],
+            [
+              -1.026484,
+              85
+            ],
+            [
+              -0.51454,
+              85
+            ],
+            [
+              -0.114732,
+              83
+            ],
+            [
+              0.358116,
+              82
+            ],
+            [
+              0.705192,
+              77
+            ],
+            [
+              1.213811,
+              67
+            ],
+            [
+              1.602623,
+              64
+            ],
+            [
+              2.071604,
+              65
+            ],
+            [
+              2.535084,
+              67
+            ],
+            [
+              3.014657,
+              65
+            ],
+            [
+              3.494487,
+              62
+            ],
+            [
+              3.83193,
+              61
+            ],
+            [
+              4.276235,
+              61
+            ],
+            [
+              4.842058,
+              61
+            ]
+          ],
+          "unidade_delta": "kPa"
+        },
+        "speedKmh": {
+          "antes": {
+            "n": 3,
+            "mediana": 38,
+            "min": 38,
+            "max": 42
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 48,
+            "min": 45,
+            "max": 49
+          },
+          "delta_mediana": 10,
+          "amostras": [
+            [
+              -4.96753,
+              38
+            ],
+            [
+              -3.131726,
+              38
+            ],
+            [
+              -1.311374,
+              42
+            ],
+            [
+              0.491299,
+              45
+            ],
+            [
+              2.219958,
+              48
+            ],
+            [
+              3.959992,
+              49
+            ]
+          ],
+          "unidade_delta": "km/h"
+        },
+        "loadPct": {
+          "antes": {
+            "n": 2,
+            "mediana": 15.882352941176471,
+            "min": 12.941176470588236,
+            "max": 18.823529411764707
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 15.686274509803921,
+            "min": 14.901960784313726,
+            "max": 20
+          },
+          "delta_mediana": -0.1960784313725501,
+          "amostras": [
+            [
+              -3.503493,
+              12.941176470588236
+            ],
+            [
+              -1.792592,
+              18.823529411764707
+            ],
+            [
+              0.017607,
+              20
+            ],
+            [
+              1.736621,
+              14.901960784313726
+            ],
+            [
+              3.634296,
+              15.686274509803921
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "timingDeg": {
+          "antes": {
+            "n": 3,
+            "mediana": 10,
+            "min": 9,
+            "max": 16.5
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 17.5,
+            "min": 17,
+            "max": 18.5
+          },
+          "delta_mediana": 7.5,
+          "amostras": [
+            [
+              -4.367603,
+              9
+            ],
+            [
+              -2.695247,
+              10
+            ],
+            [
+              -0.854647,
+              16.5
+            ],
+            [
+              0.872189,
+              17
+            ],
+            [
+              2.703741,
+              17.5
+            ],
+            [
+              4.454679,
+              18.5
+            ]
+          ],
+          "unidade_delta": "graus"
+        },
+        "stftB1": {
+          "antes": {
+            "n": 2,
+            "mediana": -5.46875,
+            "min": -7.03125,
+            "max": -3.90625
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 1.5625,
+            "min": -0.78125,
+            "max": 3.125
+          },
+          "delta_mediana": 7.03125,
+          "amostras": [
+            [
+              -3.503493,
+              -3.90625
+            ],
+            [
+              -1.792592,
+              -7.03125
+            ],
+            [
+              0.017607,
+              3.125
+            ],
+            [
+              1.736621,
+              1.5625
+            ],
+            [
+              3.634296,
+              -0.78125
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "ltftB1": {
+          "antes": {
+            "n": 3,
+            "mediana": 3.90625,
+            "min": -4.6875,
+            "max": 14.0625
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 4.6875,
+            "min": 3.125,
+            "max": 9.375
+          },
+          "delta_mediana": 0.78125,
+          "amostras": [
+            [
+              -4.96753,
+              -4.6875
+            ],
+            [
+              -3.131726,
+              3.90625
+            ],
+            [
+              -1.311374,
+              14.0625
+            ],
+            [
+              0.491299,
+              9.375
+            ],
+            [
+              2.219958,
+              4.6875
+            ],
+            [
+              3.959992,
+              3.125
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "o2B1S1V": {
+          "antes": {
+            "n": 3,
+            "mediana": 0.855,
+            "min": 0.05,
+            "max": 0.87
+          },
+          "depois": {
+            "n": 2,
+            "mediana": 0.375,
+            "min": 0.07,
+            "max": 0.68
+          },
+          "delta_mediana": -0.48,
+          "amostras": [
+            [
+              -4.02665,
+              0.87
+            ],
+            [
+              -2.295182,
+              0.05
+            ],
+            [
+              -0.343629,
+              0.855
+            ],
+            [
+              1.386841,
+              0.68
+            ],
+            [
+              3.185751,
+              0.07
+            ]
+          ],
+          "unidade_delta": "V"
+        },
+        "tpsPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 28.235294117647058,
+            "min": 24.313725490196077,
+            "max": 28.627450980392158
+          },
+          "depois": {
+            "n": 3,
+            "mediana": 24.313725490196077,
+            "min": 24.313725490196077,
+            "max": 24.705882352941178
+          },
+          "delta_mediana": -3.9215686274509807,
+          "amostras": [
+            [
+              -4.367603,
+              24.313725490196077
+            ],
+            [
+              -2.695247,
+              28.627450980392158
+            ],
+            [
+              -0.854647,
+              28.235294117647058
+            ],
+            [
+              0.872189,
+              24.705882352941178
+            ],
+            [
+              2.703741,
+              24.313725490196077
+            ],
+            [
+              4.454679,
+              24.313725490196077
+            ]
+          ],
+          "unidade_delta": "p.p."
+        },
+        "pedalDPct": {
+          "antes": {
+            "n": 3,
+            "mediana": 21.176470588235293,
+            "min": 16.470588235294116,
+            "max": 21.96078431372549
+          },
+          "depois": {
+            "n": 2,
+            "mediana": 17.450980392156865,
+            "min": 17.254901960784313,
+            "max": 17.647058823529413
+          },
+          "delta_mediana": -3.725490196078429,
+          "amostras": [
+            [
+              -4.02665,
+              16.470588235294116
+            ],
+            [
+              -2.295182,
+              21.176470588235293
+            ],
+            [
+              -0.343629,
+              21.96078431372549
+            ],
+            [
+              1.386841,
+              17.254901960784313
+            ],
+            [
+              3.185751,
+              17.647058823529413
+            ]
+          ],
+          "unidade_delta": "p.p."
+        }
+      },
+      "mp48": {
+        "rpm_b0_1": {
+          "antes": {
+            "n": 56,
+            "mediana": 2377.0,
+            "min": 2289,
+            "max": 2657
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 2901.5,
+            "min": 2724,
+            "max": 3043
+          },
+          "delta_mediana": 524.5
+        },
+        "pulso_gas_ms_b6_7": {
+          "antes": {
+            "n": 56,
+            "mediana": 17.813760000000002,
+            "min": 12.34688,
+            "max": 20.805120000000002
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          },
+          "delta_mediana": -17.813760000000002
+        },
+        "pedido_gasolina_ms_b8_9": {
+          "antes": {
+            "n": 56,
+            "mediana": 7.6928,
+            "min": 5.02528,
+            "max": 8.578560000000001
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 5.89184,
+            "min": 5.184,
+            "max": 8.299520000000001
+          },
+          "delta_mediana": -1.80096
+        },
+        "estado_b11": {
+          "antes": {
+            "n": 56,
+            "mediana": 144.0,
+            "min": 144,
+            "max": 144
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 128.0,
+            "min": 128,
+            "max": 128
+          },
+          "delta_mediana": -16.0
+        },
+        "agua_raw_b12": {
+          "antes": {
+            "n": 56,
+            "mediana": 54.0,
+            "min": 53,
+            "max": 54
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 54.0,
+            "min": 54,
+            "max": 54
+          },
+          "delta_mediana": 0.0
+        },
+        "map_mbar_b17_18": {
+          "antes": {
+            "n": 56,
+            "mediana": 835.0,
+            "min": 619,
+            "max": 913
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 629.0,
+            "min": 590,
+            "max": 805
+          },
+          "delta_mediana": -206.0
+        },
+        "tensao_V_b19": {
+          "antes": {
+            "n": 56,
+            "mediana": 13.875,
+            "min": 13.5625,
+            "max": 14.0
+          },
+          "depois": {
+            "n": 0,
+            "mediana": null,
+            "min": null,
+            "max": null
+          },
+          "delta_mediana": null
+        },
+        "pulso_gas_banco_2_contagens_b24_25": {
+          "antes": {
+            "n": 56,
+            "mediana": 6890.5,
+            "min": 4773,
+            "max": 8088
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -6890.5
+        },
+        "delta_rpm_b30_31": {
+          "antes": {
+            "n": 56,
+            "mediana": 4.5,
+            "min": -103,
+            "max": 78
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 3.0,
+            "min": -18,
+            "max": 15
+          },
+          "delta_mediana": -1.5
+        }
+      },
+      "bytes_0_a_33": {
+        "0": {
+          "antes": {
+            "n": 56,
+            "mediana": 58.0,
+            "min": 5,
+            "max": 247
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 159.5,
+            "min": 0,
+            "max": 242
+          },
+          "delta_mediana": 101.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.666767999399965
+        },
+        "1": {
+          "antes": {
+            "n": 56,
+            "mediana": 9.0,
+            "min": 8,
+            "max": 10
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 11.0,
+            "min": 10,
+            "max": 11
+          },
+          "delta_mediana": 2.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.744092091442086
+        },
+        "2": {
+          "antes": {
+            "n": 56,
+            "mediana": 166.0,
+            "min": 164,
+            "max": 167
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 94.5,
+            "min": 65,
+            "max": 150
+          },
+          "delta_mediana": -71.5,
+          "efeito_media_absoluta_por_dp_combinado": 1.7422296526211642
+        },
+        "3": {
+          "antes": {
+            "n": 56,
+            "mediana": 75.0,
+            "min": 53,
+            "max": 83
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 54.0,
+            "min": 50,
+            "max": 72
+          },
+          "delta_mediana": -21.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.3995290173389405
+        },
+        "4": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "5": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "6": {
+          "antes": {
+            "n": 56,
+            "mediana": 154.5,
+            "min": 2,
+            "max": 248
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -154.5,
+          "efeito_media_absoluta_por_dp_combinado": 1.6490700025703104
+        },
+        "7": {
+          "antes": {
+            "n": 56,
+            "mediana": 27.0,
+            "min": 18,
+            "max": 31
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -27.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.9530077653094884
+        },
+        "8": {
+          "antes": {
+            "n": 56,
+            "mediana": 134.5,
+            "min": 1,
+            "max": 236
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 121.0,
+            "min": 1,
+            "max": 252
+          },
+          "delta_mediana": -13.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.1250924348982805
+        },
+        "9": {
+          "antes": {
+            "n": 56,
+            "mediana": 11.0,
+            "min": 7,
+            "max": 13
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 8.5,
+            "min": 7,
+            "max": 12
+          },
+          "delta_mediana": -2.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.7437060424837499
+        },
+        "10": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "11": {
+          "antes": {
+            "n": 56,
+            "mediana": 144.0,
+            "min": 144,
+            "max": 144
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 128.0,
+            "min": 128,
+            "max": 128
+          },
+          "delta_mediana": -16.0,
+          "efeito_media_absoluta_por_dp_combinado": 2.001190122092827
+        },
+        "12": {
+          "antes": {
+            "n": 56,
+            "mediana": 54.0,
+            "min": 53,
+            "max": 54
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 54.0,
+            "min": 54,
+            "max": 54
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.8285714285714256
+        },
+        "13": {
+          "antes": {
+            "n": 56,
+            "mediana": 253.0,
+            "min": 253,
+            "max": 253
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 253.0,
+            "min": 253,
+            "max": 253
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "14": {
+          "antes": {
+            "n": 56,
+            "mediana": 55.5,
+            "min": 2,
+            "max": 254
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 168.0,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 112.5,
+          "efeito_media_absoluta_por_dp_combinado": 0.7140405191536894
+        },
+        "15": {
+          "antes": {
+            "n": 56,
+            "mediana": 7.0,
+            "min": 6,
+            "max": 7
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 8.0,
+            "min": 7,
+            "max": 8
+          },
+          "delta_mediana": 1.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.7287186487603392
+        },
+        "16": {
+          "antes": {
+            "n": 56,
+            "mediana": 80.0,
+            "min": 80,
+            "max": 80
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 80.0,
+            "min": 80,
+            "max": 80
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "17": {
+          "antes": {
+            "n": 56,
+            "mediana": 67.0,
+            "min": 8,
+            "max": 235
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 102.0,
+            "min": 8,
+            "max": 235
+          },
+          "delta_mediana": 35.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.14647874007171086
+        },
+        "18": {
+          "antes": {
+            "n": 56,
+            "mediana": 3.0,
+            "min": 2,
+            "max": 3
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 2.0,
+            "min": 2,
+            "max": 3
+          },
+          "delta_mediana": -1.0,
+          "efeito_media_absoluta_por_dp_combinado": 1.17689038132602
+        },
+        "19": {
+          "antes": {
+            "n": 56,
+            "mediana": 222.0,
+            "min": 217,
+            "max": 224
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -222.0,
+          "efeito_media_absoluta_por_dp_combinado": 2.00101265918918
+        },
+        "20": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "21": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "22": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "23": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "24": {
+          "antes": {
+            "n": 56,
+            "mediana": 154.5,
+            "min": 0,
+            "max": 252
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -154.5,
+          "efeito_media_absoluta_por_dp_combinado": 1.6241811554373997
+        },
+        "25": {
+          "antes": {
+            "n": 56,
+            "mediana": 26.5,
+            "min": 18,
+            "max": 31
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": -26.5,
+          "efeito_media_absoluta_por_dp_combinado": 1.9530736047191037
+        },
+        "26": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "27": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "28": {
+          "antes": {
+            "n": 56,
+            "mediana": 129.0,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 114.0,
+            "min": 1,
+            "max": 252
+          },
+          "delta_mediana": -15.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.061907857761052384
+        },
+        "29": {
+          "antes": {
+            "n": 56,
+            "mediana": 11.0,
+            "min": 7,
+            "max": 13
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 9.0,
+            "min": 7,
+            "max": 12
+          },
+          "delta_mediana": -2.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.7501957556769472
+        },
+        "30": {
+          "antes": {
+            "n": 56,
+            "mediana": 8.5,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 5.5,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": -3.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.1241620226658355
+        },
+        "31": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 255
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 255
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": 0.1196248831788821
+        },
+        "32": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        },
+        "33": {
+          "antes": {
+            "n": 56,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "depois": {
+            "n": 60,
+            "mediana": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "delta_mediana": 0.0,
+          "efeito_media_absoluta_por_dp_combinado": null
+        }
+      },
+      "avaliacao_obd": {
+        "pontuacao": 1.5,
+        "limiar": 1.5913461538461535,
+        "disparou": false
+      }
+    }
+  ]
+}
