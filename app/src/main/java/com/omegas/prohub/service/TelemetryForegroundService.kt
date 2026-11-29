@@ -176,6 +176,8 @@ class TelemetryForegroundService : Service() {
     private var engineRestarts = 0
     private var healthFailures = 0
     @Volatile private var stopping = false
+    private var liveFile: com.omegas.prohub.obd.LiveFile? = null
+    private var obdLink: com.omegas.prohub.obd.ObdLink? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -195,6 +197,13 @@ class TelemetryForegroundService : Service() {
         val documentsMirror = DocumentsSessionMirror(this)
         sessionRecorder = SessionRecorder(paths, settings, documentsMirror)
         sessionRecorder.recoverDocumentsMirrorAsync()
+        // OBD só leitura, cruzado com o MP48 no mesmo relógio (laboratório de evidências).
+        liveFile = com.omegas.prohub.obd.LiveFile(this).also { lf ->
+            obdLink = com.omegas.prohub.obd.ObdLink(this) { kind, j ->
+                lf.put(kind, j)
+                sessionRecorder.recordMm(kind, j.toString())
+            }.also { it.start() }
+        }
         log.setListener { item ->
             sessionRecorder.record("app_log", "native", item, force = true)
         }
@@ -215,6 +224,8 @@ class TelemetryForegroundService : Service() {
             onEngineExited = ::onEngineExited,
             onRawFrame = { telemetry, metrics ->
                 sessionRecorder.recordRawFrame(telemetry.raw, telemetry.capturedAtElapsedMs, metrics.telemetryFrames, metrics.telemetryFailures)
+                liveFile?.put("mp48", JSONObject().put("monoNs", android.os.SystemClock.elapsedRealtimeNanos())
+                    .put("hex", telemetry.raw.joinToString("") { "%02X".format(it.toInt() and 0xff) }))
             },
         )
         // Trilha de comandos na sessão: só observa e repassa (nenhum byte muda). Escritas completas; leituras em resumo.
@@ -404,6 +415,7 @@ class TelemetryForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onDestroy() {
+        runCatching { obdLink?.close(); liveFile?.close() }
         if (stopping) return
         stopping = true
         try { sessionRecorder.noteLifecycle("service_destroy") } catch (_: Exception) { /* encerrando */ }
