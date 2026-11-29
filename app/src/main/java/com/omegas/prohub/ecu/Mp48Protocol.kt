@@ -80,6 +80,8 @@ object Mp48Protocol {
         val gasTemperatureRaw = u8(payload, 16)
         val mapRaw = s16le(payload, 17)
         val unknownRaw19 = u8(payload, 19)
+        // Bytes 30-31: variação da rotação por ciclo do motor (2 voltas), com sinal. Medido contra o OBD: 1,05 × (rpm por ciclo), r=0,85.
+        val rpmPerCycle = s16le(payload, 30)
         val gas2Raw = u16le(payload, 24)
         val petrol2Raw = u16le(payload, 28)
 
@@ -158,6 +160,7 @@ object Mp48Protocol {
             gas2MsDiagnostic = gas2Ms,
             petrol2Raw = petrol2Raw,
             petrol2MsDiagnostic = petrol2Ms,
+            rpmPerCycle = rpmPerCycle,
             raw = payload.copyOf(),
         )
     }
@@ -212,6 +215,8 @@ data class Mp48Telemetry(
     val gas2MsDiagnostic: Double? = null,
     val petrol2Raw: Int = 0,
     val petrol2MsDiagnostic: Double? = null,
+    /** Queda/subida da rotação por ciclo do motor (bytes 30-31, com sinal). Negativo = rotação caindo. */
+    val rpmPerCycle: Int = 0,
     /** Os 34 bytes crus do quadro `48 01` (export v2, camada bruta sem perda). */
     val raw: ByteArray = ByteArray(0),
 ) {
@@ -228,6 +233,8 @@ data class Mp48Telemetry(
         .put("petrol_ms", petrolMs)
         .put("unknown_raw_19", unknownRaw19)
         .put("dynamic_correction", unknownRaw19)
+        .put("ecu_voltage_v", unknownRaw19 / 16.0)
+        .put("rpm_per_cycle", rpmPerCycle)
         .put("fuel_byte", fuelByte)
         .put("fuel", fuel.wireName)
         .put("state", state)
