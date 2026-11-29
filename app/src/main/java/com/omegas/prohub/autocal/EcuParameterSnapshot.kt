@@ -141,7 +141,29 @@ object EcuParameterSnapshot {
     )
 
     /** Núcleo primeiro; o Avançado vai separado e por último (o que importa ao motor não espera pelas flags). */
-    val GROUPS: List<List<Entry>> = listOf(NUCLEO, CORTE, APRENDIZADO, AVANCADO, VOLTA, NIVEL)
+    /**
+     * CALIBRAÇÃO FÍSICA (lab, 2026-11-29): itens que o ProgBase LEU na ECU capturada (presença "confirmada" em vetores.json) e que o app
+     * ainda não lia: cilindrada, injetores (tamanho, impedância, tempos de abertura/fechamento), tempos de uso e as TABELAS DE CALIBRAÇÃO
+     * dos sensores da central (pressão do coletor, temperatura do gás e do redutor). Só leitura; forma/largura/contagem vêm do catálogo
+     * do original (docs/progbase/protocolo/vetores.json). Os endereços 0x2A/0x2B e 0x5C/0x5D são as duas famílias de ECU: o que NAK fica NAK.
+     */
+    private val CALIBRACAO: List<Entry> = listOf(
+        s("CILINDRATA", 0x004B, 2), s("TAGLIA_INIETTORI_LR", 0x006B), s("TAGLIA_INIETTORE_LR", 0x0016, 1, true),
+        s("IMPEDENZA_INIETTORI", 0x0076), s("VAL_PERC_HOLDING_CURRENT", 0x0077), s("CORRENTE_MANTENIMENTO", 0x0038),
+        s("TEMPO_CHIUSURA_INIETTORE", 0x0052, 2), s("TEMPO_APERTURA_INIETTORE", 0x0053, 2),
+        s("TEMPO_GAS", 0x003B, 2), s("TEMPO_BENZINA", 0x003C, 2), s("TEMPO_GAS_PARZIALE", 0x0055, 2), s("TEMPO_TAGLIANDI", 0x0058, 2),
+        s("TEMPO_CUTOFF_LR", 0x0033, 2), s("TEMPO_SOVRAPPOSIZIONE", 0x006D), s("TEMPO_CICCHETTO", 0x006E), s("TIPO_INIEZIONE", 0x0034),
+        s("TIPO_LAMBDA", 0x0004), s("RIF_LAMBDA", 0x0005), s("SOGLIA_RICCO_FORZATO", 0x0046),
+        s("LIVELLO_EMUL_ALTO", 0x0047), s("LIVELLO_EMUL_BASSO", 0x0048),
+        s("TEMP_RID_CAMBIO", 0x000F), s("TEMP_RID_CAMBIO_LR", 0x0075),
+        v("TEMPO_MAX_CORRENTE", 0x004A, 2, 2),
+        v("RIF_TEMP_FAM_A", 0x002A, 10, 1), v("COEFF_TEMP_FAM_A", 0x002B, 9, 1),
+        v("RIF_TEMP_FAM_B", 0x005C, 10, 1), v("COEFF_TEMP_FAM_B", 0x005D, 9, 1),
+        v("RIF_PRESS_COLL", 0x005F, 15, 2), Entry("COEFF_PRESS_COLL", 0x0060, Kind.VECTOR, 2, 15, true),
+        Entry("TEMPI_PER_K", 0x0037, Kind.VECTOR, 2, 12, true), Entry("GIRI_PER_K", 0x003D, Kind.VECTOR, 2, 12, true),
+    )
+
+    val GROUPS: List<List<Entry>> = listOf(NUCLEO, CORTE, APRENDIZADO, AVANCADO, VOLTA, NIVEL, CALIBRACAO)
 
     /** Pedido (com checksum) de uma leitura do catálogo: só opcodes de LEITURA (`09` escalar, `29` vetor, `0A` indexado, `2A` linha). */
     fun request(entry: Entry): ByteArray = when (entry.kind) {
