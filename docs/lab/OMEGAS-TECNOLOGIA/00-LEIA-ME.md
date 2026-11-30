@@ -20,7 +20,7 @@ Carro: Peugeot 208 1.0 Firefly 3 cil. 999 cc, manual, flex + GNV, central MP48. 
 | Atraso de relogio entre dois aparelhos (so quando separados) | 2,55 s; rotacao MP48 x OBD: erro mediano 4 rpm, p90 31,7 rpm | 512 pares |
 | Gas (pulso) x pedido da ECU | R2 0,977; gas = 2,01 + 2,13 x pedido (ms); erro mediano 4,2 %, p90 11,2 % | 2.066 quadros |
 | Pulso do gas x MAP | R2 0,81, erro mediano 5,7 % (rotacao, TPS e carga nao melhoram) | 2.066 |
-| Potencia na roda a MAP 900-999 mbar, mesmo fluxo de ar (MAP x rpm 2,70 x 2,65 milhoes) | gas 11,1 kW; gasolina 13,8 kW | 49 e 38 aceleracoes |
+| Potencia na roda a MAP 900-999 mbar, mesmo fluxo de ar (MAP x rpm 2,70 x 2,71 milhoes) | gas 11,1 kW; gasolina 14,8 kW | 49 e 54 aceleracoes |
 | Consumo: velocidade-densidade x pedido da central | correlacao 0,965 (Car Scanner: 0,893) | 82.388 quadros |
 | Potencia do Car Scanner (codigo dele, `PID_PowerFromFuelConsumption`) | kW = vazao(l/h) x 0,73 kg/L x 43,0 MJ/kg x 0,33 / 3,6 (gasolina; diesel 0,832 e 42,7) | codigo |
 
