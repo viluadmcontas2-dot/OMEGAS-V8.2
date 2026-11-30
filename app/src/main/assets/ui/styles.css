@@ -241,3 +241,7 @@ small{font-size:10px;line-height:1.2;letter-spacing:.09em;color:var(--dim);font-
 .live-verify i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .live-verify[data-phase="checking"] i { opacity: .55; }
 .live-verify[data-phase="fixing"], .live-verify[data-phase="failed"] { color: #d99a1e; opacity: 1; cursor: pointer; }
+
+/* Curva K em paisagem: o painel do ponto rola e o botao "Gravar na central" fica sempre visivel (dono, 2026-11-30) */
+.curve-editor-panel{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.curve-editor-panel #curveReviewButton{position:sticky;bottom:0;z-index:3;box-shadow:0 -10px 14px -6px var(--surface,#0b1220)}
