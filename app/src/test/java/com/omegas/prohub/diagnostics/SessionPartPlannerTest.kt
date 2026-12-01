@@ -209,7 +209,10 @@ class SessionPartPlannerTest {
         assertEquals("{\"v1\":1}", String(p.second.getValue("s1/resumo/session_summary.json")))
         assertEquals("{\"semantico\":1}", String(p.second.getValue("s1/session_summary.json")))
         // arquivo de resumo que muda depois sai de novo, sem confundir com o da raiz
-        File(dir, "resumo/session_summary.json").writeText("{\"v1\":2}")
+        val resumo = File(dir, "resumo/session_summary.json")
+        resumo.writeText("{\"v1\":2}")
+        // O plano olha tamanho e data. Os dois textos têm o mesmo tamanho; em disco rápido a data não muda no mesmo segundo.
+        resumo.setLastModified(resumo.lastModified() + 2000L)
         val p2 = publish(dir, final = true)!!
         assertEquals(setOf("s1/resumo/session_summary.json", "s1/parte.json"), p2.second.keys)
         dir.deleteRecursively()

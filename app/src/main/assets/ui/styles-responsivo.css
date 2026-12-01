@@ -1,0 +1,134 @@
+/* Multi-resolução: celular estreito, retrato, fonte grande e telas largas.
+   Paisagem de 800 px para cima mantém o encaixe já testado na central. */
+
+.painel-derivado {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: clamp(0.6rem, 1.5vw, 1rem);
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface-2);
+}
+.painel-derivado h4 { margin: 0; font-size: clamp(1rem, 2vw, 1.25rem); }
+.derivado-aviso { margin: 0; color: var(--muted); font-size: clamp(0.8rem, 1.6vw, 0.95rem); }
+.derivado-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: clamp(0.4rem, 1vw, 0.7rem);
+}
+.derivado { min-width: 0; padding: 0.55rem 0.7rem; border-radius: 0.6rem; background: var(--surface); border: 1px solid var(--line-soft); }
+.derivado header { display: flex; justify-content: space-between; gap: 0.4rem; align-items: baseline; }
+.derivado header b { font-size: clamp(0.85rem, 1.6vw, 1rem); }
+.derivado-status { font-style: normal; font-size: 0.65rem; letter-spacing: 0.04em; color: var(--dim); }
+.derivado[data-status="MEDIDO"] .derivado-status { color: var(--ok); }
+.derivado[data-status="INDICIO"] .derivado-status { color: var(--warn); }
+.derivado[data-status="ABERTO"] .derivado-status { color: var(--dim); }
+.derivado-valor { margin: 0.25rem 0 0; }
+.derivado-valor strong { font-size: clamp(1.05rem, 2.2vw, 1.4rem); font-variant-numeric: tabular-nums; }
+.derivado-valor span, .derivado-detalhe { color: var(--muted); font-size: clamp(0.75rem, 1.4vw, 0.85rem); }
+.derivado-detalhe { margin: 0.2rem 0 0; }
+.derivado-nomes { margin-top: 0.4rem; }
+.derivado-nomes summary { min-height: 2.75rem; cursor: pointer; }
+.derivado-nomes ul { max-height: 40vh; overflow: auto; margin: 0.4rem 0 0; padding-left: 1rem; }
+.derivado-nomes li { font-size: 0.8rem; line-height: 1.35; }
+
+html[data-fonte-grande="1"] .screen-host { overflow: auto; }
+html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; overflow: visible; }
+
+@media (max-width: 799px), (orientation: portrait) {
+  html, body { height: 100%; overflow: hidden; }
+  .app-shell .workspace-head.live-bar {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    justify-content: flex-start !important;
+  }
+  .live-cell { flex: 1 1 46% !important; min-width: 0 !important; max-width: 100%; }
+  .autocal-focus-toolbar { grid-template-columns: minmax(0, 1fr) !important; height: auto !important; }
+  .autocal-title-line { flex-wrap: wrap !important; align-items: flex-start !important; }
+  .autocal-title-line h3 { flex: 1 1 12rem; white-space: normal; line-height: 1.15 !important; }
+  .autocal-focus-metrics { flex-wrap: wrap; justify-content: flex-start; }
+  .app-shell.autocal-focus .autocal-chart-host,
+  .autocal-chart-host { height: auto !important; min-height: 12rem !important; }
+  .app-shell.autocal-focus .screen.autocal-route-screen,
+  .app-shell.autocal-focus .autocal-cockpit-view,
+  .app-shell.autocal-focus .autocal-route-panel,
+  .app-shell.autocal-focus .screen.autocal-route-screen > *,
+  .app-shell.autocal-focus section.autocal-cockpit {
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .app-shell .workspace { grid-template-rows: auto minmax(0, 1fr) !important; }
+  .app-shell.autocal-focus section.autocal-cockpit {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto minmax(12rem, auto) auto auto !important;
+    grid-template-areas: "head" "legend" "chart" "actions" "insp" !important;
+    height: auto !important;
+  }
+  .app-shell.autocal-focus .autocal-focus-toolbar { grid-area: head; }
+  .app-shell.autocal-focus .autocal-chart-legend { grid-area: legend; }
+  .app-shell.autocal-focus .autocal-chart-host { grid-area: chart; }
+  .app-shell.autocal-focus .autocal-focus-actions,
+  .app-shell.autocal-focus .refino-action-bar { grid-area: actions; }
+  .app-shell.autocal-focus .autocal-chart-inspector { grid-area: insp; height: auto !important; }
+  .app-shell.autocal-focus .autocal-chart-host { min-height: 14rem; }
+  .app-shell.autocal-focus .autocal-chart-legend {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+    white-space: normal !important;
+  }
+  .app-shell.autocal-focus .autocal-focus-actions,
+  .app-shell.autocal-focus .refino-action-bar {
+    flex-wrap: wrap !important;
+    height: auto !important;
+  }
+  .app-shell.autocal-focus .autocal-focus-actions > button,
+  .app-shell.autocal-focus .autocal-focus-actions > .autocal-reset-menu,
+  .app-shell.autocal-focus .refino-action-bar > button {
+    flex: 1 1 8.5rem !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 3rem !important;
+  }
+  .app-shell {
+    zoom: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    height: 100dvh !important;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .workspace { overflow: hidden; grid-template-rows: auto minmax(0, 1fr); }
+  .screen-host { overflow: auto; -webkit-overflow-scrolling: touch; }
+  .screen.active { height: auto; min-height: 100%; overflow: visible; }
+  .map-workspace, .curve-workspace { grid-template-columns: minmax(0, 1fr); }
+  .side-rail { flex-wrap: wrap; height: auto; padding: 0.4rem; gap: 0.4rem; }
+  .side-nav { flex-wrap: wrap; }
+  .side-nav button { flex: 1 1 30%; height: auto; min-height: 3rem; }
+  .app-shell .workspace-head.live-bar { flex-wrap: wrap; height: auto; justify-content: flex-start; }
+  .live-cell { flex: 1 1 42%; min-width: 0; }
+  .page-intro { flex-wrap: wrap; }
+  .page-intro h2 { font-size: clamp(1.1rem, 4vw, 1.4rem); }
+  #toolsDrawer[data-page="1"] #toolAdvanced,
+  #toolsDrawer[data-page="2"] #toolDiagnosticsWorkspace {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    overflow: auto;
+  }
+  .curve-chart, .map-grid-host { min-height: 12rem; }
+  .alert-toast { left: 0.5rem; right: 0.5rem; max-width: none; min-width: 0; }
+}
+
+@media (min-width: 1400px) and (orientation: landscape) {
+  .map-workspace, .curve-workspace { grid-template-columns: minmax(0, 1fr) minmax(18rem, 24vw); }
+  .live-cell b { font-size: clamp(1.1rem, 1.5vw, 1.6rem); }
+}
+
+@media (min-resolution: 3dppx) {
+  .live-cell, .derivado, .tool-tile { border-width: 1px; }
+}

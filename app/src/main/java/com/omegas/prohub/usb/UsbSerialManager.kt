@@ -329,6 +329,10 @@ class UsbSerialManager(
 
     @Synchronized
     fun send(data: ByteArray) {
+        if (com.omegas.prohub.derivados.EcuSomenteLeitura.bloqueia(data)) {
+            log.add("WARN", "USB", com.omegas.prohub.derivados.EcuSomenteLeitura.MOTIVO)
+            return
+        }
         if (recovering) return
         val current = port ?: return
         try {
@@ -367,6 +371,10 @@ class UsbSerialManager(
         val current = port
             ?: return@withLock UsbProtocolReply(false, error = "USB desconectado", request = request)
         if (!connected) return@withLock UsbProtocolReply(false, error = "USB desconectado", request = request)
+        if (com.omegas.prohub.derivados.EcuSomenteLeitura.bloqueia(request)) {
+            log.add("WARN", "USB", com.omegas.prohub.derivados.EcuSomenteLeitura.MOTIVO + " • $reason")
+            return@withLock UsbProtocolReply(false, error = com.omegas.prohub.derivados.EcuSomenteLeitura.MOTIVO, request = request)
+        }
         transactionActive = true
         try {
             if (purgeBefore) purge("$reason • pré-transação")

@@ -1,6 +1,9 @@
 package com.omegas.prohub.service
 
 import android.app.Service
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Uri
@@ -32,6 +35,7 @@ import com.omegas.prohub.learning.LearningArchiveManager
 import com.omegas.prohub.learning.LearningTemperatureSettings
 import com.omegas.prohub.learning.LearningToleranceSettings
 import com.omegas.prohub.model.HubStatus
+import com.omegas.prohub.obd.ObdBluetoothReader
 import com.omegas.prohub.settings.AppSettings
 import com.omegas.prohub.storage.AppPaths
 import com.omegas.prohub.storage.DataArchiveManager
@@ -176,6 +180,16 @@ class TelemetryForegroundService : Service() {
     private var engineRestarts = 0
     private var healthFailures = 0
     @Volatile private var stopping = false
+    private var liveFile: com.omegas.prohub.obd.LiveFile? = null
+    private lateinit var eqLearner: com.omegas.prohub.autocal.EquivalenceLearner
+    private var obdLink: com.omegas.prohub.obd.ObdLink? = null
+    @Volatile private var obdReader: ObdBluetoothReader? = null
+    @Volatile private var obdState = "desconectado"
+    @Volatile private var obdError: String? = null
+    private val obdSignals = JSONObject()
+    private val obdSignalsLock = Any()
+    private val sessaoDerivados = com.omegas.prohub.derivados.SessaoDerivados()
+    private var obdVelocidadeAnterior: Pair<Long, Double>? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -192,9 +206,28 @@ class TelemetryForegroundService : Service() {
         refinementAutopilot = RefinementAutopilot(File(paths.runtimeRoot, "refinement_autopilot.json"))
         refinement = RefinementCycle(equivalence, refinementJournal, refinementAutopilot)
         stallWatch = StallWatch(File(paths.runtimeRoot, "stall_watch.json"))
+        com.omegas.prohub.autocal.LabCatalog.enabled = File(getExternalFilesDir(null), "lab/obd.enabled").exists()
+        eqLearner = com.omegas.prohub.autocal.EquivalenceLearner(File(paths.runtimeRoot, "equivalence_learner.json"))
         val documentsMirror = DocumentsSessionMirror(this)
         sessionRecorder = SessionRecorder(paths, settings, documentsMirror)
         sessionRecorder.recoverDocumentsMirrorAsync()
+        // OBD só leitura, cruzado com o MP48 no mesmo relógio (laboratório de evidências).
+        liveFile = com.omegas.prohub.obd.LiveFile(this).also { lf ->
+            obdLink = com.omegas.prohub.obd.ObdLink(this) { kind, j ->
+                lf.put(kind, j)
+                sessionRecorder.recordMm(kind, j.toString())
+                if (kind == "obd" && j.has("value") && j.has("name")) {
+                    val n = j.optString("name").let { if (it == "speedKmh") "speed" else it }
+                    synchronized(obdSignalsLock) {
+                        obdSignals.put(n, JSONObject().put("value", j.optDouble("value")).put("pid", j.optString("pid")).put("monoNs", j.optLong("monoNs")))
+                    }
+                } else if (kind == "obd_state") {
+                    obdState = if (j.optString("state") == "online") "conectado" else "desconectado"
+                    obdError = j.optString("error").takeIf { it.isNotBlank() }
+                    if (obdState != "conectado") synchronized(obdSignalsLock) { obdSignals.keys().asSequence().toList().forEach(obdSignals::remove) }
+                }
+            }.also { it.start() }
+        }
         log.setListener { item ->
             sessionRecorder.record("app_log", "native", item, force = true)
         }
@@ -215,6 +248,9 @@ class TelemetryForegroundService : Service() {
             onEngineExited = ::onEngineExited,
             onRawFrame = { telemetry, metrics ->
                 sessionRecorder.recordRawFrame(telemetry.raw, telemetry.capturedAtElapsedMs, metrics.telemetryFrames, metrics.telemetryFailures)
+                eqLearner.offer(telemetry.rpm, telemetry.mapBar, telemetry.petrolMs, telemetry.fuel.wireName, telemetry.rpmPerCycle, System.currentTimeMillis())
+                liveFile?.put("mp48", JSONObject().put("monoNs", android.os.SystemClock.elapsedRealtimeNanos())
+                    .put("hex", telemetry.raw.joinToString("") { "%02X".format(it.toInt() and 0xff) }))
             },
         )
         // Trilha de comandos na sessão: só observa e repassa (nenhum byte muda). Escritas completas; leituras em resumo.
@@ -401,11 +437,87 @@ class TelemetryForegroundService : Service() {
         return START_STICKY
     }
 
+    @SuppressLint("MissingPermission")
+    fun pairedObdDevices(): List<BluetoothDevice> {
+        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            return emptyList()
+        }
+        return getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty()
+            .filter { it.type != BluetoothDevice.DEVICE_TYPE_LE }.sortedBy { it.address }
+    }
+
+    @Synchronized fun connectObd(id: String): Boolean {
+        if (stopping || (Build.VERSION.SDK_INT >= 31 &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)) return false
+        if (true) { obdLink?.start(force = true); return true }
+        obdReader?.close()
+        val reader = ObdBluetoothReader(this,
+            state = { next, error ->
+                obdState = next
+                obdError = error
+                if (next != "conectado") synchronized(obdSignalsLock) {
+                    obdSignals.keys().asSequence().toList().forEach(obdSignals::remove)
+                }
+                if (next == "conectado" && !sessionRecorder.statusObject().optBoolean("recording")) {
+                    sessionRecorder.start("obd_bluetooth", JSONObject().put("source", "OBD_BLUETOOTH"))
+                }
+                sessionRecorder.record("obd_link", "obd_bluetooth",
+                    JSONObject().put("state", next).put("error", error ?: JSONObject.NULL), force = true)
+            },
+            sample = { event ->
+                val signal = event.optString("signal")
+                if (signal.isNotBlank()) synchronized(obdSignalsLock) {
+                    obdSignals.put(signal, JSONObject().put("value", event.optDouble("value"))
+                        .put("pid", event.optString("pid")).put("monoNs", event.optLong("monoNs")))
+                }
+                sessionRecorder.record("obd_sample", "obd_bluetooth", event)
+            },
+        )
+        obdReader = reader
+        return reader.start(id)
+    }
+
+    @Synchronized fun disconnectObd() {
+        obdLink?.close()
+        val reader = obdReader
+        obdReader = null
+        reader?.close()
+        obdState = "desconectado"
+        obdError = null
+        synchronized(obdSignalsLock) {
+            obdSignals.keys().asSequence().toList().forEach(obdSignals::remove)
+        }
+    }
+
+    fun equivalenceJson(): JSONObject = eqLearner.snapshot()
+
+    fun obdStatus(): JSONObject = synchronized(obdSignalsLock) {
+        val root = telemetryStore.liveObject()
+        val live = root.optJSONObject("live") ?: JSONObject()
+        val obdRpm = obdSignals.optJSONObject("rpm")?.optDouble("value")
+        val obdMap = obdSignals.optJSONObject("mapKpa")?.optDouble("value")
+        val obdRpmAt = obdSignals.optJSONObject("rpm")?.optLong("monoNs") ?: 0L
+        val obdMapAt = obdSignals.optJSONObject("mapKpa")?.optLong("monoNs") ?: 0L
+        val now = android.os.SystemClock.elapsedRealtimeNanos()
+        val obdFresh = now - obdRpmAt in 0..2_000_000_000L
+        val mp48Fresh = root.optBoolean("valid") && root.optLong("ageMs", Long.MAX_VALUE) in 0..2_000L
+        JSONObject().put("state", obdState).put("error", obdError ?: JSONObject.NULL)
+            .put("signals", JSONObject(obdSignals.toString()))
+            .put("mp48Fresh", mp48Fresh)
+            .put("mp48Fuel", live.optString("fuel", "—"))
+            .put("mp48Rpm", if (mp48Fresh) live.optDouble("rpm") else JSONObject.NULL)
+            .put("rpmDelta", if (mp48Fresh && obdFresh) live.optDouble("rpm") - (obdRpm ?: 0.0) else JSONObject.NULL)
+            .put("mapDeltaKpa", if (mp48Fresh && now - obdMapAt in 0..2_000_000_000L)
+                live.optDouble("load_bar") * 100.0 - (obdMap ?: 0.0) else JSONObject.NULL)
+    }
+
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onDestroy() {
+        runCatching { obdLink?.close(); liveFile?.close() }
         if (stopping) return
         stopping = true
+        try { disconnectObd() } catch (_: Exception) { /* encerrando */ }
         try { sessionRecorder.noteLifecycle("service_destroy") } catch (_: Exception) { /* encerrando */ }
         autoReadGate.wakeAll()
         // Encerrando o serviço: cada peça fecha sozinha; a falha de uma não impede as outras (nada mais a mostrar).
@@ -1219,7 +1331,31 @@ class TelemetryForegroundService : Service() {
         }
     }
 
+    private fun painelObd(): com.omegas.prohub.derivados.ObdPonto? {
+        fun sinal(nome: String): Double? = synchronized(obdSignalsLock) {
+            val o = obdSignals.optJSONObject(nome) ?: return@synchronized null
+            if (!o.has("value") || o.isNull("value")) null else o.getDouble("value")
+        }
+        val rpm = sinal("rpm")
+        val map = sinal("mapKpa")
+        val speed = sinal("speed")
+        if (rpm == null && map == null && speed == null && sinal("iatC") == null) return null
+        val agora = android.os.SystemClock.elapsedRealtime()
+        val accel = if (speed != null) {
+            val antes = obdVelocidadeAnterior
+            obdVelocidadeAnterior = agora to speed
+            if (antes != null && agora > antes.first) (speed - antes.second) / 3.6 / ((agora - antes.first) / 1000.0) else null
+        } else null
+        return com.omegas.prohub.derivados.ObdPonto(rpm, map, speed, sinal("iatC"), sinal("tpsPct"), sinal("baroKpa"), accel)
+    }
+
     private fun consumeEngineEvent(root: JSONObject) {
+        val aoVivo = root.optJSONObject("live")
+        if (aoVivo != null) {
+            try {
+                aoVivo.put("painel", sessaoDerivados.atualizar(com.omegas.prohub.derivados.telemetriaDoLive(aoVivo), painelObd()))
+            } catch (_: Exception) { /* a conta não pode derrubar o quadro */ }
+        }
         val accepted = telemetryStore.updateFromEngineEvent(root) ?: return
         // Quadro válido: o núcleo voltou a entregar dados, o saldo de reinícios automáticos é devolvido.
         if (usb.connected) restartBudget.onValidFrame(usb.connectionSessionId)

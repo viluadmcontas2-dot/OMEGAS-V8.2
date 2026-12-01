@@ -2,12 +2,35 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070a0f">
   <title>OMEGAS V8</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="styles-calibration-obd.css">
   <link rel="stylesheet" href="styles-ux-leigo.css">
+  <link rel="stylesheet" href="styles-responsivo.css">
+  <script>
+    // Adaptação multi-resolução: o layout é desenhado e testado a partir de ~800x480 CSS px. Em celular (altura útil < 480) usa uma
+    // densidade proporcional (>= 0,72) em vez de espremer; o contêiner raiz compensa a largura/altura e ocupa a tela inteira.
+    (function () {
+      function fit() {
+        var w = window.innerWidth || document.documentElement.clientWidth || 1280;
+        var h = window.innerHeight || document.documentElement.clientHeight || 720;
+        var curto = Math.min(w, h);
+        var paisagemBaixa = w >= h && curto < 480 && w >= 700;
+        var z = paisagemBaixa ? Math.max(0.72, curto / 480) : 1;
+        document.documentElement.style.setProperty('--fit', z.toFixed(3));
+        document.documentElement.dataset.estreito = (w < 800 || h > w) ? '1' : '0';
+      }
+      fit();
+      window.addEventListener('resize', fit);
+      window.addEventListener('orientationchange', fit);
+      window.addEventListener('load', function () {
+        var link = document.querySelector('link[href="styles-responsivo.css"]');
+        if (link && link.parentNode) link.parentNode.appendChild(link);
+      });
+    })();
+  </script>
 </head>
 <body>
   <div id="app" class="app-shell" aria-label="OMEGAS V8">
@@ -163,6 +186,8 @@
   <script src="core/volta-gasolina.js" defer></script>
   <script src="core/cartoes-motor.js" defer></script>
   <script src="core/ferramentas-grupos.js" defer></script>
+  <script src="core/catalogo-leitura.js" defer></script>
+  <script src="components/painel-derivado.js" defer></script>
   <script src="core/car-info-view.js" defer></script>
   <script src="components/drawers.js" defer></script>
   <script src="components/advanced.js" defer></script>

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.ServiceConnection
 import android.net.Uri
 import android.os.Build
@@ -207,6 +208,7 @@ class MainActivity : AppCompatActivity() {
         startHubService()
         requestLegacyStoragePermission()
         configureWebView()
+        aplicarFonteDoSistema()
         webView.post { maybePromptBatteryOptimization() }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -246,6 +248,42 @@ class MainActivity : AppCompatActivity() {
         if (!route.matches(Regex("[a-z]{2,24}")) || !::webView.isInitialized) return
         intent.removeExtra(com.omegas.prohub.service.NotificationController.EXTRA_ROUTE)
         webView.evaluateJavascript("window.OmegasApp&&OmegasApp.router&&OmegasApp.router.navigate('$route')", null)
+    }
+
+    private val obdPermission = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) toggleObd() else toast("Permissão Bluetooth indisponível")
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    fun toggleObd(): Unit = runOnUiThread {
+        val current = service ?: return@runOnUiThread toast("Serviço ainda iniciando")
+        if (current.obdStatus().optString("state") != "desconectado") {
+            current.disconnectObd()
+            toast("OBD desconectado")
+            return@runOnUiThread
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+            checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            obdPermission.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+            return@runOnUiThread
+        }
+        val devices = current.pairedObdDevices()
+        if (devices.isEmpty()) {
+            toast("Nenhum adaptador Bluetooth clássico pareado")
+            return@runOnUiThread
+        }
+        val labels = devices.map { it.name ?: "Adaptador Bluetooth" }.toTypedArray()
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Adaptador OBD pareado")
+            .setItems(labels) { _, index ->
+                toast(if (current.connectObd(devices[index].address)) "Conectando ao OBD" else "Não foi possível iniciar o OBD")
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onDestroy() {
@@ -305,6 +343,9 @@ class MainActivity : AppCompatActivity() {
             allowContentAccess = false
             mediaPlaybackRequiresUserGesture = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            textZoom = (resources.configuration.fontScale * 100).toInt().coerceIn(80, 200)
             setSupportZoom(false)
             builtInZoomControls = false
             displayZoomControls = false
@@ -347,6 +388,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
         webView.loadUrl("file:///android_asset/ui/index.html")
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        aplicarFonteDoSistema()
+    }
+
+    /** A Activity não recria ao girar: o WebView e o estado ficam. A fonte do sistema entra no texto. */
+    private fun aplicarFonteDoSistema() {
+        if (!::webView.isInitialized) return
+        val escala = resources.configuration.fontScale
+        webView.settings.textZoom = (escala * 100).toInt().coerceIn(80, 200)
+        val grande = if (escala >= 1.15f) "1" else "0"
+        webView.evaluateJavascript("document.documentElement.dataset.fonteGrande='$grande'", null)
     }
 
     fun exportData() = runOnUiThread {

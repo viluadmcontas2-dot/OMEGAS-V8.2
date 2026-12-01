@@ -26,8 +26,8 @@
       tipUp: 'Ainda apaga ao pisar na embreagem? Aumente de 50 em 50 e teste. Ele vai agir mais vezes.',
       tipDown: 'Segura a gasolina sem precisar? Diminua de 50 em 50. Ele vai agir menos.' },
     { index: 1, tab: 'Queda p/ agir', short: 'Rapidez da queda dos giros que liga a proteção.', what: 'Rapidez da queda dos giros que liga a proteção.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Queda de rotação para agir', unit: 'rpm', min: 0, max: 1000, factory: 100, step: 5,
-      help: 'Não é um número de giros: é a VELOCIDADE com que os giros caem. É a mesma conta do número "queda" que o programa original mostra no rodapé. Pelo nome no original, a proteção entra quando a queda é mais rápida que este número. Ainda não sei exatamente o efeito de mudar. Não mude sem necessidade.',
+      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Queda de rotação para agir', unit: 'rpm/ciclo', min: 0, max: 1000, factory: 100, step: 5,
+      help: 'Não é um número de giros: é a VELOCIDADE com que os giros caem, em rpm por ciclo do motor (2 voltas). Medido: a central informa essa queda ao vivo, e ela vale 1,05 vez a variação real de rotação por ciclo. É a mesma conta do número "queda" que o programa original mostra no rodapé. Pelo nome no original, a proteção entra quando a queda é mais rápida que este número. Ainda não sei exatamente o efeito de mudar. Não mude sem necessidade.',
       tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
       tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
     { index: 2, tab: 'Espera', short: 'Tempo para a central sair do gás.', what: 'Tempo que a central espera para sair do gás.', effect: null,
@@ -36,18 +36,19 @@
       tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
       tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
     { index: 3, tab: 'Folga', short: 'Margem para não ficar liga-desliga.', what: 'Margem para a proteção não ficar liga-desliga.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Folga para não ficar trocando', unit: 'rpm', min: 0, max: 1000, factory: 2, step: 5,
+      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Folga para não ficar trocando', unit: 'rpm/ciclo', min: 0, max: 1000, factory: 2, step: 5,
       help: 'Margem, na mesma conta da queda, para a proteção não ligar e desligar por qualquer oscilação pequena perto do limite. Ainda não sei exatamente o efeito de mudar. Não mude sem necessidade.',
       tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
       tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
     { index: 4, tab: 'Queda p/ parar', short: 'Queda lenta abaixo disto: a proteção solta.', what: 'Quando a queda dos giros fica mais lenta que isto, a proteção solta.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Queda para parar de agir', unit: 'rpm', min: 0, max: 1000, factory: 20, step: 5,
+      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Queda para parar de agir', unit: 'rpm/ciclo', min: 0, max: 1000, factory: 20, step: 5,
       help: 'Na mesma conta da queda: pelo nome no original, quando os giros param de cair rápido (a queda fica menor que este número), a proteção solta e o motor volta ao normal. Ainda não sei exatamente o efeito de mudar. Não mude sem necessidade.',
       tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
       tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
   ];
   // Só o que tem efeito provado é mostrado (dono, 2026-10-20). Os 5 números continuam sendo lidos e gravados juntos (SLOTS).
-  const FIELDS = SLOTS.filter(f => f.effect);
+  // 2026-11-29 (dono): os 5 números aparecem; os 4 sem efeito provado ficam marcados como experimentais nos textos.
+  const FIELDS = SLOTS;
   const COUNT = SLOTS.length;
   const FACTORY = SLOTS.map(f => f.factory);
   // <SUGESTAO:INICIO> gerado de docs/progbase/bins/sugestao-antiapagao-carro-do-dono.json (tools/sessoes/gerar_sugestao_js.py); um teste confere os dois.

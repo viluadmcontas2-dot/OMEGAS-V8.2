@@ -1,0 +1,10 @@
+{
+ "counts": {
+  "mp48": 9287,
+  "obd": 9232
+ },
+ "recorte_de": "bundle-madrugada",
+ "janela_brasilia": "29/11/2026 02:21–02:36",
+ "nota": "gás e gasolina, cortes em desaceleração e bit 0x01; nível b13 ~200-220",
+ "format_version": 1
+}
