@@ -3081,6 +3081,11 @@
   ],
   [
    "teste:tests/ui/curva-k-suavizacao.test.cjs",
+   "ponte:OmegasAutoCal.startRead",
+   "cobre"
+  ],
+  [
+   "teste:tests/ui/curva-k-suavizacao.test.cjs",
    "ui:app/src/main/assets/ui/core/curve-smoothing.js",
    "cobre"
   ],
@@ -5027,7 +5032,7 @@
  ],
  "contagem_arestas": {
   "chama": 114,
-  "cobre": 685,
+  "cobre": 686,
   "exibe": 37,
   "sustenta": 80,
   "usa": 14
