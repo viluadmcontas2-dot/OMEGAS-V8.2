@@ -209,3 +209,19 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
   .side-nav { max-width: 1200px; margin-inline: auto; }
   .side-nav button span { font-size: clamp(1rem, 1.15vw, 1.35rem); }
 }
+
+/* Celular deitado: não gastar duas fileiras do rodapé nem três com a barra ao vivo. */
+@media (orientation: landscape) and (max-width: 799px) and (max-height: 479px) {
+  .app-shell .side-rail { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .side-rail .brand-block, .side-rail .rail-status { display: none; }
+  .app-shell .side-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    min-width: 0;
+  }
+  .app-shell .side-nav button { height: auto; min-height: 46px; padding: 3px 2px; }
+  .app-shell .workspace-head.live-bar .live-cell {
+    flex-basis: calc((100% - 8px) / 3) !important;
+  }
+}

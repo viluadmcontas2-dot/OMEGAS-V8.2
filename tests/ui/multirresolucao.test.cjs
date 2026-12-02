@@ -15,14 +15,15 @@ const matrix = [
   ['telefone compacto', 360, 640, 3, true],
   ['telefone grande', 412, 915, 2.625, true],
   ['1080×1920', 1080, 1920, 1, true],
-  ['telefone paisagem', 740, 360, 3, false],
+  ['telefone paisagem compacto', 640, 360, 3, false, true],
+  ['telefone paisagem', 740, 360, 3, false, true],
   ['central 800×480', 800, 480, 1, false],
   ['central 1024×600', 1024, 600, 1, false],
   ['central 1280×720', 1280, 720, 1, false],
   ['1920×1080', 1920, 1080, 1, false],
 ];
 
-test('cinco abas e leituras ao vivo cabem em oito tamanhos, com ícones decorativos', {
+test('cinco abas e leituras ao vivo cabem em nove tamanhos, com ícones decorativos', {
   skip: !chromium && 'Playwright não instalado',
   timeout: 60000,
 }, async () => {
@@ -31,7 +32,7 @@ test('cinco abas e leituras ao vivo cabem em oito tamanhos, com ícones decorati
   if (executablePath) launch.executablePath = executablePath;
   const browser = await chromium.launch(launch);
   try {
-    for (const [name, width, height, deviceScaleFactor, portrait] of matrix) {
+    for (const [name, width, height, deviceScaleFactor, portrait, compactLandscape] of matrix) {
       const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, hasTouch: true });
       try {
         const page = await ctx.newPage();
@@ -80,8 +81,8 @@ test('cinco abas e leituras ao vivo cabem em oito tamanhos, com ícones decorati
           assert.ok(stats.docOverflow <= 1, what + ' sem rolagem horizontal da página');
           assert.equal(stats.top, 6, what + ' seis leituras no viewport');
           assert.ok(stats.buttons.every(b => b.fit && b.hit && b.label && b.width >= 40 &&
-            b.height >= (portrait ? 48 : 34)), what + ' cinco alvos inteiros e clicáveis ' + JSON.stringify(stats.buttons));
-          if (portrait) assert.ok(stats.buttons.every(b => Math.abs(b.y - stats.buttons[0].y) < 2),
+            b.height >= (portrait ? 48 : compactLandscape ? 44 : 34)), what + ' cinco alvos inteiros e clicáveis ' + JSON.stringify(stats.buttons));
+          if (portrait || compactLandscape) assert.ok(stats.buttons.every(b => Math.abs(b.y - stats.buttons[0].y) < 2),
             what + ' cinco abas na mesma linha');
           assert.ok(stats.buttons.every(b => b.icon), what + ' ícones presentes e dentro do viewport');
         }
