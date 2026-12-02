@@ -211,3 +211,34 @@ test('suavização recusa todas as prévias se o cache nativo divergir da curva 
   assert.equal(screen.proposals.size,0);
   assert.match(screen.message,/curva mudou/i);
 });
+
+test('edição manual rejeita prévia de outro eixo e aceita a leitura exibida', () => {
+  const {screen}=screenHarness();
+  const point={index:0,petrolMs:3,factor:1,factorRaw:16384};
+  screen.points=()=>[point];
+  screen.selectPoint(0);
+  screen.testNodes.curveTargetFactor.value='1,25';
+  screen.api.previewCurvePoint=()=>({ok:true,index:0,currentRaw:16384,petrolMs:3.4,changed:true});
+  screen.prepareActivePoint();
+  assert.equal(screen.proposals.size,0);
+  assert.match(screen.message,/curva mudou/i);
+  screen.api.previewCurvePoint=()=>({ok:true,index:0,currentRaw:16384,petrolMs:3,changed:true});
+  screen.prepareActivePoint();
+  assert.equal(screen.proposals.size,1);
+});
+
+test('sugestão não aceita metade do lote quando a leitura-base diverge', () => {
+  const {screen}=screenHarness();
+  const points=[0,1].map(index=>({index,petrolMs:3+index,factor:1,factorRaw:16384}));
+  screen.data={points};
+  screen.points=()=>points;
+  screen.renderSuggestionFocus=()=>{};
+  const suggestion={id:'s-1',curveChanges:[{index:0,after:1.2},{index:1,after:1.25}]};
+  screen.api.previewCurvePoint=(index)=>({ok:true,index,currentRaw:index ? 17000 : 16384,petrolMs:points[index].petrolMs,changed:true});
+  assert.equal(screen.prepareSuggestion(suggestion),false);
+  assert.equal(screen.proposals.size,0);
+  assert.match(screen.message,/curva mudou/i);
+  screen.api.previewCurvePoint=(index)=>({ok:true,index,currentRaw:16384,petrolMs:points[index].petrolMs,changed:true});
+  assert.equal(screen.prepareSuggestion(suggestion),true);
+  assert.equal(screen.proposals.size,2);
+});

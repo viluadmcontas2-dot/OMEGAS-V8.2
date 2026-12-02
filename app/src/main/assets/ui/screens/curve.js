@@ -658,6 +658,11 @@
       if (requested === null) { this.alert('Informe o fator K desejado.'); return; }
       const preview = this.api.previewCurvePoint(this.activeIndex, requested);
       if (!preview?.ok) { this.alert(preview?.error || 'Prévia da Curva K inválida.'); return; }
+      const point = this.points().find(item => Number(item.index) === this.activeIndex);
+      if (!this.matchesPreviewBase(point, preview)) {
+        this.alert('A curva mudou desde a leitura exibida. Atualize a curva e tente novamente.');
+        return;
+      }
       this.acceptPreview(preview);
     }
 
@@ -672,18 +677,27 @@
       }
       const persistentChanges = Array.isArray(suggestion.curveChanges) ? suggestion.curveChanges : [];
       if (persistentChanges.length) {
-        let changed = false;
-        persistentChanges.forEach(change => {
+        const points = this.points();
+        const previews = [];
+        for (const change of persistentChanges) {
           const index = Number(change.index);
           const requested = finite(change.after);
-          if (!Number.isInteger(index) || requested === null) return;
+          if (!Number.isInteger(index) || requested === null) continue;
           const preview = this.api.previewCurvePoint(index, requested);
-          if (!preview?.ok) return;
+          if (!preview?.ok) continue;
+          const point = points.find(item => Number(item.index) === index);
+          if (!this.matchesPreviewBase(point, preview)) {
+            this.alert('A curva mudou desde a leitura exibida. Nenhuma sugestão foi preparada.');
+            return false;
+          }
+          previews.push(preview);
+        }
+        for (const preview of previews) {
           preview.preparedFromSuggestion = true;
           preview.suggestionId = suggestion.id || '';
           this.acceptPreview(preview, true);
-          changed = changed || preview.changed === true;
-        });
+        }
+        const changed = previews.some(preview => preview.changed === true);
         this.renderChart();
         this.renderProposalList();
         this.renderSuggestionFocus(suggestion, { changed });

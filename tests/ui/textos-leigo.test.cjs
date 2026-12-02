@@ -118,7 +118,7 @@ test('Curva K: o campo "Fator desejado" mostra e aceita vírgula', () => {
   const document = fakeDocument();
   const ns = load('screens/curve.js', document);
   const requested = [];
-  const api = { curveBackups: () => [], previewCurvePoint: (index, value) => { requested.push(value); return { ok: true, index, changed: true, targetFactor: value, currentFactor: 1 }; } };
+  const api = { curveBackups: () => [], previewCurvePoint: (index, value) => { requested.push(value); return { ok: true, index, changed: true, targetFactor: value, currentFactor: 1, currentRaw: 16384, petrolMs: 1.5 }; } };
   const store = { state: { curve: {} }, get() { return this.state; }, patch(p) { Object.assign(this.state, p); } };
   const screen = new ns.CurveScreen(store, api);
   screen.data = { points: [{ index: 0, petrolMs: 1.5, factorRaw: 16384, factor: 1 }] };
