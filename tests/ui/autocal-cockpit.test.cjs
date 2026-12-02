@@ -130,4 +130,7 @@ assert.equal(manager.includes('NATIVE_AUTOMATCH'), false);
 const registration = activity.indexOf('webView.addJavascriptInterface(autoCalBridge!!, "OmegasAutoCal")');
 assert.ok(registration >= 0 && registration < activity.indexOf('webView.loadUrl("file:///android_asset/ui/index.html")'));
 assert.ok(!activity.includes('webView.reload()'));
+const destroyActivity = activity.match(/override fun onDestroy\(\) \{([\s\S]*?)\n    \}/)?.[1] ?? '';
+assert.match(destroyActivity, /autoCalBridge\?\.destroy\(\)\s*\n\s*autoCalBridge = null/,
+  'MainActivity precisa encerrar a ponte AutoCal antes de limpar a referência');
 console.log('AUTOCAL_COCKPIT_CONTRACT=PASS');
