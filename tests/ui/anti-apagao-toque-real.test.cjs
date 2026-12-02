@@ -46,7 +46,7 @@ test('SEM ATRITO (regra do dono): UM toque liga e UM toque desliga; nenhuma jane
   } finally { await app.context.close(); }
 });
 
-test('o parâmetro anti-stallo com efeito comprovado aparece como número com unidade, não como interruptores', { skip }, async () => {
+test('o anti-apagão mostra os cinco campos como controles numéricos, sem confundir unidade com efeito comprovado', { skip }, async () => {
   const app = await T.openApp(browser, { viewport: { width: 1280, height: 720 }, usb: true });
   const { page } = app;
   try {
@@ -54,10 +54,10 @@ test('o parâmetro anti-stallo com efeito comprovado aparece como número com un
     await T.tap(page, '[data-adv-open="valores"]');
     await T.pump(page, 3);
     const inputs = page.locator('#toolAdvanced input[data-adv-field]');
-    assert.equal(await inputs.count(), 1);
-    for (let i = 0; i < 1; i++) {
-      assert.equal(await inputs.nth(i).isDisabled(), false, 'campo numérico '+i+' precisa aceitar edição');
-      assert.match(await page.locator('[data-field="'+i+'"]').textContent(), /rpm|ms/i);
+    assert.deepEqual(await inputs.evaluateAll(nodes => nodes.map(input => input.dataset.advField)), ['0', '1', '2', '3', '4']);
+    for (let i = 0; i < 5; i++) {
+      assert.equal(await inputs.nth(i).getAttribute('inputmode'), 'none', 'campo numérico mantém o teclado explícito');
+      assert.ok(await page.locator('[data-field="'+i+'"] .num-unit').textContent(), 'unidade exibida não é prova de efeito físico');
     }
     assert.equal(await page.locator('.values-view .vv-card .tool-switch').count(), 0,
       'números não podem virar opções binárias');

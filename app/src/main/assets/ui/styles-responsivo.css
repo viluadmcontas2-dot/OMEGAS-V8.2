@@ -225,3 +225,20 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
     flex-basis: calc((100% - 8px) / 3) !important;
   }
 }
+
+/* Anti-apagão: no S20, a janela útil (sem as barras do Android) pode ter ~407px de altura.
+   A grade rola só onde já era previsto; cada linha cresce para não cobrir a seguinte. */
+@media (orientation: portrait), (max-height: 520px) {
+  #toolAdvanced .values-view .grp-grid {
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  #toolAdvanced .values-view .grp-card {
+    min-height: 0;
+  }
+}
+@media (orientation: portrait) and (max-width: 520px) {
+  #toolAdvanced .values-view .grp-grid { grid-template-columns: minmax(0, 1fr); }
+}
