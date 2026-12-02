@@ -5037,7 +5037,7 @@
   "ev": 98,
   "kt": 8,
   "ponte": 117,
-  "teste": 418,
+  "teste": 419,
   "ui": 36
  },
  "desconhecido_sem_uso": [
@@ -8227,6 +8227,10 @@
   },
   "teste:tests/ui/mapa-k-valor-zero.test.cjs": {
    "rotulo": "tests/ui/mapa-k-valor-zero.test.cjs",
+   "tipo": "teste"
+  },
+  "teste:tests/ui/multirresolucao.test.cjs": {
+   "rotulo": "tests/ui/multirresolucao.test.cjs",
    "tipo": "teste"
   },
   "teste:tests/ui/navegacao-sem-rota-morta.test.cjs": {

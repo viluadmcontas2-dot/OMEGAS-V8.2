@@ -32,7 +32,8 @@ function stage(name) {
 function replaceOnce(dir, rel, from, to) {
   const file = path.join(dir, rel);
   const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-  assert.ok(source.includes(from), 'mutant needle ausente: ' + rel + ' :: ' + from);
+  assert.ok(typeof from === 'string' ? source.includes(from) : from.test(source),
+    'mutant needle ausente: ' + rel + ' :: ' + from);
   fs.writeFileSync(file, source.replace(from, to));
 }
 function productContract(dir) {
@@ -45,8 +46,9 @@ assert.equal(baselineRun.status, 0, 'baseline do meta-teste precisa estar verde'
 const mutants = [
   ['route-removed', 'app/src/main/assets/ui/core/router.js', "['autocal', 'refino'", "['refino'"],
   ['nav-reordered', 'app/src/main/assets/ui/index.html',
-    'data-route="autocal" class="active"><span>AutoCal</span></button>\n        <button type="button" data-route="refino"><span>Refino</span></button>',
-    'data-route="refino" class="active"><span>Refino</span></button>\n        <button type="button" data-route="autocal"><span>AutoCal</span></button>'],
+    /(<button\b[^>]*\bdata-route="autocal"[^>]*>[\s\S]*?<\/button>)(\s+)(<button\b[^>]*\bdata-route="refino"[^>]*>[\s\S]*?<\/button>)/,
+    (_pair, autoCal, spacing, refino) =>
+      refino.replace(/^(<button\b[^>]*)(>)/, '$1 class="active"$2') + spacing + autoCal.replace(' class="active"', '')],
   ['reader-status-miswired', 'app/src/main/assets/ui/core/autocal-api.js',
     "readerStatus: () => invoke('getStatus'", "readerStatus: () => invoke('getNativeMonitorStatus'"],
   ['reader-snapshot-miswired', 'app/src/main/assets/ui/core/autocal-api.js',
