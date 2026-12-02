@@ -132,3 +132,80 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 @media (min-resolution: 3dppx) {
   .live-cell, .derivado, .tool-tile { border-width: 1px; }
 }
+
+/* Navegação multirresolução: ícone decorativo + nome legível e alvo de toque estável. */
+.side-nav {
+  --nav-icon-size: clamp(1.25rem, 1.7vw, 1.75rem);
+}
+.side-nav .nav-icon {
+  display: block;
+  flex: none;
+  width: var(--nav-icon-size);
+  height: var(--nav-icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.side-nav button.active .nav-icon { color: #78b8ff; }
+.side-nav button:focus-visible { outline-offset: -3px; }
+.side-nav button span { white-space: normal; overflow-wrap: normal; }
+
+@media (orientation: portrait) {
+  .app-shell {
+    --nav-height: calc(66px + env(safe-area-inset-bottom, 0px));
+  }
+  .side-rail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4px max(6px, env(safe-area-inset-right, 0px))
+             max(4px, env(safe-area-inset-bottom, 0px))
+             max(6px, env(safe-area-inset-left, 0px));
+  }
+  /* A fonte/estado continua visível em #liveBar; evita duplicá-la no rodapé do telefone. */
+  .side-rail .brand-block, .side-rail .rail-status { display: none; }
+  .side-nav {
+    --nav-icon-size: clamp(1.25rem, 4.7vw, 1.65rem);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .side-nav button {
+    min-height: 58px;
+    padding: 4px 2px;
+    gap: 3px;
+  }
+  .side-nav button span {
+    font-size: clamp(0.8rem, 2.85vw, 1rem);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+  .side-nav button.active::before {
+    left: calc(50% - 8px);
+    top: auto;
+    bottom: 3px;
+    width: 16px;
+    height: 2px;
+  }
+  .screen-host { overflow-x: hidden; overscroll-behavior-y: contain; }
+  .workspace-head.live-bar { padding-top: max(2px, env(safe-area-inset-top, 0px)); }
+  .app-shell .workspace-head.live-bar .live-cell {
+    box-sizing: border-box;
+    flex-basis: calc((100% - 4px) / 2) !important;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .live-bar .live-cell small { text-align: center; white-space: normal; }
+}
+
+@media (orientation: landscape) and (max-height: 479px) {
+  .side-nav { --nav-icon-size: 1.2rem; }
+  .side-nav button { gap: 2px; }
+  .side-nav button span { font-size: clamp(0.85rem, 2vw, 1rem); }
+}
+
+@media (orientation: landscape) and (min-width: 1400px) {
+  .side-nav { max-width: 1200px; margin-inline: auto; }
+  .side-nav button span { font-size: clamp(1rem, 1.15vw, 1.35rem); }
+}
