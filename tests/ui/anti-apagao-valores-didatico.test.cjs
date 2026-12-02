@@ -8,8 +8,8 @@ const T = require('./helpers/browser.cjs');
 const U = require('./helpers/ux-cenarios.cjs');
 const skip = T.skipReason() || false;
 const VPS = { '1280x720': { width: 1280, height: 720 }, '1024x600': { width: 1024, height: 600 }, '800x480': { width: 800, height: 480 } };
-const CAMPOS = [['Rotação máxima para agir', 'rpm', '6.000'], ['Queda de rotação para agir', 'rpm/ciclo', '1.000'],
-  ['Espera para sair do gás', 'ms', '10.000'], ['Folga para não ficar trocando', 'rpm/ciclo', '1.000'], ['Queda para parar de agir', 'rpm/ciclo', '1.000']];
+const CAMPOS = [['Rotação máxima para agir', 'rpm', '6.000'], ['Queda de rotação para agir', 'bruto', '1.000'],
+  ['Espera para sair do gás', 'bruto', '10.000'], ['Folga para não ficar trocando', 'bruto', '1.000'], ['Queda para parar de agir', 'bruto', '1.000']];
 const ABAS = ['como', 'f0', 'f1', 'f2', 'f3', 'f4', 'carro', 'nao'];
 let browser;
 test.before(async () => { if (!skip) browser = await T.launch(); });
