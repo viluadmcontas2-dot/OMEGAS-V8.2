@@ -109,3 +109,64 @@ test('sem curva, curva suave e restauração pendente não criam proposta',()=>{
     assert.doesNotMatch(screen.message,/Não deveria preparar/);
   }
 });
+
+test('fator fora da faixa de suavização explica o limite, não pede releitura', () => {
+  const {screen} = screenHarness();
+  const points = screen.points();
+  points[10].factor = 0.75;
+  screen.points = () => points;
+  screen.prepareSmoothing();
+  assert.match(screen.message, /Ponto 11.*fora da faixa de suavização/);
+  assert.doesNotMatch(screen.message, /relei|leia/i);
+  assert.equal(screen.proposals.size, 0);
+});
+
+test('prévia nativa sem leitura da conexão tenta uma atualização, sem escrever', () => {
+  const {screen} = screenHarness();
+  let reads = 0;
+  screen.startRead = () => { reads++; screen.reading = true; };
+  screen.api.previewCurvePoint = () => ({ok:false,error:'Leia a curva K factor nesta conexão'});
+  screen.prepareSmoothing();
+  assert.equal(reads, 1);
+  assert.match(screen.message, /Atualizando/);
+  assert.equal(screen.proposals.size, 0);
+  screen.reading = false;
+  screen.resumeSmoothing();
+  assert.equal(reads, 1);
+  assert.match(screen.message, /não confirmou/);
+  assert.equal(screen.proposals.size, 0);
+});
+
+test('seletor da Curva K escolhe o ponto sem toque no gráfico ou escrita', () => {
+  const {screen,listeners} = screenHarness();
+  const selected = [];
+  screen.selectPoint = index => selected.push(index);
+  screen.bind();
+  listeners.curvePointPicker({target:{value:'14'}});
+  listeners.curvePointPicker({target:{value:''}});
+  listeners.curvePointPicker({target:{value:'29'}});
+  assert.deepEqual(selected,[14,29]);
+  assert.equal(screen.proposals.size,0);
+});
+
+test('após releitura, prévia só é retomada se os 30 pontos permanecerem idênticos', () => {
+  for (const changes of [false,true]) {
+    const {screen} = screenHarness();
+    const points = screen.points();
+    screen.points = () => points;
+    screen.startRead = () => { screen.reading = true; };
+    const original = screen.api.previewCurvePoint;
+    screen.api.previewCurvePoint = () => ({ok:false,error:'Leia a curva K factor nesta conexão'});
+    screen.prepareSmoothing();
+    screen.api.previewCurvePoint = original;
+    if (changes) points[10].factor += 0.01;
+    const operation={ok:true,state:'COMPLETED',busy:false,points};
+    screen.api.curveOperation = () => operation;
+    screen.selectPoint = () => {};
+    screen.store = { get:()=>({curve:{}}),patch(){} };
+    screen.poll();
+    assert.equal(screen.pendingSmoothSnapshot, null);
+    assert.equal(screen.proposals.size>0,!changes);
+    assert.match(screen.message,changes ? /curva mudou/ : /nada foi gravado/);
+  }
+});

@@ -208,3 +208,25 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 @media (orientation: portrait) and (max-width: 520px) {
   #toolAdvanced .values-view .grp-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+.curve-point-picker { display: none; }
+@media (orientation: portrait), (max-height: 460px) {
+  .curve-screen .curve-editor-panel > .curve-point-picker {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    font-weight: 700;
+  }
+  .curve-point-picker select {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding-inline: 10px;
+    font: inherit;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+}

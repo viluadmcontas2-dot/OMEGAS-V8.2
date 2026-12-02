@@ -1,10 +1,13 @@
 (function (global) {
   'use strict';
   function validate(factors) {
-    if (!Array.isArray(factors) || factors.length !== 30 ||
-        !Array.from(factors).every(v => typeof v === 'number' && Number.isFinite(v) && v >= 0.8 && v <= 1.8)) {
-      throw new Error('Leia os 30 pontos da curva entre 0,8 e 1,8 antes de suavizar.');
+    if (!Array.isArray(factors) || factors.length !== 30) {
+      throw new Error('A suavização precisa dos 30 pontos da curva.');
     }
+    const invalid = Array.from(factors).findIndex(v => typeof v !== 'number' || !Number.isFinite(v));
+    if (invalid >= 0) throw new Error(`Ponto ${invalid + 1} sem valor válido na leitura.`);
+    const outside = factors.findIndex(v => v < 0.8 || v > 1.8);
+    if (outside >= 0) throw new Error(`Ponto ${outside + 1} fora da faixa de suavização (0,80 a 1,80). Nada foi alterado.`);
   }
   function roughness(factors) {
     validate(factors);

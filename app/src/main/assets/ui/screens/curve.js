@@ -46,6 +46,7 @@
       this.proposals = new Map();
       this.pendingSuggestion = null;
       this.reading = false;
+      this.pendingSmoothSnapshot = null;
       this.writing = false;
       this.backupTask = null;
       this.restoreContext = null;
@@ -62,6 +63,10 @@
         const fileName = String(event.target?.value || '');
         this.cancelRestorePreview('');
         if (fileName) this.prepareRestore(fileName);
+      });
+      document.getElementById('curvePointPicker')?.addEventListener('change', event => {
+        const value = event.target?.value;
+        if (value !== '' && value != null) this.selectPoint(Number(value));
       });
       document.getElementById('curveSmoothButton')?.addEventListener('click', () => this.prepareSmoothing());
       document.getElementById('curvePreparePoint')?.addEventListener('click', () => this.prepareActivePoint());
@@ -279,6 +284,7 @@
     }
 
     settleReadFailure(message) {
+      this.pendingSmoothSnapshot = null;
       this.reading = false;
       this.data = null;
       // Sem leitura confirmada não há base para propostas: tudo volta a "—".
@@ -440,7 +446,8 @@
         } else {
           this.selectPoint(this.activeIndex ?? 0);
         }
-          this.store.patch({ curve: { ...this.store.get().curve, state: 'ready', data: operation, status: {} } });
+        this.store.patch({ curve: { ...this.store.get().curve, state: 'ready', data: operation, status: {} } });
+        this.resumeSmoothing();
         return;
       }
 
@@ -498,6 +505,8 @@
       const point = this.points().find(item => Number(item.index) === Number(index));
       if (!point) return;
       this.activeIndex = Number(point.index);
+      const picker = document.getElementById('curvePointPicker');
+      if (picker) picker.value = String(this.activeIndex);
       text('curveActivePoint', `Ponto ${this.activeIndex + 1} · ${fmt(point.petrolMs, 2)} ms`);
       text('curveCurrentFactor', fmt(point.factor, 4));
       const input = document.getElementById('curveTargetFactor');
@@ -539,8 +548,24 @@
       )[0] || null;
     }
 
-    prepareSmoothing() {
-      if (this.reading || this.writing || this.drag) return;
+    smoothingSnapshot(points) {
+      return JSON.stringify(points.map(point => [point.index, point.petrolMs, point.factorRaw, point.factor]));
+    }
+
+    resumeSmoothing() {
+      if (!this.pendingSmoothSnapshot) return;
+      const snapshot = this.pendingSmoothSnapshot;
+      this.pendingSmoothSnapshot = null;
+      if (snapshot !== this.smoothingSnapshot(this.points())) {
+        this.alert('A curva mudou na central. Confira os valores atualizados antes de suavizar.');
+        return;
+      }
+      this.prepareSmoothing(false);
+    }
+
+    prepareSmoothing(allowRefresh = true) {
+      if (this.reading) { this.alert('Aguarde a atualização da curva terminar.'); return; }
+      if (this.writing || this.drag || this.backupTask) return;
       if (this.restoreContext || this.proposals.size) {
         this.alert('Confira ou limpe a prévia atual antes de suavizar.');
         return;
@@ -560,7 +585,20 @@
         const previews = result.changed.map(change => this.api.previewCurvePoint(change.index, change.after));
         const failed = previews.find(preview => !preview?.ok);
         if (previews.some(preview => !preview?.ok)) {
-          this.alert(failed?.error || 'Não foi possível preparar a curva. Releia a central.');
+          if (failed?.error === 'Leia a curva K factor nesta conexão') {
+            if (allowRefresh) {
+              this.pendingSmoothSnapshot = this.smoothingSnapshot(points);
+              this.startRead(false, false);
+              if (this.reading) {
+                this.alert('Atualizando a curva confirmada pela central. Nada foi gravado.');
+                return;
+              }
+              this.pendingSmoothSnapshot = null;
+            }
+            this.alert('A central não confirmou uma leitura nesta conexão. Nenhuma prévia foi preparada.');
+          } else {
+            this.alert(failed?.error || 'A central não disponibilizou a prévia. Nada foi gravado.');
+          }
           return;
         }
         previews.forEach(preview => this.acceptPreview(preview, true));
@@ -640,6 +678,19 @@
       // Durante o arrasto ninguém redesenha o gráfico por baixo do dedo (a leitura periódica também passa aqui).
       if (this.drag) return;
       const points = this.points();
+      const picker = document.getElementById('curvePointPicker');
+      if (picker) {
+        const options = '<option value="">Selecione um ponto</option>' + points.map(point =>
+          `<option value="${Number(point.index)}">Ponto ${Number(point.index) + 1} de 30 · ${fmt(point.petrolMs, 2)} ms</option>`
+        ).join('');
+        if (options !== this.pickerOptions) {
+          this.pickerOptions = options;
+          picker.innerHTML = options;
+        }
+        const selected = points.some(point => Number(point.index) === this.activeIndex) ? String(this.activeIndex) : '';
+        if (picker.value !== selected) picker.value = selected;
+        picker.disabled = points.length === 0;
+      }
       if (!host) return;
       if (!points.length) {
         host.innerHTML = '<div class="chart-empty">Curva não lida. Ligue a central: ela aparece sozinha.</div>';
