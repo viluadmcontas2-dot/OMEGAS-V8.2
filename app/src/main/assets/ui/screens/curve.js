@@ -73,7 +73,13 @@
       document.querySelectorAll('[data-curve-nudge]').forEach(button => button.addEventListener('click', () => this.nudgeActive(Number(button.dataset.curveNudge) || 0)));
       document.getElementById('curveClearProposals')?.addEventListener('click', () => {
         this.cancelRestorePreview('Restauração descartada · nenhuma escrita enviada');
-        this.proposals.clear(); this.renderChart(); this.renderProposalList();
+        this.pendingSuggestion = null;
+        const suggestion = document.getElementById('curveSuggestionFocus');
+        if (suggestion) suggestion.hidden = true;
+        this.proposals.clear();
+        this.syncActiveEditor();
+        this.renderChart();
+        this.renderProposalList();
       });
       document.getElementById('curveReviewButton')?.addEventListener('click', () => this.writePrepared());
       this.bindDrag();
@@ -434,8 +440,9 @@
           this.settleReadFailure(operation.error || 'A Curva K não retornou os 30 pontos válidos.');
           return;
         }
+        const previous = this.data;
         this.data = operation;
-        this.dropStaleProposals(operation.points);
+        this.dropStaleProposals(operation.points, previous);
         text('curveSourceStatus', 'Central confirmada · 30 pontos');
         this.renderChart();
         this.renderProposalList();
@@ -486,17 +493,37 @@
       }
     }
 
-    /** Proposta preparada sobre um valor que a central já não tem perde a validade (a escrita também recusaria). */
-    dropStaleProposals(points) {
-      const fresh = new Map((Array.isArray(points) ? points : []).map(point => [Number(point.index), Number(point.factorRaw)]));
+    /** Uma prévia pertence ao eixo, ao valor de origem e à conexão em que foi preparada. */
+    dropStaleProposals(points, previous = null) {
+      const fresh = new Map((Array.isArray(points) ? points : []).map(point => [Number(point.index), point]));
       const before = this.proposals.size;
-      [...this.proposals.keys()].forEach(index => {
-        if (fresh.get(index) !== Number(this.proposals.get(index)?.currentRaw)) this.proposals.delete(index);
-      });
-      if (this.restoreContext && this.proposals.size !== before) {
-        this.proposals.clear();
-        this.cancelRestorePreview('A Curva K mudou na central · escolha o backup de novo');
+      const newConnection = previous?.sessionId != null && previous.sessionId !== this.data?.sessionId;
+      const oldPoints = Array.isArray(previous?.points) ? previous.points : [];
+      const newAxis = oldPoints.length > 0 && oldPoints.some(point =>
+        finite(point.petrolMs) !== finite(fresh.get(Number(point.index))?.petrolMs));
+      for (const [index, preview] of this.proposals) {
+        if (newConnection || newAxis || !this.matchesPreviewBase(fresh.get(index), preview)) this.proposals.delete(index);
       }
+      if (this.proposals.size !== before) {
+        if (this.restoreContext) {
+          this.proposals.clear();
+          this.cancelRestorePreview('A Curva K mudou na central · escolha o backup de novo');
+        } else {
+          this.pendingSuggestion = null;
+          const suggestion = document.getElementById('curveSuggestionFocus');
+          if (suggestion) suggestion.hidden = true;
+          this.alert('A leitura mudou. Os pontos preparados sobre os valores anteriores foram descartados.');
+        }
+      }
+    }
+
+    matchesPreviewBase(point, preview) {
+      if (!point || Number(point.index) !== Number(preview?.index)) return false;
+      const factor = finite(point.factor);
+      const raw = finite(point.factorRaw) ?? (factor === null ? null : Math.round(factor * 16384));
+      const axis = finite(point.petrolMs);
+      return raw !== null && raw === finite(preview.currentRaw) &&
+        finite(preview.petrolMs) === axis;
     }
 
     points() { return Array.isArray(this.data?.points) ? this.data.points : []; }
@@ -507,11 +534,18 @@
       this.activeIndex = Number(point.index);
       const picker = document.getElementById('curvePointPicker');
       if (picker) picker.value = String(this.activeIndex);
-      text('curveActivePoint', `Ponto ${this.activeIndex + 1} · ${fmt(point.petrolMs, 2)} ms`);
-      text('curveCurrentFactor', fmt(point.factor, 4));
-      const input = document.getElementById('curveTargetFactor');
-      if (input) input.value = factorText(this.proposals.get(this.activeIndex)?.targetFactor ?? point.factor);
+      this.syncActiveEditor();
       this.renderChart();
+    }
+
+    syncActiveEditor() {
+      const point = this.points().find(item => Number(item.index) === this.activeIndex);
+      const preview = this.proposals.get(this.activeIndex);
+      text('curveActivePoint', point ? `Ponto ${this.activeIndex + 1} · ${fmt(point.petrolMs, 2)} ms` : 'Selecione um ponto');
+      text('curveCurrentFactor', fmt(point?.factor, 4));
+      const input = document.getElementById('curveTargetFactor');
+      if (input) input.value = factorText(preview?.targetFactor ?? point?.factor);
+      text('curveTargetNormalized', preview ? `${fmt(preview.currentFactor, 4)} → ${fmt(preview.targetFactor, 4)}` : 'Nenhuma prévia neste ponto');
     }
 
     nudgeActive(delta) {
@@ -599,6 +633,10 @@
           } else {
             this.alert(failed?.error || 'A central não disponibilizou a prévia. Nada foi gravado.');
           }
+          return;
+        }
+        if (previews.some((preview, position) => !this.matchesPreviewBase(points[result.changed[position].index], preview))) {
+          this.alert('A curva mudou desde a leitura exibida. Nenhuma prévia foi preparada.');
           return;
         }
         previews.forEach(preview => this.acceptPreview(preview, true));

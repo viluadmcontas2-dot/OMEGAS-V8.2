@@ -230,3 +230,17 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
     border-radius: 8px;
   }
 }
+
+/* No celular deitado, o painel pode rolar sem sobrepor os botões à lista. */
+@media (orientation: landscape) and (max-height: 460px) {
+  .curve-screen .curve-view.active > .curve-workspace > .curve-editor-panel {
+    overflow-y: auto;
+    overflow-x: hidden;
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    overscroll-behavior-y: contain;
+  }
+  .curve-screen .curve-view.active .curve-editor-panel > * { grid-row: auto; }
+  .curve-screen .curve-view.active .curve-editor-panel > .editor-heading:not(:first-child),
+  .curve-screen .curve-view.active .curve-editor-panel > .proposal-list { grid-column: 1 / -1; }
+}

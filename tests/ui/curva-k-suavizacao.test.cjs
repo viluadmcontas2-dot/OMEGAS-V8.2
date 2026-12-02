@@ -52,7 +52,8 @@ test('limites e dados inválidos não produzem proposta parcial ou valores inven
 const vm = require('node:vm');
 function screenHarness() {
   const listeners = {};
-  const context = { console, document: { getElementById: id => ({ addEventListener: (event, fn) => { listeners[id] = fn; } }), querySelectorAll: () => [] } };
+  const nodes = {};
+  const context = { console, document: { getElementById: id => (nodes[id] ??= { addEventListener: (event, fn) => { listeners[id] = fn; } }), querySelectorAll: () => [] } };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(root,'app/src/main/assets/ui/core/curve-smoothing.js'),'utf8'),context);
   vm.runInContext(fs.readFileSync(path.join(root,'app/src/main/assets/ui/screens/curve.js'),'utf8'),context);
@@ -63,6 +64,7 @@ function screenHarness() {
     alert(message){this.message=message;},
     api:{ previewCurvePoint(index,targetFactor){return {ok:true,changed:true,index,targetFactor,currentFactor:factors[index],currentRaw:Math.round(factors[index]*16384),targetRaw:Math.floor(targetFactor*16384)};},
       writeCurve(){throw Error('Suavizar não pode gravar');} } });
+  screen.testNodes = nodes;
   return {screen, listeners};
 }
 test('Suavizar prepara prévias nativas, conserva edições pendentes e não escreve',()=>{
@@ -169,4 +171,43 @@ test('após releitura, prévia só é retomada se os 30 pontos permanecerem idê
     assert.equal(screen.proposals.size>0,!changes);
     assert.match(screen.message,changes ? /curva mudou/ : /nada foi gravado/);
   }
+});
+
+test('trocar de ponto e limpar sincroniza campo, prévia e ação de gravar', () => {
+  const {screen,listeners}=screenHarness();
+  const points = [{index:0,petrolMs:3,factor:1,factorRaw:16384},{index:1,petrolMs:4,factor:1.1,factorRaw:18022}];
+  screen.points=()=>points;
+  screen.renderProposalList=Object.getPrototypeOf(screen).renderProposalList;
+  screen.cancelRestorePreview=()=>{};
+  screen.bind();
+  screen.selectPoint(0);
+  screen.acceptPreview({index:0,petrolMs:3,currentRaw:16384,currentFactor:1,targetFactor:1.2,changed:true});
+  screen.selectPoint(1);
+  assert.doesNotMatch(screen.testNodes.curveTargetNormalized.textContent,/→/);
+  assert.equal(screen.testNodes.curveTargetFactor.value,'1,1');
+  screen.selectPoint(0);
+  assert.match(screen.testNodes.curveTargetNormalized.textContent,/→/);
+  listeners.curveClearProposals();
+  assert.equal(screen.testNodes.curveTargetFactor.value,'1');
+  assert.doesNotMatch(screen.testNodes.curveTargetNormalized.textContent,/→/);
+  assert.equal(screen.testNodes.curveReviewButton.disabled,true);
+  assert.equal(screen.proposals.size,0);
+});
+
+test('eixo atualizado invalida rascunho mesmo com fator bruto igual', () => {
+  const {screen}=screenHarness();
+  screen.proposals.set(0,{index:0,petrolMs:3.4,currentRaw:16384});
+  screen.dropStaleProposals([{index:0,petrolMs:3.8,factorRaw:16384}]);
+  assert.equal(screen.proposals.size,0);
+});
+
+test('suavização recusa todas as prévias se o cache nativo divergir da curva exibida', () => {
+  const {screen}=screenHarness();
+  const points = screen.points().map(p=>({...p,petrolMs:p.index + 3, factorRaw:Math.round(p.factor*16384)}));
+  screen.points=()=>points;
+  const original=screen.api.previewCurvePoint;
+  screen.api.previewCurvePoint=(index,factor)=>({...original(index,factor),currentRaw:points[index].factorRaw,petrolMs:points[index].petrolMs + 0.4});
+  screen.prepareSmoothing();
+  assert.equal(screen.proposals.size,0);
+  assert.match(screen.message,/curva mudou/i);
 });
