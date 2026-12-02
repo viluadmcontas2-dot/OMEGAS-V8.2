@@ -12,6 +12,15 @@ const { fakeBridge } = require(path.join(root, 'tools/ci/_ponte_falsa.cjs'));
 const appURL = pathToFileURL(path.join(root, 'app/src/main/assets/ui/index.html')).href;
 const routes = ['autocal', 'refino', 'map', 'curve', 'tools'];
 const matrix = [
+  // Device pixels are represented with CSS width/height × DPR; no physical phone is contacted.
+  ['720×1180 retrato @2', 360, 590, 2, true],
+  ['1180×720 paisagem @2', 590, 360, 2, false, true],
+  ['1080×2400 retrato @3', 360, 800, 3, true],
+  ['2400×1080 paisagem @3', 800, 360, 3, false],
+  ['720×1180 retrato @2, fonte 130%', 360, 590, 2, true, false, 1.3],
+  ['1080×2400 retrato @3, fonte 130%', 360, 800, 3, true, false, 1.3],
+  ['1180×720 paisagem @2, fonte 130%', 590, 360, 2, false, true, 1.3],
+  ['2400×1080 paisagem @3, fonte 130%', 800, 360, 3, false, false, 1.3],
   ['telefone compacto', 360, 640, 3, true],
   ['telefone grande', 412, 915, 2.625, true],
   ['1080×1920', 1080, 1920, 1, true],
@@ -23,16 +32,16 @@ const matrix = [
   ['1920×1080', 1920, 1080, 1, false],
 ];
 
-test('cinco abas e leituras ao vivo cabem em nove tamanhos, com ícones decorativos', {
+test('cinco abas e leituras ao vivo cabem em ' + matrix.length + ' combinações de tela e fonte', {
   skip: !chromium && 'Playwright não instalado',
-  timeout: 60000,
+  timeout: 120000,
 }, async () => {
   const executablePath = process.env.OMEGAS_CHROMIUM_BIN;
   const launch = { headless: true, args: ['--no-sandbox'] };
   if (executablePath) launch.executablePath = executablePath;
   const browser = await chromium.launch(launch);
   try {
-    for (const [name, width, height, deviceScaleFactor, portrait, compactLandscape] of matrix) {
+    for (const [name, width, height, deviceScaleFactor, portrait, compactLandscape, fontScale = 1] of matrix) {
       const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, hasTouch: true });
       try {
         const page = await ctx.newPage();
@@ -41,6 +50,18 @@ test('cinco abas e leituras ao vivo cabem em nove tamanhos, com ícones decorati
         await page.route(/^https?:\/\//, route => route.abort());
         await page.addInitScript(fakeBridge);
         await page.goto(appURL, { waitUntil: 'load' });
+        const render = await page.evaluate(scale => {
+          const root = document.documentElement;
+          const initial = parseFloat(getComputedStyle(root).fontSize);
+          if (scale !== 1) {
+            root.dataset.fonteGrande = '1';
+            root.style.setProperty('font-size', initial * scale + 'px', 'important');
+          }
+          return { width: innerWidth, height: innerHeight, dpr: devicePixelRatio,
+            actualScale: parseFloat(getComputedStyle(root).fontSize) / initial };
+        }, fontScale);
+        assert.deepEqual([render.width, render.height, render.dpr], [width, height, deviceScaleFactor], name);
+        assert.ok(Math.abs(render.actualScale - fontScale) < 0.01, name + ' escala de fonte efetiva');
         const buttons = page.locator('.side-nav button[data-route]');
         assert.deepEqual(await buttons.evaluateAll(nodes => nodes.map(n => n.dataset.route)), routes, name);
         for (const route of routes) {
