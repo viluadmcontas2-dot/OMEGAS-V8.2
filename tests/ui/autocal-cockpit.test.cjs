@@ -131,3 +131,44 @@ const registration = activity.indexOf('webView.addJavascriptInterface(autoCalBri
 assert.ok(registration >= 0 && registration < activity.indexOf('webView.loadUrl("file:///android_asset/ui/index.html")'));
 assert.ok(!activity.includes('webView.reload()'));
 console.log('AUTOCAL_COCKPIT_CONTRACT=PASS');
+
+// Leituras incompletas não viram zonas vazias.
+{
+  const { test } = require('node:test');
+  const sandbox = {};
+  require('node:vm').runInNewContext(cockpit, sandbox, { filename: 'autocal-cockpit.js' });
+  const model = sandbox.OmegasUi.AutoCalUxModel;
+  const active = { autoCalEnabled: 1 };
+  const gas = rawValues => ({ fields: [{key: 'ACQUIRED_ZONES_GAS', status: 'VALID', rawValues}] });
+  const projection = flags => ({ok: true, acquisitionZones: {gas: flags}});
+  const missing = h => Array.from(h.gasMissingZones);
+  function waiting(h) {
+    assert.equal(h.gasZones, null);
+    assert.deepEqual(missing(h), []);
+    assert.match(h.nextAction, /aguardando/);
+    assert.doesNotMatch(h.progress, /Faltam GNV/);
+  }
+  test('a central ainda não respondeu: não orientar coleta em zonas arbitrárias', () => waiting(model.humanState({}, active)));
+  test('vetores incompletos nativo e projetado continuam desconhecidos', () => {
+    waiting(model.humanState(gas([1]), active));
+    waiting(model.humanState(gas([0, null, 0, 0]), active));
+    waiting(model.humanState({}, active, projection([])));
+    waiting(model.humanState({}, active, projection([false, false, null, false])));
+  });
+  test('quatro zeros confirmados são quatro zonas faltantes', () => {
+    const z = model.humanState(gas([0, 0, 0, 0]), active);
+    assert.equal(z.gasZones, 0);
+    assert.deepEqual(missing(z), [1,2,3,4]);
+    assert.match(z.nextAction, /Faltam no GNV/);
+  });
+  test('projeção parcial não substitui leitura nativa completa e válida', () => {
+    const z = model.humanState(gas([1, 0, 1, 0]), active, projection([true]));
+    assert.equal(z.gasZones, 2);
+    assert.deepEqual(missing(z), [2,4]);
+  });
+  test('projeção completa usa as quatro zonas confirmadas', () => {
+    const z = model.humanState({}, active, projection([true, true, true, true]));
+    assert.equal(z.gasZones, 4);
+    assert.deepEqual(missing(z), []);
+  });
+}
