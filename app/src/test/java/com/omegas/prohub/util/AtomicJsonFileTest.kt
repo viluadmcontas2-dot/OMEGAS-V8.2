@@ -21,6 +21,13 @@ class AtomicJsonFileTest {
             AtomicJsonFile.write(target, json(2), keepBackup = false)
             assertEquals(json(2), target.readText())
             assertEquals(listOf(target), dir.listFiles()!!.toList())
+
+            val backup = AtomicJsonFile.backupOf(target)
+            backup.writeText(json(1))
+            AtomicJsonFile.write(target, json(3), keepBackup = false)
+            assertEquals(json(3), target.readText())
+            assertEquals(json(1), backup.readText())
+            assertEquals(setOf(target, backup), dir.listFiles()!!.toSet())
         } finally {
             dir.deleteRecursively()
         }
