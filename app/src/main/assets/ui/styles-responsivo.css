@@ -242,3 +242,19 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 @media (orientation: portrait) and (max-width: 520px) {
   #toolAdvanced .values-view .grp-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Na transição para quatro colunas, a unidade ganha sua própria linha.
+   Assim o campo mostra o número inteiro sem reduzir os alvos de toque. */
+@media (min-width: 1201px) and (max-width: 1400px) {
+  #toolAdvanced .values-view .vv-card .num-box {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0 4px;
+    padding-bottom: 4px;
+  }
+  #toolAdvanced .values-view .vv-card .num-unit {
+    grid-column: 1 / -1;
+    line-height: 1;
+  }
+}
