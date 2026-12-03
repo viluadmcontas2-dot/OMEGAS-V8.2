@@ -120,7 +120,7 @@ for (let i = 0; i < 9; i += 1) screen.proposals.set(i, { index: i, currentRaw: 1
 screen.renderProposalList();
 const list = nodes.get('curveProposalList').innerHTML;
 assert.equal((list.match(/<div>/g) || []).length, 4);
-assert.match(list, /title="1,50 ms">Ponto 1/);
+assert.match(list, /class="curve-proposal-point">Ponto 1<small>1,50 ms<\/small>/);
 assert.match(list, />Antes: 1,0000; depois: 1,0100</);
 assert.match(list, /\+5 pontos · confira pelo seletor/);
 assert.equal(nodes.get('curveReviewButton').textContent, 'Gravar 9 pontos na central', 'o botão diz o total que será gravado');

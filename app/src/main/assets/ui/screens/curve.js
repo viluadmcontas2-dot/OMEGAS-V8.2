@@ -831,7 +831,7 @@
         ? shown.map(item => {
           const before = fmt(item.currentFactor, 4);
           const after = fmt(item.targetFactor, 4);
-          return `<div><span title="${fmt(item.petrolMs, 2)} ms">Ponto ${Number(item.index) + 1}</span><b><span class="curve-proposal-sr">Antes: ${before}; depois: ${after}</span><span aria-hidden="true">${before} → ${after}</span></b><small>${item.deltaPercent > 0 ? '+' : ''}${fmt(item.deltaPercent, 1)}%</small></div>`;
+          return `<div><span class="curve-proposal-point">Ponto ${Number(item.index) + 1}<small>${fmt(item.petrolMs, 2)} ms</small></span><b><span class="curve-proposal-sr">Antes: ${before}; depois: ${after}</span><span aria-hidden="true">${before} → ${after}</span></b><small>${item.deltaPercent > 0 ? '+' : ''}${fmt(item.deltaPercent, 1)}%</small></div>`;
         }).join('')
           + (more > 0 ? `<p class="proposal-more">+${more} ponto${more === 1 ? '' : 's'} · confira pelo seletor</p>` : '')
         : '<p>Escolha um ponto no seletor ou no gráfico e prepare a alteração.</p>';
