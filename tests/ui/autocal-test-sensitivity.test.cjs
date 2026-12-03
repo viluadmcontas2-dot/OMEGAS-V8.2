@@ -80,6 +80,7 @@ for (const [name, rel, from, to] of mutants) {
   replaceOnce(dir, rel, from, to);
   const result = productContract(dir);
   if (result.status === 0) survived.push(name);
+  if (name === 'nav-reordered') assert.match(result.stderr, /AutoCal precisa ficar imediatamente antes do Refino/);
 }
 assert.deepEqual(survived, [], 'mutantes sobreviveram: ' + survived.join(', '));
 console.log('AUTOCAL_TEST_SENSITIVITY=PASS mutants=' + mutants.length + '/' + mutants.length);
