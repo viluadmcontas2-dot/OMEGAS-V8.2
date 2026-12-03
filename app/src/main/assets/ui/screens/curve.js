@@ -83,6 +83,11 @@
       });
       document.getElementById('curveReviewButton')?.addEventListener('click', () => this.writePrepared());
       this.bindDrag();
+      this.plotPortrait = globalThis.matchMedia?.('(orientation: portrait)');
+      this.plotCompact = globalThis.matchMedia?.('(orientation: landscape) and (max-width: 950px) and (max-height: 460px)');
+      const redrawPlot = () => { if (this.root?.classList.contains('active')) this.renderChart(); };
+      this.plotPortrait?.addEventListener?.('change', redrawPlot);
+      this.plotCompact?.addEventListener?.('change', redrawPlot);
     }
 
     /**
@@ -115,7 +120,15 @@
         const svg = host.querySelector('svg');
         const box = svg?.getBoundingClientRect?.();
         if (!box || !(box.height > 0)) return;
-        const yView = ((event.clientY - box.top) / box.height) * this.chartScale.height;
+        const matrix = svg.getScreenCTM?.();
+        const svgPoint = svg.createSVGPoint?.();
+        // As margens geradas pelo preserveAspectRatio não fazem parte do gráfico.
+        let yView = ((event.clientY - box.top) / box.height) * this.chartScale.height;
+        if (svgPoint && matrix?.a && matrix?.d) {
+          svgPoint.x = event.clientX;
+          svgPoint.y = event.clientY;
+          yView = svgPoint.matrixTransform(matrix.inverse()).y;
+        }
         drag.factor = dragFactor(yView, this.chartScale);
         drag.moved = drag.moved || Math.abs(drag.factor - drag.start) >= 0.001;
         if (!drag.frame) drag.frame = raf(() => { drag.frame = 0; this.paintDrag(); });
@@ -756,7 +769,10 @@
         host.innerHTML = '<div class="chart-empty">Curva não lida. Ligue a central: ela aparece sozinha.</div>';
         return;
       }
-      const width = 920; const height = 350; const padX = 42; const padY = 34;
+      // Em telas estreitas, ocupar altura de verdade sem esticar o traço ou os nós.
+      const [width, height, padX, padY] = this.plotPortrait?.matches
+        ? [360, 272, 20, 25]
+        : this.plotCompact?.matches ? [565, 258, 30, 28] : [920, 350, 42, 34];
       const factors = points.map(item => finite(this.proposals.get(Number(item.index))?.targetFactor ?? item.factor) || 0);
       const min = Math.max(0.55, Math.min(...factors, ...points.map(item => finite(item.factor) || 0)) - 0.08);
       const max = Math.max(min + 0.2, Math.max(...factors, ...points.map(item => finite(item.factor) || 0)) + 0.08);

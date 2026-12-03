@@ -5042,7 +5042,7 @@
   "ev": 98,
   "kt": 8,
   "ponte": 117,
-  "teste": 420,
+  "teste": 421,
   "ui": 36
  },
  "desconhecido_sem_uso": [
@@ -8104,6 +8104,10 @@
   },
   "teste:tests/ui/e2e-avancado-logica.test.cjs": {
    "rotulo": "tests/ui/e2e-avancado-logica.test.cjs",
+   "tipo": "teste"
+  },
+  "teste:tests/ui/e2e-curva-k-geometria.test.cjs": {
+   "rotulo": "tests/ui/e2e-curva-k-geometria.test.cjs",
    "tipo": "teste"
   },
   "teste:tests/ui/e2e-curva-k-retrato.test.cjs": {
