@@ -37,7 +37,9 @@ test('Curva K em retrato: selecionar, preparar e limpar sem gravar', {
     const axis = (await active.innerText()).split(' · ')[1];
     await T.tap(page, '[data-curve-nudge="0.01"]');
     assert.equal(await proposals.count(), 1);
-    assert.equal(await proposals.locator('span').innerText(), axis);
+    assert.equal(await proposals.locator(':scope > span').innerText(), 'Ponto 5');
+    assert.equal(await proposals.locator(':scope > span').getAttribute('title'), axis);
+    assert.match(await proposals.locator('.curve-proposal-sr').innerText(), /^Antes: 1,0000; depois: 1,0/);
     assert.match(await preview.innerText(), /1,0000 → 1,0/);
     assert.equal(await writeButton.isEnabled(), true);
 

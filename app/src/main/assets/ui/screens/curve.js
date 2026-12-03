@@ -824,13 +824,17 @@
       const host = document.getElementById('curveProposalList');
       if (!host) return;
       const items = [...this.proposals.values()].sort((a, b) => Number(a.index) - Number(b.index));
-      // Sem sub-rolagem (dono, 2026-10-11): as primeiras linhas aqui; todos os pontos aparecem no gráfico.
+      // Sem sub-rolagem (dono, 2026-10-11): as primeiras linhas aqui; os demais podem ser revistos pelo seletor.
       const shown = items.slice(0, PROPOSAL_ROWS);
       const more = items.length - shown.length;
       host.innerHTML = items.length
-        ? shown.map(item => `<div><span>${fmt(item.petrolMs, 2)} ms</span><b>${fmt(item.currentFactor, 4)} → ${fmt(item.targetFactor, 4)}</b><small>${item.deltaPercent > 0 ? '+' : ''}${fmt(item.deltaPercent, 1)}%</small></div>`).join('')
-          + (more > 0 ? `<p class="proposal-more">+${more} ponto${more === 1 ? '' : 's'} · veja no gráfico</p>` : '')
-        : '<p>Toque num ponto do gráfico e em “Preparar este ponto”.</p>';
+        ? shown.map(item => {
+          const before = fmt(item.currentFactor, 4);
+          const after = fmt(item.targetFactor, 4);
+          return `<div><span title="${fmt(item.petrolMs, 2)} ms">Ponto ${Number(item.index) + 1}</span><b><span class="curve-proposal-sr">Antes: ${before}; depois: ${after}</span><span aria-hidden="true">${before} → ${after}</span></b><small>${item.deltaPercent > 0 ? '+' : ''}${fmt(item.deltaPercent, 1)}%</small></div>`;
+        }).join('')
+          + (more > 0 ? `<p class="proposal-more">+${more} ponto${more === 1 ? '' : 's'} · confira pelo seletor</p>` : '')
+        : '<p>Escolha um ponto no seletor ou no gráfico e prepare a alteração.</p>';
       const review = document.getElementById('curveReviewButton');
       if (review) {
         if (this.restoreContext) {
