@@ -103,7 +103,25 @@
         // O nó visível (data-curve-dot) fica por cima da área de toque (data-curve-index): os dois iniciam o arrasto.
         const hit = event.target?.closest?.('[data-curve-index], [data-curve-dot]');
         if (!hit || !this.chartScale || event.button > 0 || this.writing) return;
-        const index = Number(hit.dataset.curveIndex ?? hit.dataset.curveDot);
+        let index = Number(hit.dataset.curveIndex ?? hit.dataset.curveDot);
+        // Em uma curva apertada os alvos se sobrepõem. A ordem do SVG
+        // não pode decidir qual ponto o dedo selecionou.
+        const svg = hit.ownerSVGElement;
+        const matrix = svg?.getScreenCTM?.();
+        const touch = svg?.createSVGPoint?.();
+        if (touch && matrix?.a && matrix?.d) {
+          touch.x = event.clientX;
+          touch.y = event.clientY;
+          const here = touch.matrixTransform(matrix.inverse());
+          let closest = Infinity;
+          for (const dot of svg.querySelectorAll('[data-curve-dot]')) {
+            const distance = (dot.cx.baseVal.value - here.x) ** 2 + (dot.cy.baseVal.value - here.y) ** 2;
+            if (distance < closest) {
+              closest = distance;
+              index = Number(dot.dataset.curveDot);
+            }
+          }
+        }
         const point = this.points().find(item => Number(item.index) === index);
         if (!point) return;
         event.preventDefault();

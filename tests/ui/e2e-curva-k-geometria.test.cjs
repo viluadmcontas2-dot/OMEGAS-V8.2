@@ -52,6 +52,23 @@ test('Curva K: área útil da curva e controles de toque no celular', {
             return r.width >= 48 && r.height >= 48 && (el === hit || el.contains(hit));
           }), viewport + ': alvo de toque descoberto de 48×48 CSS px: ' + target);
         }
+        if (height === 800 || width === 800) {
+          // As áreas de toque dos pontos vizinhos se sobrepõem. Tocar no
+          // centro visível não pode selecionar o ponto desenhado por cima.
+          const node = page.locator('[data-curve-dot="10"]');
+          await node.scrollIntoViewIfNeeded();
+          const from = await node.evaluate(el => {
+            const hit = new DOMPoint(el.cx.baseVal.value, el.cy.baseVal.value).matrixTransform(el.getScreenCTM());
+            return { x: hit.x, y: hit.y, id: 1 };
+          });
+          const cdp = await app.context.newCDPSession(page);
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...from, y: from.y - 23 }] });
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          assert.match(await page.locator('#curveActivePoint').innerText(), /^Ponto 11 ·/);
+          assert.equal(await page.locator('#curveProposalList > div').count(), 1);
+          assert.match(await page.locator('#curveReviewButton').innerText(), /Gravar 1 ponto na central/);
+        }
         const frames = await T.frames(page);
         assert.deepEqual(T.writesOf(frames.log), []);
         assert.deepEqual(frames.acoes, []);
