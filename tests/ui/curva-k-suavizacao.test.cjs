@@ -242,3 +242,30 @@ test('sugestão não aceita metade do lote quando a leitura-base diverge', () =>
   assert.equal(screen.prepareSuggestion(suggestion),true);
   assert.equal(screen.proposals.size,2);
 });
+
+test('entrada inválida ou prévia recusada mantém o rascunho anterior e não grava', () => {
+  const points=[0,1].map(index=>({index,petrolMs:3+index,factor:1,factorRaw:16384}));
+  for (const second of [{index:1,after:1.25}, {index:1,after:null}, {index:null,after:1.25}, {index:0,after:1.25}]) {
+    const {screen}=screenHarness();
+    screen.points=()=>points;
+    screen.data={points};
+    screen.renderSuggestionFocus=()=>{};
+    const previous={ index:0, targetFactor:1.1 };
+    const restore={ fileName:'backup.json' };
+    screen.proposals.set(0,previous);
+    screen.restoreContext=restore;
+    screen.cancelRestorePreview=()=>{ screen.restoreContext=null; };
+    let calls=0;
+    screen.api.previewCurvePoint=(index)=>{
+      calls++;
+      return index === 1 ? {ok:false,error:'Sem leitura'} :
+        {ok:true,index,currentRaw:16384,petrolMs:3,changed:true,targetFactor:1.2};
+    };
+    const suggestion={curveChanges:[{index:0,after:1.2},second]};
+    assert.equal(screen.prepareSuggestion(suggestion),false);
+    assert.equal(calls,second.index === 1 && second.after !== null ? 2 : 1);
+    assert.deepEqual([...screen.proposals],[[0,previous]]);
+    assert.equal(screen.restoreContext,restore);
+    assert.match(screen.message,/nenhum ponto.*preparado/i);
+  }
+});

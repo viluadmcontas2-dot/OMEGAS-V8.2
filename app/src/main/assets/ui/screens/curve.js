@@ -667,10 +667,6 @@
     }
 
     prepareSuggestion(suggestion = this.pendingSuggestion, silent = false) {
-      if (this.restoreContext) {
-        this.cancelRestorePreview('Prévia de restauração descartada por nova sugestão');
-        this.proposals.clear();
-      }
       if (!suggestion || !this.data) {
         if (!silent) this.alert('Aguarde a leitura da Curva K antes de preparar a sugestão.');
         return false;
@@ -679,18 +675,30 @@
       if (persistentChanges.length) {
         const points = this.points();
         const previews = [];
+        const seen = new Set();
         for (const change of persistentChanges) {
-          const index = Number(change.index);
-          const requested = finite(change.after);
-          if (!Number.isInteger(index) || requested === null) continue;
-          const preview = this.api.previewCurvePoint(index, requested);
-          if (!preview?.ok) continue;
+          const index = change?.index;
+          const requested = change?.after;
           const point = points.find(item => Number(item.index) === index);
+          if (!Number.isInteger(index) || !Number.isFinite(requested) || !point || seen.has(index)) {
+            this.alert('A sugestão contém um ponto inválido. Nenhum ponto foi preparado.');
+            return false;
+          }
+          const preview = this.api.previewCurvePoint(index, requested);
+          if (!preview?.ok) {
+            this.alert((preview?.error || 'A central não disponibilizou a prévia.') + ' Nenhum ponto foi preparado.');
+            return false;
+          }
           if (!this.matchesPreviewBase(point, preview)) {
             this.alert('A curva mudou desde a leitura exibida. Nenhuma sugestão foi preparada.');
             return false;
           }
+          seen.add(index);
           previews.push(preview);
+        }
+        if (this.restoreContext) {
+          this.cancelRestorePreview('Prévia de restauração descartada por nova sugestão');
+          this.proposals.clear();
         }
         for (const preview of previews) {
           preview.preparedFromSuggestion = true;
