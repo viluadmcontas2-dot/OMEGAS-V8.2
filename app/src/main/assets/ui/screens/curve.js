@@ -658,32 +658,54 @@
       if (requested === null) { this.alert('Informe o fator K desejado.'); return; }
       const preview = this.api.previewCurvePoint(this.activeIndex, requested);
       if (!preview?.ok) { this.alert(preview?.error || 'Prévia da Curva K inválida.'); return; }
+      const point = this.points().find(item => Number(item.index) === this.activeIndex);
+      if (!this.matchesPreviewBase(point, preview)) {
+        this.alert('A curva mudou desde a leitura exibida. Atualize a curva e tente novamente.');
+        return;
+      }
       this.acceptPreview(preview);
     }
 
     prepareSuggestion(suggestion = this.pendingSuggestion, silent = false) {
-      if (this.restoreContext) {
-        this.cancelRestorePreview('Prévia de restauração descartada por nova sugestão');
-        this.proposals.clear();
-      }
       if (!suggestion || !this.data) {
         if (!silent) this.alert('Aguarde a leitura da Curva K antes de preparar a sugestão.');
         return false;
       }
       const persistentChanges = Array.isArray(suggestion.curveChanges) ? suggestion.curveChanges : [];
       if (persistentChanges.length) {
-        let changed = false;
-        persistentChanges.forEach(change => {
-          const index = Number(change.index);
-          const requested = finite(change.after);
-          if (!Number.isInteger(index) || requested === null) return;
+        const points = this.points();
+        const previews = [];
+        const seen = new Set();
+        for (const change of persistentChanges) {
+          const index = change?.index;
+          const requested = change?.after;
+          const point = points.find(item => Number(item.index) === index);
+          if (!Number.isInteger(index) || !Number.isFinite(requested) || !point || seen.has(index)) {
+            this.alert('A sugestão contém um ponto inválido. Nenhum ponto foi preparado.');
+            return false;
+          }
           const preview = this.api.previewCurvePoint(index, requested);
-          if (!preview?.ok) return;
+          if (!preview?.ok) {
+            this.alert((preview?.error || 'A central não disponibilizou a prévia.') + ' Nenhum ponto foi preparado.');
+            return false;
+          }
+          if (!this.matchesPreviewBase(point, preview)) {
+            this.alert('A curva mudou desde a leitura exibida. Nenhuma sugestão foi preparada.');
+            return false;
+          }
+          seen.add(index);
+          previews.push(preview);
+        }
+        if (this.restoreContext) {
+          this.cancelRestorePreview('Prévia de restauração descartada por nova sugestão');
+          this.proposals.clear();
+        }
+        for (const preview of previews) {
           preview.preparedFromSuggestion = true;
           preview.suggestionId = suggestion.id || '';
           this.acceptPreview(preview, true);
-          changed = changed || preview.changed === true;
-        });
+        }
+        const changed = previews.some(preview => preview.changed === true);
         this.renderChart();
         this.renderProposalList();
         this.renderSuggestionFocus(suggestion, { changed });
