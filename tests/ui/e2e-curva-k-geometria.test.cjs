@@ -14,8 +14,10 @@ test('Curva K: área útil da curva e controles de toque no celular', {
       { width: 360, height: 800, plotWidth: 276, plotHeight: 145 },
       { width: 390, height: 844, plotWidth: 306, plotHeight: 145 },
       { width: 800, height: 360, plotWidth: 250, plotHeight: 112 },
+      { width: 431, height: 957, plotWidth: 335, plotHeight: 150, font: true },
+      { width: 957, height: 431, plotWidth: 300, plotHeight: 112, font: true },
     ];
-    for (const { width, height, plotWidth, plotHeight } of cases) {
+    for (const { width, height, plotWidth, plotHeight, font } of cases) {
       const app = await T.openApp(browser, { viewport: { width, height }, scale: 3, usb: true });
       try {
         const { page } = app;
@@ -23,6 +25,7 @@ test('Curva K: área útil da curva e controles de toque no celular', {
           window.__bench.seedCurve(Array.from({ length: 30 }, (_, i) => .7 + .6 * i / 29));
           window.__bench.ecu.clearLog();
         });
+        if (font) await page.evaluate(() => { document.documentElement.style.fontSize = '110%'; });
         await T.route(app, 'curve');
         await T.pump(page, 12, { data: true });
         const plot = page.locator('#curveChart .curve-line.actual');

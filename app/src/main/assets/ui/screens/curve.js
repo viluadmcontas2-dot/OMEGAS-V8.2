@@ -84,7 +84,7 @@
       document.getElementById('curveReviewButton')?.addEventListener('click', () => this.writePrepared());
       this.bindDrag();
       this.plotPortrait = globalThis.matchMedia?.('(orientation: portrait)');
-      this.plotCompact = globalThis.matchMedia?.('(orientation: landscape) and (max-width: 950px) and (max-height: 460px)');
+      this.plotCompact = globalThis.matchMedia?.('(orientation: landscape) and (max-width: 1024px) and (max-height: 460px)');
       const redrawPlot = () => { if (this.root?.classList.contains('active')) this.renderChart(); };
       this.plotPortrait?.addEventListener?.('change', redrawPlot);
       this.plotCompact?.addEventListener?.('change', redrawPlot);

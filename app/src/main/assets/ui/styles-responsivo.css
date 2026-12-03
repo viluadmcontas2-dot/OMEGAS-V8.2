@@ -247,7 +247,7 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 
 /* Curva K móvel: a grade que posiciona gráfico e editor é da tela,
    não da .curve-workspace (display: contents). */
-@media (orientation: portrait), (orientation: landscape) and (max-width: 950px) and (max-height: 460px) {
+@media (orientation: portrait), (orientation: landscape) and (max-width: 1024px) and (max-height: 460px) {
   .screen-host:has(.curve-screen.active) { overflow: auto; }
   .screen.curve-screen.active {
     min-height: 100%;
@@ -304,7 +304,7 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
   .curve-screen .curve-chart { flex: none; min-height: 0; height: clamp(230px, 40dvh, 290px); }
 }
 
-@media (orientation: landscape) and (max-width: 950px) and (max-height: 460px) {
+@media (orientation: landscape) and (max-width: 1024px) and (max-height: 460px) {
   .screen.curve-screen.active {
     grid-template-columns: minmax(0, 1fr) clamp(220px, 34vw, 290px);
     grid-template-areas: "title title" "suggestion suggestion" "main side" "foot foot";
