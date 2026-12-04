@@ -173,17 +173,12 @@ test('a pressão diferencial e a absoluta são sinais diferentes; temperatura é
   assert.equal(model.read(withLevel(125, {gas_c: -20, gas_temperature_raw: 0})).gasTemp, '—');
 });
 
-test('mostra queda medida, ignora quadro repetido e não cruza desconexão ou buraco de dados', () => {
+
+test('queda usa a medida assinada da ECU, sem estimar pelo RPM da tela', () => {
   const { model } = mount();
-  const drop = new model.RpmDrop();
-  const f = (rpm, stamp) => withLevel(125, {rpm, captured_elapsed_ms: stamp});
-  assert.equal(drop.update(f(1300, 1000)), null);
-  assert.equal(drop.update(f(1050, 1400)), 250);
-  assert.equal(drop.update(f(1050, 1400)), 250);
-  assert.equal(drop.update(f(1200, 1800)), 0);
-  assert.equal(drop.update(f(900, 5000)), null);
-  assert.equal(drop.update({valid:false}), null);
-  assert.equal(drop.update(f(750, 5200)), null);
-  assert.equal(drop.update(f(740, 200)), null);
-  assert.match(read('components/advanced.js'), /valuesOf\(this\.param\('ANTI_STALLO'\)\)\?\.\[1\]/);
+  assert.equal(model.read(withLevel(125, {rpm_per_cycle: -12})).rpmDrop, -12);
+  assert.equal(model.read(withLevel(125, {rpm_per_cycle: 0})).rpmDrop, 0);
+  assert.equal(model.read(withLevel(125, {rpm: 750})).rpmDrop, null);
+  assert.equal(model.read({...withLevel(125, {rpm_per_cycle: -12}), ageMs: 2501}).rpmDrop, null);
+  assert.match(read('components/advanced.js'), /queda-ajuste-ecu/);
 });

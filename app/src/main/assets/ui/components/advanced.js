@@ -517,8 +517,8 @@
             ${this.V.FIELDS.map(f => this.cardHtml(f, values)).join('')}
             <article class="grp-card grp-read" data-kind="read" data-item="queda-agora">
               <h4 class="grp-label">Queda de rotação agora</h4>
-              <p class="grp-line"><b class="grp-val" id="liveRpmDrop">${escapeHtml(root.OmegasApp?.liveBar?.rpmDropText || '—')}</b> <span class="grp-unit">RPM</span></p>
-              <p class="grp-hint">Queda entre duas leituras do app. Não é o limite interno da central.</p>
+              <p class="grp-line"><b class="grp-val" id="liveRpmDrop">${escapeHtml(root.OmegasApp?.liveBar?.rpmDropText || '—')}</b> <span class="grp-unit">RPM/ciclo</span></p>
+              <p class="grp-hint">Variação informada pela central. Valor negativo indica queda.</p>
             </article>
             ${this.readCardHtml({ id: 'queda-ajuste-ecu', label: 'Queda para agir · ajuste da central',
               value: this.V.num(this.usb() ? this.V.valuesOf(this.param('ANTI_STALLO'))?.[1] : null),

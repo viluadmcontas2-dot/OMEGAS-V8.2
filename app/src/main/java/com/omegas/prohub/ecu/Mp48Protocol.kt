@@ -158,6 +158,7 @@ object Mp48Protocol {
             gas2MsDiagnostic = gas2Ms,
             petrol2Raw = petrol2Raw,
             petrol2MsDiagnostic = petrol2Ms,
+            rpmPerCycle = s16le(payload, 30),
             raw = payload.copyOf(),
         )
     }
@@ -214,11 +215,14 @@ data class Mp48Telemetry(
     val petrol2MsDiagnostic: Double? = null,
     /** Os 34 bytes crus do quadro `48 01` (export v2, camada bruta sem perda). */
     val raw: ByteArray = ByteArray(0),
+    /** Variação de RPM assinada informada pela central; ausente em instâncias sem leitura. */
+    val rpmPerCycle: Int? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("telemetry_scale_schema", Mp48Protocol.TELEMETRY_SCALE_SCHEMA)
         .put("captured_elapsed_ms", capturedAtElapsedMs)
         .put("rpm", rpm)
+        .put("rpm_per_cycle", rpmPerCycle ?: JSONObject.NULL)
         .put("level_raw", levelRaw)
         .put("gas_raw", gasRaw)
         .put("gas_ms_diagnostic", gasMsDiagnostic ?: JSONObject.NULL)

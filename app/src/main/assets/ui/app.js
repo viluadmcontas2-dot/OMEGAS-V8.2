@@ -216,6 +216,7 @@
       rounded(live.pressure_diff_bar, 2),
       rounded(live.gas_pressure_abs_bar, 2),
       rounded(live.gas_c, 0),
+      rounded(live.rpm_per_cycle ?? live.rpmPerCycle, 0),
       rounded(live.gas_temperature_raw, 0),
       String(live.cng_pressure_plausible ?? ''),
       String(live.fuel || live.state || ''),
