@@ -213,6 +213,11 @@
       rounded(live.load_bar ?? live.map_bar ?? live.mapBar, 2),
       rounded(live.unknown_raw_19 ?? live.unknownRaw19, 0),
       rounded(live.level_raw ?? live.levelRaw, 0),
+      rounded(live.pressure_diff_bar, 2),
+      rounded(live.gas_pressure_abs_bar, 2),
+      rounded(live.gas_c, 0),
+      rounded(live.gas_temperature_raw, 0),
+      String(live.cng_pressure_plausible ?? ''),
       String(live.fuel || live.state || ''),
     ].join('|');
   }
