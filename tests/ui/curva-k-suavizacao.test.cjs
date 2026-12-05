@@ -52,7 +52,8 @@ test('limites e dados inválidos não produzem proposta parcial ou valores inven
 const vm = require('node:vm');
 function screenHarness() {
   const listeners = {};
-  const context = { console, document: { getElementById: id => ({ addEventListener: (event, fn) => { listeners[id] = fn; } }), querySelectorAll: () => [] } };
+  const nodes = {};
+  const context = { console, document: { getElementById: id => (nodes[id] ??= { addEventListener: (event, fn) => { listeners[id] = fn; } }), querySelectorAll: () => [] } };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(root,'app/src/main/assets/ui/core/curve-smoothing.js'),'utf8'),context);
   vm.runInContext(fs.readFileSync(path.join(root,'app/src/main/assets/ui/screens/curve.js'),'utf8'),context);
@@ -63,6 +64,7 @@ function screenHarness() {
     alert(message){this.message=message;},
     api:{ previewCurvePoint(index,targetFactor){return {ok:true,changed:true,index,targetFactor,currentFactor:factors[index],currentRaw:Math.round(factors[index]*16384),targetRaw:Math.floor(targetFactor*16384)};},
       writeCurve(){throw Error('Suavizar não pode gravar');} } });
+  screen.testNodes = nodes;
   return {screen, listeners};
 }
 test('Suavizar prepara prévias nativas, conserva edições pendentes e não escreve',()=>{
@@ -107,5 +109,163 @@ test('sem curva, curva suave e restauração pendente não criam proposta',()=>{
     screen.prepareSmoothing();
     assert.equal(screen.proposals.size,0);
     assert.doesNotMatch(screen.message,/Não deveria preparar/);
+  }
+});
+
+test('fator fora da faixa de suavização explica o limite, não pede releitura', () => {
+  const {screen} = screenHarness();
+  const points = screen.points();
+  points[10].factor = 0.75;
+  screen.points = () => points;
+  screen.prepareSmoothing();
+  assert.match(screen.message, /Ponto 11.*fora da faixa de suavização/);
+  assert.doesNotMatch(screen.message, /relei|leia/i);
+  assert.equal(screen.proposals.size, 0);
+});
+
+test('prévia nativa sem leitura da conexão tenta uma atualização, sem escrever', () => {
+  const {screen} = screenHarness();
+  let reads = 0;
+  screen.startRead = () => { reads++; screen.reading = true; };
+  screen.api.previewCurvePoint = () => ({ok:false,error:'Leia a curva K factor nesta conexão'});
+  screen.prepareSmoothing();
+  assert.equal(reads, 1);
+  assert.match(screen.message, /Atualizando/);
+  assert.equal(screen.proposals.size, 0);
+  screen.reading = false;
+  screen.resumeSmoothing();
+  assert.equal(reads, 1);
+  assert.match(screen.message, /não confirmou/);
+  assert.equal(screen.proposals.size, 0);
+});
+
+test('seletor da Curva K escolhe o ponto sem toque no gráfico ou escrita', () => {
+  const {screen,listeners} = screenHarness();
+  const selected = [];
+  screen.selectPoint = index => selected.push(index);
+  screen.bind();
+  listeners.curvePointPicker({target:{value:'14'}});
+  listeners.curvePointPicker({target:{value:''}});
+  listeners.curvePointPicker({target:{value:'29'}});
+  assert.deepEqual(selected,[14,29]);
+  assert.equal(screen.proposals.size,0);
+});
+
+test('após releitura, prévia só é retomada se os 30 pontos permanecerem idênticos', () => {
+  for (const changes of [false,true]) {
+    const {screen} = screenHarness();
+    const points = screen.points();
+    screen.points = () => points;
+    screen.startRead = () => { screen.reading = true; };
+    const original = screen.api.previewCurvePoint;
+    screen.api.previewCurvePoint = () => ({ok:false,error:'Leia a curva K factor nesta conexão'});
+    screen.prepareSmoothing();
+    screen.api.previewCurvePoint = original;
+    if (changes) points[10].factor += 0.01;
+    const operation={ok:true,state:'COMPLETED',busy:false,points};
+    screen.api.curveOperation = () => operation;
+    screen.selectPoint = () => {};
+    screen.store = { get:()=>({curve:{}}),patch(){} };
+    screen.poll();
+    assert.equal(screen.pendingSmoothSnapshot, null);
+    assert.equal(screen.proposals.size>0,!changes);
+    assert.match(screen.message,changes ? /curva mudou/ : /nada foi gravado/);
+  }
+});
+
+test('trocar de ponto e limpar sincroniza campo, prévia e ação de gravar', () => {
+  const {screen,listeners}=screenHarness();
+  const points = [{index:0,petrolMs:3,factor:1,factorRaw:16384},{index:1,petrolMs:4,factor:1.1,factorRaw:18022}];
+  screen.points=()=>points;
+  screen.renderProposalList=Object.getPrototypeOf(screen).renderProposalList;
+  screen.cancelRestorePreview=()=>{};
+  screen.bind();
+  screen.selectPoint(0);
+  screen.acceptPreview({index:0,petrolMs:3,currentRaw:16384,currentFactor:1,targetFactor:1.2,changed:true});
+  screen.selectPoint(1);
+  assert.doesNotMatch(screen.testNodes.curveTargetNormalized.textContent,/→/);
+  assert.equal(screen.testNodes.curveTargetFactor.value,'1,1');
+  screen.selectPoint(0);
+  assert.match(screen.testNodes.curveTargetNormalized.textContent,/→/);
+  listeners.curveClearProposals();
+  assert.equal(screen.testNodes.curveTargetFactor.value,'1');
+  assert.doesNotMatch(screen.testNodes.curveTargetNormalized.textContent,/→/);
+  assert.equal(screen.testNodes.curveReviewButton.disabled,true);
+  assert.equal(screen.proposals.size,0);
+});
+
+test('eixo atualizado invalida rascunho mesmo com fator bruto igual', () => {
+  const {screen}=screenHarness();
+  screen.proposals.set(0,{index:0,petrolMs:3.4,currentRaw:16384});
+  screen.dropStaleProposals([{index:0,petrolMs:3.8,factorRaw:16384}]);
+  assert.equal(screen.proposals.size,0);
+});
+
+test('suavização recusa todas as prévias se o cache nativo divergir da curva exibida', () => {
+  const {screen}=screenHarness();
+  const points = screen.points().map(p=>({...p,petrolMs:p.index + 3, factorRaw:Math.round(p.factor*16384)}));
+  screen.points=()=>points;
+  const original=screen.api.previewCurvePoint;
+  screen.api.previewCurvePoint=(index,factor)=>({...original(index,factor),currentRaw:points[index].factorRaw,petrolMs:points[index].petrolMs + 0.4});
+  screen.prepareSmoothing();
+  assert.equal(screen.proposals.size,0);
+  assert.match(screen.message,/curva mudou/i);
+});
+
+test('edição manual rejeita prévia de outro eixo e aceita a leitura exibida', () => {
+  const {screen}=screenHarness();
+  const point={index:0,petrolMs:3,factor:1,factorRaw:16384};
+  screen.points=()=>[point];
+  screen.selectPoint(0);
+  screen.testNodes.curveTargetFactor.value='1,25';
+  screen.api.previewCurvePoint=()=>({ok:true,index:0,currentRaw:16384,petrolMs:3.4,changed:true});
+  screen.prepareActivePoint();
+  assert.equal(screen.proposals.size,0);
+  assert.match(screen.message,/curva mudou/i);
+  screen.api.previewCurvePoint=()=>({ok:true,index:0,currentRaw:16384,petrolMs:3,changed:true});
+  screen.prepareActivePoint();
+  assert.equal(screen.proposals.size,1);
+});
+
+test('sugestão não aceita metade do lote quando a leitura-base diverge', () => {
+  const {screen}=screenHarness();
+  const points=[0,1].map(index=>({index,petrolMs:3+index,factor:1,factorRaw:16384}));
+  screen.data={points};
+  screen.points=()=>points;
+  screen.renderSuggestionFocus=()=>{};
+  const suggestion={id:'s-1',curveChanges:[{index:0,after:1.2},{index:1,after:1.25}]};
+  screen.api.previewCurvePoint=(index)=>({ok:true,index,currentRaw:index ? 17000 : 16384,petrolMs:points[index].petrolMs,changed:true});
+  assert.equal(screen.prepareSuggestion(suggestion),false);
+  assert.equal(screen.proposals.size,0);
+  assert.match(screen.message,/curva mudou/i);
+  screen.api.previewCurvePoint=(index)=>({ok:true,index,currentRaw:16384,petrolMs:points[index].petrolMs,changed:true});
+  assert.equal(screen.prepareSuggestion(suggestion),true);
+  assert.equal(screen.proposals.size,2);
+});
+
+test('entrada inválida ou prévia recusada mantém o rascunho anterior e não grava', () => {
+  const points=[0,1].map(index=>({index,petrolMs:3+index,factor:1,factorRaw:16384}));
+  for (const second of [{index:1,after:1.25}, {index:1,after:null}, {index:null,after:1.25}, {index:0,after:1.25}]) {
+    const {screen}=screenHarness();
+    screen.points=()=>points;
+    screen.data={points};
+    screen.renderSuggestionFocus=()=>{};
+    const previous={ index:0, targetFactor:1.1 };
+    const restore={ fileName:'backup.json' };
+    screen.proposals.set(0,previous);
+    screen.restoreContext=restore;
+    screen.cancelRestorePreview=()=>{ screen.restoreContext=null; };
+    let calls=0;
+    screen.api.previewCurvePoint=(index)=>{
+      calls++;
+      return index === 1 ? {ok:false,error:'Sem leitura'} :
+        {ok:true,index,currentRaw:16384,petrolMs:3,changed:true,targetFactor:1.2};
+    };
+    const suggestion={curveChanges:[{index:0,after:1.2},second]};
+    assert.equal(screen.prepareSuggestion(suggestion),false);
+    assert.equal(calls,second.index === 1 && second.after !== null ? 2 : 1);
+    assert.deepEqual([...screen.proposals],[[0,previous]]);
+    assert.equal(screen.restoreContext,restore);
+    assert.match(screen.message,/nenhum ponto.*preparado/i);
   }
 });

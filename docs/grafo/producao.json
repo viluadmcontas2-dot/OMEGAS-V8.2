@@ -3081,6 +3081,11 @@
   ],
   [
    "teste:tests/ui/curva-k-suavizacao.test.cjs",
+   "ponte:OmegasAutoCal.startRead",
+   "cobre"
+  ],
+  [
+   "teste:tests/ui/curva-k-suavizacao.test.cjs",
    "ui:app/src/main/assets/ui/core/curve-smoothing.js",
    "cobre"
   ],
@@ -5027,7 +5032,7 @@
  ],
  "contagem_arestas": {
   "chama": 114,
-  "cobre": 685,
+  "cobre": 686,
   "exibe": 37,
   "sustenta": 80,
   "usa": 14
@@ -5037,7 +5042,7 @@
   "ev": 98,
   "kt": 8,
   "ponte": 117,
-  "teste": 418,
+  "teste": 421,
   "ui": 36
  },
  "desconhecido_sem_uso": [
@@ -8101,6 +8106,14 @@
    "rotulo": "tests/ui/e2e-avancado-logica.test.cjs",
    "tipo": "teste"
   },
+  "teste:tests/ui/e2e-curva-k-geometria.test.cjs": {
+   "rotulo": "tests/ui/e2e-curva-k-geometria.test.cjs",
+   "tipo": "teste"
+  },
+  "teste:tests/ui/e2e-curva-k-retrato.test.cjs": {
+   "rotulo": "tests/ui/e2e-curva-k-retrato.test.cjs",
+   "tipo": "teste"
+  },
   "teste:tests/ui/e2e-ecu-bancada.test.cjs": {
    "rotulo": "tests/ui/e2e-ecu-bancada.test.cjs",
    "tipo": "teste"
@@ -8227,6 +8240,10 @@
   },
   "teste:tests/ui/mapa-k-valor-zero.test.cjs": {
    "rotulo": "tests/ui/mapa-k-valor-zero.test.cjs",
+   "tipo": "teste"
+  },
+  "teste:tests/ui/multirresolucao.test.cjs": {
+   "rotulo": "tests/ui/multirresolucao.test.cjs",
    "tipo": "teste"
   },
   "teste:tests/ui/navegacao-sem-rota-morta.test.cjs": {
