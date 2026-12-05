@@ -169,3 +169,81 @@
     padding: 0 4px; font-size: 10px; line-height: 1.1; white-space: normal;
   }
 }
+
+/* OMEGAS no telefone em retrato: o layout lateral de 1280×720 cortava a Curva K
+   e escondia os comandos. Empilha gráfico, editor e ações somente nesta tela. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .screen.curve-screen.active {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(280px, 40vh) minmax(360px, auto) var(--foot-h);
+    grid-template-areas: "title" "main" "side" "foot";
+    gap: 8px;
+    padding: 8px 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    --foot-h: 50px;
+  }
+  .curve-screen .curve-title-line { flex-wrap: wrap; gap: 4px 10px; }
+  .curve-screen .curve-title-line h2 { font-size: 20px; }
+  .curve-screen .curve-title-line p { display: none; }
+  .curve-screen .curve-title-line .source-status { min-height: 30px; padding: 0 8px; font-size: 10px; }
+  .curve-screen .curve-view-stack,
+  .curve-screen .curve-view.active,
+  .curve-screen .curve-view.active > .curve-workspace { display: contents; }
+  .curve-screen .curve-view.active > .curve-workspace > .curve-surface {
+    grid-area: main;
+    min-height: 0;
+    padding: 8px;
+  }
+  .curve-screen .curve-view.active > .curve-workspace > aside {
+    grid-area: side;
+    min-height: 0;
+    overflow: visible;
+    padding: 10px;
+  }
+  .curve-screen .curve-chart { min-height: 0; }
+  .curve-screen .curve-legend { height: auto; min-height: 30px; flex-wrap: wrap; gap: 4px 10px; font-size: 10px; }
+  .curve-screen .curve-point-hint { margin-left: 0; }
+  .curve-screen .curve-editor-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .curve-screen .curve-editor-panel > .normalized-preview,
+  .curve-screen .curve-editor-panel > .safety-copy { display: block; }
+  .curve-screen .proposal-list { max-height: 120px; overflow: auto; }
+  .curve-screen .curve-footbar {
+    position: sticky;
+    bottom: -8px;
+    z-index: 4;
+    grid-area: foot;
+    flex-wrap: nowrap;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 0;
+    background: var(--bg);
+    scrollbar-width: thin;
+  }
+  .curve-screen .curve-footbar > button,
+  .curve-screen .curve-footbar > select {
+    flex: 0 0 auto;
+    min-width: 112px;
+    width: auto;
+    height: 42px;
+    min-height: 42px;
+    padding: 0 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+/* Alertas não podem ter largura mínima maior que a janela do telefone. */
+@media (max-width: 700px) {
+  .alert-toast {
+    left: 12px;
+    right: 12px;
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    padding: 10px 48px 10px 14px;
+  }
+  .alert-toast b { font-size: 16px; }
+}

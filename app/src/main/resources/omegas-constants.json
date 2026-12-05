@@ -1,0 +1,768 @@
+{
+ "versao": "omegas-constants v1 — 01/12/2026",
+ "regras": [
+  "Central MP48 e ECU: somente leitura. Nada de gravar mapa, curva, reset ou atuação. Mode 22 vetado.",
+  "Desconhecido é null (exibir —), nunca 0.",
+  "status: MEDIDO | INDICIO | ABERTO; n = amostras que sustentam."
+ ],
+ "fontes": {
+  "pacotes": "02-SESSOES/pacote-madrugada, pacote-noite (+ pacote-noite-ate-23h na handoff)",
+  "tx": "appdata-rawall + s20 session_records",
+  "central": "param_full.json"
+ },
+ "mp48_frame_48_01": {
+  "tamanho": 34,
+  "taxa_hz": 10.5,
+  "endianness": "little",
+  "checksum": "soma do corpo & 0xFF",
+  "campos": [
+   {
+    "bytes": [
+     0,
+     1
+    ],
+    "nome": "rpm",
+    "conv": "u16",
+    "status": "MEDIDO",
+    "n": 19004,
+    "validacao": "r 0,998 com 010C"
+   },
+   {
+    "bytes": [
+     2,
+     3
+    ],
+    "nome": "MAP bruto",
+    "conv": "MAP_mbar = 0,03829*u16 + 93,83",
+    "status": "MEDIDO",
+    "n": 19004,
+    "validacao": "r 0,99 com 010B"
+   },
+   {
+    "bytes": [
+     6,
+     7
+    ],
+    "nome": "tempo de gás banco 1",
+    "conv": "u16 * 0,00256 ms",
+    "status": "MEDIDO",
+    "n": 140390
+   },
+   {
+    "bytes": [
+     8,
+     9
+    ],
+    "nome": "pedido de gasolina da ECU banco 1",
+    "conv": "u16 * 0,00256 ms",
+    "status": "MEDIDO",
+    "n": 140390
+   },
+   {
+    "bytes": [
+     10
+    ],
+    "nome": "flags de injeção",
+    "conv": "0 normal; 8 marcha lenta/queda de rpm a gás (anti-apagão?); 16 injetor de gás saturado (duty>=0,85)",
+    "status": "INDICIO",
+    "n": 140390
+   },
+   {
+    "bytes": [
+     11
+    ],
+    "nome": "estado",
+    "conv": "0x10 gás; 0x04 corte; 0x01 fase de corte em rpm baixo; 0x80/0xA0 gasolina; 0x88/0xA8 transição; 0x90/0xB0 gás",
+    "status": "MEDIDO (0x10,0x04) / INDICIO (0x01)",
+    "n": 140390
+   },
+   {
+    "bytes": [
+     12
+    ],
+    "nome": "temperatura do redutor",
+    "conv": "interp(cru, ECU_TEMP decrescente, -20+5i) [alternativa app: 109 - cru]",
+    "status": "INDICIO",
+    "n": 1230,
+    "faixa_C": [
+     53,
+     71
+    ]
+   },
+   {
+    "bytes": [
+     13
+    ],
+    "nome": "nível do gás",
+    "conv": "255 vazio; ~19-21 cheio; satura 252-254 com 4,6-6,3 m3 ainda no cilindro",
+    "status": "MEDIDO (sentido) / INDICIO (m3)",
+    "n": 1
+   },
+   {
+    "bytes": [
+     14,
+     15
+    ],
+    "nome": "pressão do gás",
+    "conv": "u16 / 800 bar",
+    "status": "MEDIDO",
+    "n": 140390
+   },
+   {
+    "bytes": [
+     16
+    ],
+    "nome": "temperatura do gás",
+    "conv": "interp(cru, ECU_TEMP decrescente, -20+5i); NAO usar cru-20",
+    "status": "INDICIO",
+    "n": 1230,
+    "faixa_C": [
+     41,
+     56
+    ]
+   },
+   {
+    "bytes": [
+     17,
+     18
+    ],
+    "nome": "MAP",
+    "conv": "s16 mbar",
+    "status": "MEDIDO",
+    "n": 19004
+   },
+   {
+    "bytes": [
+     19
+    ],
+    "nome": "tensão",
+    "conv": "cru/16 V (válido no modo gás)",
+    "status": "MEDIDO",
+    "n": 740,
+    "validacao": "r 0,89 com 0142 no gás"
+   },
+   {
+    "bytes": [
+     24,
+     25
+    ],
+    "nome": "tempo de gás banco 2",
+    "conv": "u16*0,00256 ms",
+    "status": "MEDIDO",
+    "n": 140390
+   },
+   {
+    "bytes": [
+     28,
+     29
+    ],
+    "nome": "pedido banco 2",
+    "conv": "u16*0,00256 ms",
+    "status": "MEDIDO",
+    "n": 140390
+   },
+   {
+    "bytes": [
+     30,
+     31
+    ],
+    "nome": "Δrpm por ciclo",
+    "conv": "s16",
+    "status": "MEDIDO",
+    "n": 140390
+   },
+   {
+    "bytes": [
+     4,
+     5,
+     20,
+     21,
+     22,
+     23,
+     26,
+     27,
+     32,
+     33
+    ],
+    "nome": "—",
+    "conv": "sempre 0 nas capturas",
+    "status": "ABERTO",
+    "n": 140390
+   }
+  ]
+ },
+ "tabela_ntc_central": {
+  "ECU_TEMP_0x008B": [
+   231,
+   224,
+   216,
+   206,
+   195,
+   183,
+   170,
+   156,
+   142,
+   128,
+   114,
+   101,
+   89,
+   78,
+   68,
+   59,
+   51,
+   44,
+   38,
+   33,
+   29,
+   25,
+   22,
+   19,
+   16,
+   14,
+   12,
+   11,
+   10,
+   8
+  ],
+  "T_C": [
+   -20,
+   -15,
+   -10,
+   -5,
+   0,
+   5,
+   10,
+   15,
+   20,
+   25,
+   30,
+   35,
+   40,
+   45,
+   50,
+   55,
+   60,
+   65,
+   70,
+   75,
+   80,
+   85,
+   90,
+   95,
+   100,
+   105,
+   110,
+   115,
+   120,
+   125
+  ],
+  "status": "INDICIO",
+  "fonte": "param_full.json + PARAMETRI_TEMP [18,92,5,-20,30]"
+ },
+ "gas_vs_pedido": {
+  "simples": {
+   "formula": "gas_ms = a + b*pedido_ms",
+   "b": 2.1617,
+   "a": 1.8439,
+   "loso_erro_mediano_pct": 5.52,
+   "n": 83468,
+   "sessoes": 23,
+   "status": "MEDIDO"
+  },
+  "a_modelado": {
+   "formula": "gas_ms = c0 + c1*pedido_ms + c2*b16_cru + c3*b12_cru + c4*MAP_bar + c5*rpm + c6*pressao_bar",
+   "coef": {
+    "const": 13.695242786163456,
+    "ped_ms": 2.1730613186894026,
+    "b16": -0.021821397491925673,
+    "b12": -0.02399583368464234,
+    "map_bar": -0.8776089909304341,
+    "rpm": -0.00026429664527933736,
+    "press_bar": -3.4551831587853306
+   },
+   "loso_erro_mediano_pct": 2.659277005816825,
+   "loso_p90_pct": 10.560335592929592,
+   "n": 83468,
+   "status": "INDICIO",
+   "nota": "nível (b13) não entra: coeficiente ~0 com temperaturas"
+  }
+ },
+ "tabela_virtual_injecao": {
+  "eixos": "MAP 40 mbar x rpm 150",
+  "arquivos": [
+   "tabela_virtual_gas_ms.csv",
+   "tabela_virtual_ped_ms.csv"
+  ],
+  "gas_ms": {
+   "celulas": 535,
+   "celulas_n_ge_20": 379,
+   "quadros": 83042,
+   "loso_erro_med_pct": 4.268875438037594,
+   "loso_p90_pct": 19.110360379820126,
+   "cobertura_med": 1.0
+  },
+  "ped_ms": {
+   "celulas": 595,
+   "celulas_n_ge_20": 426,
+   "quadros": 123664,
+   "loso_erro_med_pct": 5.325615050651233,
+   "loso_p90_pct": 19.894944189100467,
+   "cobertura_med": 1.0
+  },
+  "regra": "célula com n<5 = null",
+  "status": "INDICIO"
+ },
+ "gnv": {
+  "m3_por_unidade_b13_linear_simples": 0.0528,
+  "m3_por_unidade_b13_21_a_252": [
+   0.023,
+   0.033
+  ],
+  "reserva_m3_com_b13_saturado": [
+   4.6,
+   6.3
+  ],
+  "n_abastecimentos": 1,
+  "status": "INDICIO",
+  "metodo": "velocidade-densidade VE 0,75-0,95, AFR 17,2, rho 0,72-0,78, cilindrada 1000 cc (CILINDRATA 0x004B)"
+ },
+ "formulas_car_scanner": {
+  "consumo_l_100km": "FuelRate_Lh*100/VSS_kmh (VSS>1e-5)",
+  "potencia_kW": "FuelRate_Lh*0,73*1000/3600*43,0*0,33",
+  "torque_Nm": "P_kW*0,73549875/1,35962/(2*pi*rpm/60)*1000",
+  "boost": "MAP_kPa - baro_kPa",
+  "vazao_Lh": "0 no corte; senão K(rpm)*MAP_kPa*rpm/(IAT+273,15); K=0,011449 (rpm<=1000), 0,012267 (>1000)",
+  "corte_economizador": {
+   "map_max_kpa": 23,
+   "rpm_min": 1000,
+   "velocidade_min_kmh": 25,
+   "borboleta_max_pct": 16
+  },
+  "status": "MEDIDO (fórmulas do IL; vazão e economizador ABERTO R2 0,984/0,722)",
+  "reproducao_2026_12_01": "26/26 contas idênticas (ajuste_car_scanner.py + parse_cs.py)",
+  "pids_usados": [
+   "010B",
+   "010C",
+   "010D",
+   "010F",
+   "0111",
+   "0133"
+  ]
+ },
+ "potencia_roda_fisica": {
+  "formula": "P = m*a*v + 0,5*rho*CdA*v^3 + Crr*m*g*v",
+  "params": {
+   "m_kg": [
+    1000,
+    1150,
+    1300
+   ],
+   "rho": 1.18,
+   "CdA": 0.61,
+   "Crr": 0.012
+  },
+  "razao_gas_gasolina_MAP_900_999": [
+   0.557,
+   0.577
+  ],
+  "ic95": [
+   0.51,
+   0.68
+  ],
+  "n_gas": 344,
+  "n_gasolina": 186,
+  "status": "INDICIO"
+ },
+ "consumo_formulas_omegas": {
+  "gas_m3_s": "(MAP_Pa*0,001*VE/(287*T_K)*rpm/120)/17,2/0,74",
+  "status": "INDICIO"
+ },
+ "obd_estimaveis_de_mp48": {
+  "010C rpm": {
+   "madrugada->noite": {
+    "erro_med": 7.850305453395208,
+    "R2": 0.9955784698875968,
+    "n": 7598
+   },
+   "noite->madrugada": {
+    "erro_med": 5.407708212730029,
+    "R2": 0.9980246232177098,
+    "n": 11406
+   }
+  },
+  "010B MAP kPa": {
+   "madrugada->noite": {
+    "erro_med": 1.6269365411595764,
+    "R2": 0.9531882573223303,
+    "n": 7598
+   },
+   "noite->madrugada": {
+    "erro_med": 1.0436805462387824,
+    "R2": 0.9727852494454268,
+    "n": 11406
+   }
+  },
+  "0104 carga %": {
+   "madrugada->noite": {
+    "erro_med": 1.2430492618809712,
+    "R2": 0.7922946045444414,
+    "n": 7598
+   },
+   "noite->madrugada": {
+    "erro_med": 0.7707944842343002,
+    "R2": 0.8087292432337024,
+    "n": 11406
+   }
+  },
+  "0111 TPS %": {
+   "madrugada->noite": {
+    "erro_med": 3.283804617270313,
+    "R2": 0.64974025713692,
+    "n": 7598
+   },
+   "noite->madrugada": {
+    "erro_med": 1.0621321581054817,
+    "R2": 0.587152512272999,
+    "n": 11406
+   }
+  },
+  "0149 pedal D %": {
+   "madrugada->noite": {
+    "erro_med": 1.4158677433448394,
+    "R2": 0.6811076830522087,
+    "n": 7598
+   },
+   "noite->madrugada": {
+    "erro_med": 0.9926663193021739,
+    "R2": 0.6981906024273314,
+    "n": 11403
+   }
+  },
+  "010D velocidade km/h": {
+   "madrugada->noite": {
+    "erro_med": 8.32407319163016,
+    "R2": 0.6050596279603515,
+    "n": 7598
+   },
+   "noite->madrugada": {
+    "erro_med": 9.851715838562278,
+    "R2": 0.6494472606742063,
+    "n": 11406
+   }
+  },
+  "010F IAT C": {
+   "madrugada->noite": {
+    "erro_med": 1.694333328914027,
+    "R2": 0.7517892955216805,
+    "n": 7585
+   },
+   "noite->madrugada": {
+    "erro_med": 1.2096520859240911,
+    "R2": 0.7400013571443624,
+    "n": 11283
+   }
+  },
+  "0105 ECT C": {
+   "madrugada->noite": {
+    "erro_med": 1.124904036335991,
+    "R2": -0.5920485543022154,
+    "n": 7551
+   },
+   "noite->madrugada": {
+    "erro_med": 1.0533935257121954,
+    "R2": -0.5274154803320936,
+    "n": 11250
+   }
+  },
+  "0142 tensao ECU V": {
+   "madrugada->noite": {
+    "erro_med": 0.0768684341125212,
+    "R2": -0.09789001951070464,
+    "n": 7572
+   },
+   "noite->madrugada": {
+    "erro_med": 0.06843998126098239,
+    "R2": 0.35200867063894536,
+    "n": 11224
+   }
+  },
+  "0106 STFT %": {
+   "madrugada->noite": {
+    "erro_med": 8.131200844628857,
+    "R2": -2.4815151534203963,
+    "n": 7598
+   },
+   "noite->madrugada": {
+    "erro_med": 5.764470410280409,
+    "R2": -0.5158399659472797,
+    "n": 11406
+   }
+  },
+  "0107 LTFT %": {
+   "madrugada->noite": {
+    "erro_med": 4.641180906091908,
+    "R2": 0.42336188958500554,
+    "n": 7598
+   },
+   "noite->madrugada": {
+    "erro_med": 7.710126491266941,
+    "R2": -0.13309558861004667,
+    "n": 11406
+   }
+  },
+  "010E avanco graus": {
+   "madrugada->noite": {
+    "erro_med": 3.7587100484816736,
+    "R2": 0.12698040142773515,
+    "n": 7598
+   },
+   "noite->madrugada": {
+    "erro_med": 3.476072499899986,
+    "R2": 0.3303437776657061,
+    "n": 11406
+   }
+  },
+  "0133 baro kPa": {
+   "madrugada->noite": {
+    "erro_med": 0.000207778368960021,
+    "R2": -0.10839442738116833,
+    "n": 7582
+   },
+   "noite->madrugada": {
+    "erro_med": 0.0013962725655147779,
+    "R2": -2.502051904837677,
+    "n": 11247
+   }
+  },
+  "0114 O2 B1S1 V": {
+   "madrugada->noite": {
+    "erro_med": 0.24008877302922907,
+    "R2": 0.04378202298913614,
+    "n": 7598
+   },
+   "noite->madrugada": {
+    "erro_med": 0.23430822279061342,
+    "R2": 0.06995560611824303,
+    "n": 11403
+   }
+  }
+ },
+ "mp48_estimaveis_de_obd": {
+  "gas_ms (gas, injecao>0)": {
+   "madrugada->noite": {
+    "arvore_erro_med": 1.209233131582221,
+    "arvore_R2": 0.8387201302289202,
+    "arvore_erro_med_pct": 9.57031394237399,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 3854
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": 1.3978830067150891,
+    "arvore_R2": 0.6612332622689076,
+    "arvore_erro_med_pct": 12.02165822302195,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 7947
+   }
+  },
+  "ped_ms gas": {
+   "madrugada->noite": {
+    "arvore_erro_med": 0.417117186652475,
+    "arvore_R2": 0.8871167641045259,
+    "arvore_erro_med_pct": 8.823590626449112,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 3907
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": 0.3534851177910787,
+    "arvore_R2": 0.8657286071662843,
+    "arvore_erro_med_pct": 7.559592129589994,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 8087
+   }
+  },
+  "ped_ms gasolina": {
+   "madrugada->noite": {
+    "arvore_erro_med": 0.3266986614502301,
+    "arvore_R2": 0.8757000938518174,
+    "arvore_erro_med_pct": 7.37200337103925,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 3247
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": 0.3401652468808565,
+    "arvore_R2": 0.9101158852397344,
+    "arvore_erro_med_pct": 7.213272573026217,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 2518
+   }
+  },
+  "MAP MP48 mbar": {
+   "madrugada->noite": {
+    "arvore_erro_med": 10.13732660447738,
+    "arvore_R2": 0.9641891031375204,
+    "arvore_erro_med_pct": 2.199281958995887,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 7598
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": 8.849707726007637,
+    "arvore_R2": 0.9694879771676181,
+    "arvore_erro_med_pct": 1.9196179942948188,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 11406
+   }
+  },
+  "rpm MP48": {
+   "madrugada->noite": {
+    "arvore_erro_med": 7.385750692769932,
+    "arvore_R2": 0.99487663921761,
+    "arvore_erro_med_pct": 0.4619997479310355,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 7598
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": 4.928562543885164,
+    "arvore_R2": 0.9976042685890586,
+    "arvore_erro_med_pct": 0.32585823472823333,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 11406
+   }
+  },
+  "pressao gas bar (gas)": {
+   "madrugada->noite": {
+    "arvore_erro_med": 0.05422208428111919,
+    "arvore_R2": 0.3122221644707798,
+    "arvore_erro_med_pct": 2.241629463485719,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 4313
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": 0.1485556058494366,
+    "arvore_R2": -1.6222423183844752,
+    "arvore_erro_med_pct": 6.069964717490393,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 8730
+   }
+  },
+  "temp gas tabela b16": {
+   "madrugada->noite": {
+    "arvore_erro_med": 2.129591139478883,
+    "arvore_R2": 0.5310625026540772,
+    "arvore_erro_med_pct": 4.024759828263392,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 7550
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": 2.8251045022519214,
+    "arvore_R2": 0.19533162474926147,
+    "arvore_erro_med_pct": 6.214032239492302,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 11212
+   }
+  },
+  "temp redutor tabela b12": {
+   "madrugada->noite": {
+    "arvore_erro_med": 2.443564362830969,
+    "arvore_R2": 0.3324834772748845,
+    "arvore_erro_med_pct": 3.870002646116451,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 7550
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": 2.4383336270528204,
+    "arvore_R2": 0.46770372912289293,
+    "arvore_erro_med_pct": 3.8986030081651983,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 11212
+   }
+  },
+  "tensao b19/16 (gas)": {
+   "madrugada->noite": {
+    "arvore_erro_med": 1.7416183560945058,
+    "arvore_R2": 0.5666329150849498,
+    "arvore_erro_med_pct": 0.7888489591459956,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 4331
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": 1.788261256724894,
+    "arvore_R2": 0.43240799232580474,
+    "arvore_erro_med_pct": 0.7983309181807563,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 8738
+   }
+  },
+  "modo gas (classe)": {
+   "madrugada->noite": {
+    "arvore_erro_med": null,
+    "arvore_R2": null,
+    "arvore_erro_med_pct": null,
+    "acuracia": 0.5897539875642065,
+    "base": 0.5698837523655041,
+    "n_teste": 7398
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": null,
+    "arvore_R2": null,
+    "arvore_erro_med_pct": null,
+    "acuracia": 0.5223084837713965,
+    "base": 0.7814984566457768,
+    "n_teste": 10691
+   }
+  },
+  "corte (classe)": {
+   "madrugada->noite": {
+    "arvore_erro_med": null,
+    "arvore_R2": null,
+    "arvore_erro_med_pct": null,
+    "acuracia": 0.9405244660719113,
+    "base": 0.9437685861043525,
+    "n_teste": 7398
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": null,
+    "arvore_R2": null,
+    "arvore_erro_med_pct": null,
+    "acuracia": 0.9415396127583949,
+    "base": 0.9380787578336919,
+    "n_teste": 10691
+   }
+  },
+  "nivel b13": {
+   "madrugada->noite": {
+    "arvore_erro_med": 12.192413846082275,
+    "arvore_R2": 0.0075023813060893785,
+    "arvore_erro_med_pct": 4.812451812329689,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 4216
+   },
+   "noite->madrugada": {
+    "arvore_erro_med": 71.68609105492413,
+    "arvore_R2": -12.967359279889763,
+    "arvore_erro_med_pct": 68.14914347205381,
+    "acuracia": null,
+    "base": null,
+    "n_teste": 8355
+   }
+  }
+ }
+}

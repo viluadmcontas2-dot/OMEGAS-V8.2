@@ -73,6 +73,7 @@ object Mp48Protocol {
         val rpm = u16le(payload, 0)
         val gasRaw = u16le(payload, 6)
         val petrolRaw = u16le(payload, 8)
+        val byte10 = u8(payload, 10)
         val fuelByte = u8(payload, 11)
         val waterRaw = u8(payload, 12)
         val levelRaw = u8(payload, 13)
@@ -80,6 +81,8 @@ object Mp48Protocol {
         val gasTemperatureRaw = u8(payload, 16)
         val mapRaw = s16le(payload, 17)
         val unknownRaw19 = u8(payload, 19)
+        // Bytes 30-31: variação da rotação por ciclo do motor (2 voltas), com sinal. Medido contra o OBD: 1,05 × (rpm por ciclo), r=0,85.
+        val rpmPerCycle = s16le(payload, 30)
         val gas2Raw = u16le(payload, 24)
         val petrol2Raw = u16le(payload, 28)
 
@@ -158,7 +161,8 @@ object Mp48Protocol {
             gas2MsDiagnostic = gas2Ms,
             petrol2Raw = petrol2Raw,
             petrol2MsDiagnostic = petrol2Ms,
-            rpmPerCycle = s16le(payload, 30),
+            rpmPerCycle = rpmPerCycle,
+            byte10 = byte10,
             raw = payload.copyOf(),
         )
     }
@@ -213,16 +217,17 @@ data class Mp48Telemetry(
     val gas2MsDiagnostic: Double? = null,
     val petrol2Raw: Int = 0,
     val petrol2MsDiagnostic: Double? = null,
+    /** Queda/subida da rotação por ciclo do motor (bytes 30-31, com sinal). Negativo = rotação caindo. */
+    val rpmPerCycle: Int = 0,
+    /** Byte 10: estado da injeção, não um número para mostrar. */
+    val byte10: Int = 0,
     /** Os 34 bytes crus do quadro `48 01` (export v2, camada bruta sem perda). */
     val raw: ByteArray = ByteArray(0),
-    /** Variação de RPM assinada informada pela central; ausente em instâncias sem leitura. */
-    val rpmPerCycle: Int? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("telemetry_scale_schema", Mp48Protocol.TELEMETRY_SCALE_SCHEMA)
         .put("captured_elapsed_ms", capturedAtElapsedMs)
         .put("rpm", rpm)
-        .put("rpm_per_cycle", rpmPerCycle ?: JSONObject.NULL)
         .put("level_raw", levelRaw)
         .put("gas_raw", gasRaw)
         .put("gas_ms_diagnostic", gasMsDiagnostic ?: JSONObject.NULL)
@@ -232,6 +237,8 @@ data class Mp48Telemetry(
         .put("petrol_ms", petrolMs)
         .put("unknown_raw_19", unknownRaw19)
         .put("dynamic_correction", unknownRaw19)
+        .put("ecu_voltage_v", unknownRaw19 / 16.0)
+        .put("rpm_per_cycle", rpmPerCycle)
         .put("fuel_byte", fuelByte)
         .put("fuel", fuel.wireName)
         .put("state", state)
@@ -239,6 +246,14 @@ data class Mp48Telemetry(
         .put("water_c", waterC)
         .put("gas_temperature_raw", gasTemperatureRaw)
         .put("gas_c", gasC)
+        .put("gas_c_tabela", com.omegas.prohub.derivados.TabelaNtc.celsius(gasTemperatureRaw))
+        .put("gas_c_status", "INDICIO")
+        .put("water_c_tabela", com.omegas.prohub.derivados.TabelaNtc.celsius(waterRaw))
+        .put("water_c_alternativa", waterC)
+        .put("water_c_status", "ABERTO")
+        .put("byte10", byte10)
+        .put("injecao_estado", com.omegas.prohub.derivados.LeituraFisica.estadoInjecao(byte10).first)
+        .put("injecao_estado_status", com.omegas.prohub.derivados.LeituraFisica.estadoInjecao(byte10).second)
         .put("gas_pressure_raw", gasPressureRaw)
         .put("gas_pressure_abs_bar", gasPressureAbsBar)
         .put("map_raw", mapRaw)

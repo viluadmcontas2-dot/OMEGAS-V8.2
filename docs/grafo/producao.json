@@ -138,6 +138,7 @@
     "OmegasAutoCal.setRefinementManual",
     "OmegasAutoCal.startRead",
     "OmegasNative.exportSession",
+    "OmegasNative.getEquivalence",
     "OmegasNative.getStatus",
     "OmegasV7.startCurveRead"
    ],
@@ -249,6 +250,7 @@
     "OmegasNative.exportLogs",
     "OmegasNative.exportSession",
     "OmegasNative.exportSessionSummary",
+    "OmegasNative.toggleObd",
     "OmegasPower.requestBatteryOptimizationExemption",
     "OmegasPower.requestOverlayPermissionAndEnable"
    ],
@@ -315,6 +317,7 @@
     "OmegasNative.exportLogs",
     "OmegasNative.exportSession",
     "OmegasNative.exportSessionSummary",
+    "OmegasNative.toggleObd",
     "OmegasPower.requestBatteryOptimizationExemption",
     "OmegasPower.requestOverlayPermissionAndEnable"
    ],
@@ -331,6 +334,7 @@
     "tests/test_tools_session_retention_contract.py",
     "tests/ui/anti-apagao-chamada-unica.test.cjs",
     "tests/ui/anti-apagao-quadros-14.test.cjs",
+    "tests/ui/anti-apagao-toque-real.test.cjs",
     "tests/ui/anti-apagao-valores.test.cjs",
     "tests/ui/aprendizado-atual.test.cjs",
     "tests/ui/avancado-escrita.test.cjs",
@@ -342,6 +346,7 @@
     "tests/ui/ferramentas-paridade-original.test.cjs",
     "tests/ui/ferramentas-sem-rolagem.test.cjs",
     "tests/ui/ferramentas-webview-regression.test.cjs",
+    "tests/ui/global-live-bar.test.cjs",
     "tests/ui/helpers/flow-harness.cjs",
     "tests/ui/idle-mode.test.cjs",
     "tests/ui/leveza-orcamento.test.cjs",
@@ -411,12 +416,22 @@
   ],
   [
    "aba:base",
+   "ui:app/src/main/assets/ui/components/painel-derivado.js",
+   "exibe"
+  ],
+  [
+   "aba:base",
    "ui:app/src/main/assets/ui/core/autocal-preferencias.js",
    "exibe"
   ],
   [
    "aba:base",
    "ui:app/src/main/assets/ui/core/car-info-view.js",
+   "exibe"
+  ],
+  [
+   "aba:base",
+   "ui:app/src/main/assets/ui/core/catalogo-leitura.js",
    "exibe"
   ],
   [
@@ -2425,6 +2440,11 @@
    "cobre"
   ],
   [
+   "teste:tests/ui/anti-apagao-toque-real.test.cjs",
+   "ui:app/src/main/assets/ui/components/advanced.js",
+   "cobre"
+  ],
+  [
    "teste:tests/ui/anti-apagao-valores.test.cjs",
    "ponte:OmegasAutoCal.cancelAntiStalloValues",
    "cobre"
@@ -2467,6 +2487,11 @@
   [
    "teste:tests/ui/app-shell-runtime.test.cjs",
    "ponte:OmegasNative.getLiveTelemetry",
+   "cobre"
+  ],
+  [
+   "teste:tests/ui/app-shell-runtime.test.cjs",
+   "ponte:OmegasNative.getObdStatus",
    "cobre"
   ],
   [
@@ -3476,6 +3501,11 @@
   ],
   [
    "teste:tests/ui/global-live-bar.test.cjs",
+   "ui:app/src/main/assets/ui/components/advanced.js",
+   "cobre"
+  ],
+  [
+   "teste:tests/ui/global-live-bar.test.cjs",
    "ui:app/src/main/assets/ui/components/live-bar.js",
    "cobre"
   ],
@@ -3912,6 +3942,11 @@
   [
    "teste:tests/ui/mapa-k-ajuste-local.test.cjs",
    "ponte:OmegasAutoCal.getMapSuggestion",
+   "cobre"
+  ],
+  [
+   "teste:tests/ui/mapa-k-ajuste-local.test.cjs",
+   "ponte:OmegasNative.getEquivalence",
    "cobre"
   ],
   [
@@ -4536,6 +4571,11 @@
   ],
   [
    "ui:app/src/main/assets/ui/components/drawers.js",
+   "ponte:OmegasNative.toggleObd",
+   "chama"
+  ],
+  [
+   "ui:app/src/main/assets/ui/components/drawers.js",
    "ponte:OmegasPower.requestBatteryOptimizationExemption",
    "chama"
   ],
@@ -4716,6 +4756,11 @@
   ],
   [
    "ui:app/src/main/assets/ui/core/autocal-api.js",
+   "ponte:OmegasNative.getEquivalence",
+   "chama"
+  ],
+  [
+   "ui:app/src/main/assets/ui/core/autocal-api.js",
    "ponte:OmegasNative.getStatus",
    "chama"
   ],
@@ -4742,6 +4787,11 @@
   [
    "ui:app/src/main/assets/ui/core/map-fix.js",
    "ponte:OmegasV7.previewMapAdjustment",
+   "chama"
+  ],
+  [
+   "ui:app/src/main/assets/ui/core/native-api.js",
+   "ponte:OmegasAutoCal.getEquivalence",
    "chama"
   ],
   [
@@ -4786,6 +4836,11 @@
   ],
   [
    "ui:app/src/main/assets/ui/core/native-api.js",
+   "ponte:OmegasNative.getEquivalence",
+   "chama"
+  ],
+  [
+   "ui:app/src/main/assets/ui/core/native-api.js",
    "ponte:OmegasNative.getFullEngineSnapshot",
    "chama"
   ],
@@ -4807,6 +4862,11 @@
   [
    "ui:app/src/main/assets/ui/core/native-api.js",
    "ponte:OmegasNative.getLogs",
+   "chama"
+  ],
+  [
+   "ui:app/src/main/assets/ui/core/native-api.js",
+   "ponte:OmegasNative.getObdStatus",
    "chama"
   ],
   [
@@ -4882,6 +4942,11 @@
   [
    "ui:app/src/main/assets/ui/core/native-api.js",
    "ponte:OmegasNative.stopSessionRecording",
+   "chama"
+  ],
+  [
+   "ui:app/src/main/assets/ui/core/native-api.js",
+   "ponte:OmegasNative.toggleObd",
    "chama"
   ],
   [
@@ -5031,9 +5096,9 @@
   ]
  ],
  "contagem_arestas": {
-  "chama": 114,
-  "cobre": 686,
-  "exibe": 37,
+  "chama": 120,
+  "cobre": 690,
+  "exibe": 39,
   "sustenta": 80,
   "usa": 14
  },
@@ -5041,9 +5106,9 @@
   "aba": 9,
   "ev": 98,
   "kt": 8,
-  "ponte": 117,
-  "teste": 421,
-  "ui": 36
+  "ponte": 120,
+  "teste": 426,
+  "ui": 38
  },
  "desconhecido_sem_uso": [
   "EV-ANTIAPAGAO-011",
@@ -5169,6 +5234,7 @@
     "OmegasNative.setGnvSettings",
     "OmegasNative.setLearningMinimumWaterC",
     "OmegasNative.setSessionRecorderSettings",
+    "OmegasNative.toggleObd",
     "OmegasV7.ingestLearningSnapshot",
     "OmegasV7.listSessionFiles",
     "OmegasV7.loadSession",
@@ -6278,6 +6344,12 @@
    "rotulo": "OmegasNative.getEngineMetrics",
    "tipo": "ponte"
   },
+  "ponte:OmegasNative.getEquivalence": {
+   "arquivo": "app/src/main/java/com/omegas/prohub/web/HubJavascriptBridge.kt",
+   "escrita": false,
+   "rotulo": "OmegasNative.getEquivalence",
+   "tipo": "ponte"
+  },
   "ponte:OmegasNative.getFullEngineSnapshot": {
    "arquivo": "app/src/main/java/com/omegas/prohub/web/HubJavascriptBridge.kt",
    "escrita": false,
@@ -6354,6 +6426,12 @@
    "arquivo": "app/src/main/java/com/omegas/prohub/web/HubJavascriptBridge.kt",
    "escrita": false,
    "rotulo": "OmegasNative.getLogs",
+   "tipo": "ponte"
+  },
+  "ponte:OmegasNative.getObdStatus": {
+   "arquivo": "app/src/main/java/com/omegas/prohub/web/HubJavascriptBridge.kt",
+   "escrita": false,
+   "rotulo": "OmegasNative.getObdStatus",
    "tipo": "ponte"
   },
   "ponte:OmegasNative.getPresentSnapshot": {
@@ -6522,6 +6600,12 @@
    "arquivo": "app/src/main/java/com/omegas/prohub/web/HubJavascriptBridge.kt",
    "escrita": false,
    "rotulo": "OmegasNative.stopSessionRecording",
+   "tipo": "ponte"
+  },
+  "ponte:OmegasNative.toggleObd": {
+   "arquivo": "app/src/main/java/com/omegas/prohub/web/HubJavascriptBridge.kt",
+   "escrita": false,
+   "rotulo": "OmegasNative.toggleObd",
    "tipo": "ponte"
   },
   "ponte:OmegasPower.getBatteryOptimizationStatus": {
@@ -6766,6 +6850,10 @@
    "rotulo": "app/src/test/java/com/omegas/prohub/autocal/EcuParameterSnapshotTest.kt",
    "tipo": "teste"
   },
+  "teste:app/src/test/java/com/omegas/prohub/autocal/EquivalenceLearnerTest.kt": {
+   "rotulo": "app/src/test/java/com/omegas/prohub/autocal/EquivalenceLearnerTest.kt",
+   "tipo": "teste"
+  },
   "teste:app/src/test/java/com/omegas/prohub/autocal/EquivalenceLedgerTest.kt": {
    "rotulo": "app/src/test/java/com/omegas/prohub/autocal/EquivalenceLedgerTest.kt",
    "tipo": "teste"
@@ -6854,6 +6942,10 @@
    "rotulo": "app/src/test/java/com/omegas/prohub/autocal/VoltaGasolinaWriterTest.kt",
    "tipo": "teste"
   },
+  "teste:app/src/test/java/com/omegas/prohub/calc/CarScannerCalcsTest.kt": {
+   "rotulo": "app/src/test/java/com/omegas/prohub/calc/CarScannerCalcsTest.kt",
+   "tipo": "teste"
+  },
   "teste:app/src/test/java/com/omegas/prohub/calibration/AdvisorSuggestionAdapterV7CausalStepTest.kt": {
    "rotulo": "app/src/test/java/com/omegas/prohub/calibration/AdvisorSuggestionAdapterV7CausalStepTest.kt",
    "tipo": "teste"
@@ -6932,6 +7024,10 @@
   },
   "teste:app/src/test/java/com/omegas/prohub/carinfo/MmLinesTest.kt": {
    "rotulo": "app/src/test/java/com/omegas/prohub/carinfo/MmLinesTest.kt",
+   "tipo": "teste"
+  },
+  "teste:app/src/test/java/com/omegas/prohub/derivados/AmostrasDerivadosTest.kt": {
+   "rotulo": "app/src/test/java/com/omegas/prohub/derivados/AmostrasDerivadosTest.kt",
    "tipo": "teste"
   },
   "teste:app/src/test/java/com/omegas/prohub/diagnostics/LevelTrackerTest.kt": {
@@ -7216,6 +7312,10 @@
   },
   "teste:app/src/test/java/com/omegas/prohub/model/StartupLifecyclePolicyTest.kt": {
    "rotulo": "app/src/test/java/com/omegas/prohub/model/StartupLifecyclePolicyTest.kt",
+   "tipo": "teste"
+  },
+  "teste:app/src/test/java/com/omegas/prohub/obd/ObdProtocolTest.kt": {
+   "rotulo": "app/src/test/java/com/omegas/prohub/obd/ObdProtocolTest.kt",
    "tipo": "teste"
   },
   "teste:app/src/test/java/com/omegas/prohub/runtime/RuntimeSnapshotBusTest.kt": {
@@ -7870,6 +7970,10 @@
    "rotulo": "tests/ui/anti-apagao-chamada-unica.test.cjs",
    "tipo": "teste"
   },
+  "teste:tests/ui/anti-apagao-layout-compacto.test.cjs": {
+   "rotulo": "tests/ui/anti-apagao-layout-compacto.test.cjs",
+   "tipo": "teste"
+  },
   "teste:tests/ui/anti-apagao-leitura-persistente.test.cjs": {
    "rotulo": "tests/ui/anti-apagao-leitura-persistente.test.cjs",
    "tipo": "teste"
@@ -8362,6 +8466,10 @@
    "rotulo": "components/live-bar.js",
    "tipo": "ui"
   },
+  "ui:app/src/main/assets/ui/components/painel-derivado.js": {
+   "rotulo": "components/painel-derivado.js",
+   "tipo": "ui"
+  },
   "ui:app/src/main/assets/ui/core/advanced-flags-data.js": {
    "rotulo": "core/advanced-flags-data.js",
    "tipo": "ui"
@@ -8392,6 +8500,10 @@
   },
   "ui:app/src/main/assets/ui/core/cartoes-motor.js": {
    "rotulo": "core/cartoes-motor.js",
+   "tipo": "ui"
+  },
+  "ui:app/src/main/assets/ui/core/catalogo-leitura.js": {
+   "rotulo": "core/catalogo-leitura.js",
    "tipo": "ui"
   },
   "ui:app/src/main/assets/ui/core/curve-smoothing.js": {

@@ -1,33 +1,54 @@
 'use strict';
 // Regras do dono (2026-10-19): quem nunca mexeu entende, sabe para que lado mexer e CADA TOQUE em − / + grava na hora (sem botão Gravar,
-// sem janela de pergunta, sem rolagem). Telas: principal (número + "como funciona"), "explicação completa" e "ajustes extras" (uma aba por vez).
+// sem janela de pergunta, sem rolagem). Telas: principal (cinco campos e "como funciona") e explicação completa (um assunto por aba).
+// Rótulos e unidades são o contrato da interface, não confirmação do efeito dos ajustes no firmware.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('./helpers/browser.cjs');
 const U = require('./helpers/ux-cenarios.cjs');
 const skip = T.skipReason() || false;
 const VPS = { '1280x720': { width: 1280, height: 720 }, '1024x600': { width: 1024, height: 600 }, '800x480': { width: 800, height: 480 } };
+const CAMPOS = [['Rotação máxima para agir', 'rpm', '6.000'], ['Queda de rotação para agir', 'bruto', '1.000'],
+  ['Espera para sair do gás', 'bruto', '10.000'], ['Folga para não ficar trocando', 'bruto', '1.000'], ['Queda para parar de agir', 'bruto', '1.000']];
+const ABAS = ['como', 'f0', 'f1', 'f2', 'f3', 'f4', 'carro', 'nao'];
 let browser;
 test.before(async () => { if (!skip) browser = await T.launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
 for (const [nome, vp] of Object.entries(VPS)) {
-  test(`o único ajuste com efeito comprovado fica exposto no seu card, com − / +, e a tela NÃO rola @${nome}`, { skip }, async () => {
+  test(`os cinco ajustes ficam expostos em cards, com − / +, e a tela NÃO rola @${nome}`, { skip }, async () => {
     const app = await T.openApp(browser, { viewport: vp, usb: true });
     const { page } = app;
     try {
       await U.abrirValores(app);
-      assert.equal(await page.locator('[data-field]').count(), 1, 'só o ajuste com efeito comprovado tem card');
+      const cards = page.locator('.values-view [data-field]');
+      assert.deepEqual(await cards.evaluateAll(es => es.map(e => Number(e.dataset.field))), [0, 1, 2, 3, 4], 'cinco cards distintos, na ordem da interface');
       assert.equal(await page.locator('[data-adv-open-view="extras"]').count(), 0, 'sem botão de "ajustes extras"');
-      for (let i = 0; i < 1; i++) {
-        const box = page.locator(`[data-field="${i}"]`);
+      for (const [i, [rotulo, unidade, exemploLargo]] of CAMPOS.entries()) {
+        const box = cards.nth(i);
         assert.ok(await box.isVisible(), `card ${i} visível`);
-        assert.equal(await box.locator('[data-adv-step]').count(), 2, `campo ${i}: botões − e +`);
-        assert.notEqual((await box.locator('input').inputValue()).trim(), '', `campo ${i}: o número aparece`);
-        const bs = await box.locator('[data-adv-step]').first().boundingBox();
-        assert.ok(bs.height >= 50 && bs.width >= 44, `botão − grande o bastante: ${bs.width}x${bs.height}`);
-        const bi = await box.locator('input').boundingBox();
-        assert.ok(bi.width >= 60, `o número cabe na caixa: ${bi.width}px`);
+        const input = box.getByLabel(rotulo, { exact: true });
+        assert.equal(await input.count(), 1, `campo ${i}: um controle numérico rotulado`);
+        assert.match((await input.inputValue()).trim(), /^\d+(?:\.\d{3})*$/, `campo ${i}: o número aparece`);
+        assert.equal((await box.locator('.num-unit').innerText()).trim(), unidade, `campo ${i}: unidade exibida`);
+        assert.deepEqual(await box.locator('[data-adv-step]').evaluateAll(es => es.map(e => e.dataset.advStep)), [`${i}:-1`, `${i}:1`]);
+        for (const botao of await box.locator('[data-adv-step]').all()) {
+          const bs = await botao.boundingBox();
+          assert.ok(bs && bs.height >= 50 && bs.width >= 44, `campo ${i}: botão −/+ grande o bastante: ${JSON.stringify(bs)}`);
+        }
+        const bi = await input.boundingBox();
+        assert.ok(bi && (i !== 0 || bi.width >= 60), `campo ${i}: largura do controle ${bi?.width}px`);
+        const larguras = await input.evaluate((el, exemplo) => {
+          const css = getComputedStyle(el);
+          const ctx = document.createElement('canvas').getContext('2d');
+          ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+          const spacing = Number.parseFloat(css.letterSpacing) || 0;
+          const medir = v => ctx.measureText(v).width + v.length * spacing;
+          return { disponivel: el.clientWidth - Number.parseFloat(css.paddingLeft) - Number.parseFloat(css.paddingRight),
+            necessario: Math.ceil(Math.max(medir(el.value), medir(exemplo))) };
+        }, exemploLargo);
+        assert.ok(larguras.disponivel >= larguras.necessario,
+          `campo ${i}: número deve caber no controle (${JSON.stringify(larguras)})`);
       }
       const rola = await page.evaluate(() => { const v = document.querySelector('.values-view'); return v.scrollHeight > v.clientHeight + 1 || v.scrollWidth > v.clientWidth + 1; });
       assert.equal(rola, false, 'a tela não pode rolar (nem para baixo nem para o lado)');
@@ -44,21 +65,25 @@ for (const [nome, vp] of Object.entries(VPS)) {
     try {
       await U.abrirValores(app);
       await T.tap(page, '[data-adv-open-view="info"]'); await T.pump(page, 2);
-      const abas = await page.locator('[data-adv-info-tab]').count();
-      assert.equal(abas, 4, 'Como funciona + Rotação máxima + Seu carro + NÃO é');
-      for (let i = 0; i < abas; i++) {
-        await page.locator('[data-adv-info-tab]').nth(i).click(); await T.pump(page, 1);
+      const abas = page.locator('[data-adv-info-tab]');
+      assert.deepEqual(await abas.evaluateAll(es => es.map(e => e.dataset.advInfoTab)), ABAS, 'Como funciona + cinco ajustes + Seu carro + NÃO é');
+      for (const aba of ABAS) {
+        await page.locator(`[data-adv-info-tab="${aba}"]`).click(); await T.pump(page, 1);
+        assert.deepEqual(await page.locator('[data-adv-info-tab][aria-pressed="true"]').evaluateAll(es => es.map(e => e.dataset.advInfoTab)), [aba]);
+        const conteudo = page.locator('.vv-info-full');
+        assert.ok(await conteudo.isVisible(), `aba ${aba}: explicação visível`);
+        if (/^f[0-4]$/.test(aba)) {
+          assert.equal((await conteudo.locator('h4').innerText()).trim(), CAMPOS[Number(aba[1])][0]);
+        }
         const cortado = await page.evaluate(() => { const e = document.querySelector('.vv-info-full'); const v = document.querySelector('.values-view'); return [e.scrollHeight > e.clientHeight + 2, v.scrollHeight > v.clientHeight + 2]; });
-        assert.deepEqual(cortado, [false, false], `aba ${i}: texto cortado`);
-        const dentro = await page.evaluate(() => { const r = document.querySelector('.vv-info-full').getBoundingClientRect(); const n = document.querySelector('nav, .side-nav, #appNav'); return r.bottom; });
-        assert.ok(dentro > 0);
+        assert.deepEqual(cortado, [false, false], `aba ${aba}: texto cortado`);
       }
       assert.deepEqual(app.problems.page, []);
     } finally { await app.context.close(); }
   });
 }
 
-test('liga os pontos: explica QUANDO age, o caminho completo e que NÃO é o corte de injeção (com a evidência do log)', { skip }, async () => {
+test('o texto da interface explica quando age e distingue corte de injeção, citando números do log', { skip }, async () => {
   const app = await T.openApp(browser, { viewport: VPS['1280x720'], usb: true });
   const { page } = app;
   try {

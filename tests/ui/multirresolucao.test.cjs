@@ -32,7 +32,7 @@ const matrix = [
   ['1920×1080', 1920, 1080, 1, false],
 ];
 
-test('cinco abas e leituras ao vivo cabem em ' + matrix.length + ' combinações de tela e fonte', {
+test('cinco abas, leituras ao vivo e ícones decorativos cabem em ' + matrix.length + ' combinações de tela e fonte', {
   skip: !chromium && 'Playwright não instalado',
   timeout: 120000,
 }, async () => {
