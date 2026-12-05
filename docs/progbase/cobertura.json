@@ -177,7 +177,7 @@
     "evidencias_no_grafo_de_producao": 0,
     "evidencias_usadas_no_codigo": 0,
     "pct": 0.0,
-    "pontes": 28,
+    "pontes": 27,
     "testes": 54
    },
    "area": "AutoCal/preferências",
@@ -628,7 +628,7 @@
     "evidencias_usadas_no_codigo": 9,
     "pct": 75.0,
     "pontes": 24,
-    "testes": 32
+    "testes": 34
    },
    "area": "Transporte",
    "desconhecidos": [
