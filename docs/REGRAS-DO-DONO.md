@@ -16,14 +16,15 @@ Branch canônica: `OMEGASCANONICO` (padrão do GitHub). Estado vivo: `docs/hando
 3. Reset nunca pausa o aprendizado (`reset-nunca-pausa-aprendizado`). Reset completo (`RESET_ALL`) não é exposto.
 4. Desconhecido = "—", nunca 0. "Gravado" só com leitura de volta igual.
 5. Erro de transporte ≠ erro da central. Decisão por evidência, nunca por relógio.
+6. **Nenhuma hipótese na tela (dono, 2026-12-05).** Só aparece o que é fato comprovado (OBS-FIO, OBS-COD ou DERIVADO de dado medido). Nada INFERIDO ou DESCONHECIDO, nem rotulado como "não comprovado". Se o efeito de um número não está provado, o app não mostra o número nem explica o efeito; o que não é provado fica só nos documentos de pesquisa.
 
-Cada trava tem teste. Mudar trava só com ordem escrita do dono.
+Cada trava tem teste (a 6 vale por revisão de texto). Mudar trava só com ordem escrita do dono.
 
 ## 3. Como trabalhar
 
 - **Critério de decisão:** menos toques > menos ida-e-volta > mais clareza para o leigo > estética. Na dúvida entre bonito e rápido, escolha rápido.
 - **Autoexplicação:** cada função do app explica o que faz e o efeito de aumentar/diminuir, em linguagem leiga ("central", "giros do motor", sem sigla solta), para alguém que não sabe nada de GNV usar sem ajuda.
-- **Lógica:** evidência → RED → correção mínima → GREEN → revisão do diff → CI remota no SHA, com EV-id em `docs/progbase/evidencias/INDEX.json`. Marcas OBS-FIO, OBS-COD, DERIVADO, INFERIDO, DESCONHECIDO. Hipótese nunca aparece como fato na tela (pode aparecer como "não comprovado").
+- **Lógica:** evidência → RED → correção mínima → GREEN → revisão do diff → CI remota no SHA, com EV-id em `docs/progbase/evidencias/INDEX.json`. Marcas OBS-FIO, OBS-COD, DERIVADO, INFERIDO, DESCONHECIDO. Hipótese nunca aparece na tela, nem rotulada (trava 6).
 - **Tela:** toda mudança leva PNG antes/depois no PR. Multiresolução só paisagem: 640/740/780/915×360–412, 800×480, 1024×600, 1280×720 e ultrawide (1920×720, 1920×1080, 2560×1080). Sem corte, sem rolagem horizontal, safe-area respeitada, PNG por rota × viewport em `docs/fechamento/resolucoes/`.
 - **Graphify:** `graphify query "<termo>"` antes de varrer código quando disponível; achado novo vira nó com EV-id.
 - **Paralelo:** agentes só com arquivos disjuntos, um PR por lote, com SHA, motivo, teste e pendência no corpo.
