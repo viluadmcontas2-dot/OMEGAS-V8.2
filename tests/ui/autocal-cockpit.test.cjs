@@ -127,8 +127,11 @@ assert.equal(cockpitCss.includes('.autocal-acquired-point.collecting'), true);
 assert.equal(cockpitCss.includes('.autocal-acquired-point.acquired'), true);
 assert.equal(manager.includes('manualAutoMatchExposed'), false);
 assert.equal(manager.includes('NATIVE_AUTOMATCH'), false);
-const autoCalInterface = activity.indexOf('webView.addJavascriptInterface(autoCal, "OmegasAutoCal")');
+const autoCalInterface = activity.indexOf('webView.addJavascriptInterface(autoCalBridge!!, "OmegasAutoCal")');
 const webViewLoad = activity.indexOf('webView.loadUrl("file:///android_asset/ui/index.html")');
 assert.ok(autoCalInterface >= 0 && webViewLoad > autoCalInterface);
-assert.ok(activity.includes('autoCalBridge?.destroy()'));
+const destroyActivity = activity.match(/override fun onDestroy\(\) \{([\s\S]*?)\n    \}/)?.[1] ?? '';
+assert.match(destroyActivity, /autoCalBridge\?\.destroy\(\)\s*\n\s*autoCalBridge = null/,
+  'MainActivity precisa encerrar a ponte AutoCal antes de limpar a referência');
+assert.equal((activity.match(/addJavascriptInterface\([^\n]*\"OmegasAutoCal\"/g) ?? []).length, 1);
 console.log('AUTOCAL_COCKPIT_CONTRACT=PASS');

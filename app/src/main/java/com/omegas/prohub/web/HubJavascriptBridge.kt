@@ -43,6 +43,15 @@ class HubJavascriptBridge(activity: MainActivity) {
     private val presentGate = PresentSnapshotGate()
     @Volatile private var publishedScienceSignature = ""
 
+    @JavascriptInterface
+    fun toggleObd() {
+        activity?.toggleObd()
+    }
+
+    @JavascriptInterface
+    fun getObdStatus(): String = activity?.serviceOrNull()?.obdStatus()?.toString()
+        ?: JSONObject().put("state", "indisponível").put("signals", JSONObject()).toString()
+
     fun destroy() {
         mapReadExecutor.shutdownNow()
         scienceExecutor.shutdownNow()

@@ -138,7 +138,6 @@
     "OmegasAutoCal.setRefinementManual",
     "OmegasAutoCal.startRead",
     "OmegasNative.exportSession",
-    "OmegasNative.getEquivalence",
     "OmegasNative.getStatus",
     "OmegasV7.startCurveRead"
    ],
@@ -1192,31 +1191,6 @@
   [
    "teste:app/src/test/java/com/omegas/prohub/web/PresentSnapshotGateTest.kt",
    "kt:TelemetryStateStore",
-   "cobre"
-  ],
-  [
-   "teste:app/src/test/java/com/omegas/prohub/web/V7JavascriptBridgeTest.kt",
-   "kt:KWriteManager",
-   "cobre"
-  ],
-  [
-   "teste:app/src/test/java/com/omegas/prohub/web/V7JavascriptBridgeTest.kt",
-   "ponte:OmegasV7.getLastOperation",
-   "cobre"
-  ],
-  [
-   "teste:app/src/test/java/com/omegas/prohub/web/V7JavascriptBridgeTest.kt",
-   "ponte:OmegasV7.startCurveBatchWrite",
-   "cobre"
-  ],
-  [
-   "teste:app/src/test/java/com/omegas/prohub/web/V7JavascriptBridgeTest.kt",
-   "ponte:OmegasV7.startCurveReset",
-   "cobre"
-  ],
-  [
-   "teste:app/src/test/java/com/omegas/prohub/web/V7JavascriptBridgeTest.kt",
-   "ponte:OmegasV7.startMapBatchWrite",
    "cobre"
   ],
   [
@@ -3946,11 +3920,6 @@
   ],
   [
    "teste:tests/ui/mapa-k-ajuste-local.test.cjs",
-   "ponte:OmegasNative.getEquivalence",
-   "cobre"
-  ],
-  [
-   "teste:tests/ui/mapa-k-ajuste-local.test.cjs",
    "ponte:OmegasV7.previewMapAdjustment",
    "cobre"
   ],
@@ -4756,11 +4725,6 @@
   ],
   [
    "ui:app/src/main/assets/ui/core/autocal-api.js",
-   "ponte:OmegasNative.getEquivalence",
-   "chama"
-  ],
-  [
-   "ui:app/src/main/assets/ui/core/autocal-api.js",
    "ponte:OmegasNative.getStatus",
    "chama"
   ],
@@ -4832,11 +4796,6 @@
   [
    "ui:app/src/main/assets/ui/core/native-api.js",
    "ponte:OmegasNative.getCarInfo",
-   "chama"
-  ],
-  [
-   "ui:app/src/main/assets/ui/core/native-api.js",
-   "ponte:OmegasNative.getEquivalence",
    "chama"
   ],
   [
@@ -5096,8 +5055,8 @@
   ]
  ],
  "contagem_arestas": {
-  "chama": 120,
-  "cobre": 690,
+  "chama": 118,
+  "cobre": 684,
   "exibe": 39,
   "sustenta": 80,
   "usa": 14
@@ -5106,7 +5065,7 @@
   "aba": 9,
   "ev": 98,
   "kt": 8,
-  "ponte": 120,
+  "ponte": 119,
   "teste": 426,
   "ui": 38
  },
@@ -6342,12 +6301,6 @@
    "arquivo": "app/src/main/java/com/omegas/prohub/web/HubJavascriptBridge.kt",
    "escrita": false,
    "rotulo": "OmegasNative.getEngineMetrics",
-   "tipo": "ponte"
-  },
-  "ponte:OmegasNative.getEquivalence": {
-   "arquivo": "app/src/main/java/com/omegas/prohub/web/HubJavascriptBridge.kt",
-   "escrita": false,
-   "rotulo": "OmegasNative.getEquivalence",
    "tipo": "ponte"
   },
   "ponte:OmegasNative.getFullEngineSnapshot": {

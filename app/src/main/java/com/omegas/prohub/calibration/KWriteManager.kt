@@ -34,6 +34,7 @@ class KWriteManager(
     private val onConfirmedBatch: (JSONObject) -> Unit = {},
     /** Mapa K lido por inteiro pelo dono (leitura manual): vai para a sessão exportada (tipo k_read_map). */
     private val onMapRead: (JSONObject) -> Unit = {},
+    private val busy: OwnedBusyLock = OwnedBusyLock(),
 ) {
     companion object {
         const val MAP_K_ADDRESS = 0x0054
@@ -50,7 +51,6 @@ class KWriteManager(
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "omegas-k-writer").apply { isDaemon = true }
     }
-    private val busy = OwnedBusyLock()
     private val historyFile = File(runtimeRoot, "k_write_history.json")
     private val cacheFile = File(runtimeRoot, "k_map_cache.json")
     private val safetyFile = File(runtimeRoot, "k_write_safety.json")

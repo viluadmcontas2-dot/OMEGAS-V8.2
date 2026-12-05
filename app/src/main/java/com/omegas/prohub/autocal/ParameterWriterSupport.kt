@@ -7,10 +7,6 @@ import com.omegas.prohub.usb.UsbProtocolReply
 import org.json.JSONObject
 import java.util.concurrent.Executors
 
-internal fun writerExecutor(name: String) = Executors.newSingleThreadExecutor { task ->
-    Thread(task, name).apply { isDaemon = true }
-}
-
 internal fun Mp48SerialScheduler.requireWriterSession(): Long =
     currentSessionId().takeIf { isConnected() && it > 0L } ?: throw IllegalStateException("USB desconectado")
 

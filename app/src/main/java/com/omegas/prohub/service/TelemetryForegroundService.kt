@@ -753,20 +753,20 @@ class TelemetryForegroundService : Service() {
         return kWriter.startWrite(row, column, current, target).toString()
     }
 
-    @Synchronized fun startKBatchWrite(cellsJson: String, reason: String, onVerified: (JSONObject) -> Unit = {}): String {
+    @Synchronized fun startKBatchWrite(cellsJson: String, reason: String): String {
         if (!usb.connected) return JSONObject().put("ok", false).put("error", "USB desconectado").toString()
         if (kFactor.isBusy()) {
             return JSONObject().put("ok", false).put("error", "Uma alteração K factor está em andamento").toString()
         }
         return try {
             learningArchive.saveInternalCheckpoint("Antes de ajustar mapa K: " + reason.take(100))
-            kWriter.startBatchWrite(JSONArray(cellsJson), reason, onVerified).toString()
+            kWriter.startBatchWrite(JSONArray(cellsJson), reason).toString()
         } catch (error: Exception) {
             JSONObject().put("ok", false).put("error", error.message ?: "Lote de células inválido").toString()
         }
     }
 
-    @Synchronized fun startKFactorReset(onVerified: (JSONObject) -> Unit = {}): String {
+    @Synchronized fun startKFactorReset(): String {
         if (!usb.connected) return JSONObject().put("ok", false).put("error", "USB desconectado").toString()
         if (kWriter.isBusy()) {
             return JSONObject().put("ok", false).put("error", "Uma alteração do mapa K está em andamento").toString()
@@ -775,20 +775,20 @@ class TelemetryForegroundService : Service() {
             return JSONObject().put("ok", false).put("error", reason).toString()
         }
         return try {
-            kFactor.startResetToNeutral("Reset Curva K · ProgBase MUL_ACT=1.0", onVerified).toString()
+            kFactor.startResetToNeutral("Reset Curva K · ProgBase MUL_ACT=1.0").toString()
         } catch (error: Exception) {
             JSONObject().put("ok", false).put("error", error.message ?: "Reset da Curva K inválido").toString()
         }
     }
 
-    @Synchronized fun startKFactorWrite(pointsJson: String, reason: String, onVerified: (JSONObject) -> Unit = {}): String {
+    @Synchronized fun startKFactorWrite(pointsJson: String, reason: String): String {
         if (!usb.connected) return JSONObject().put("ok", false).put("error", "USB desconectado").toString()
         if (kWriter.isBusy()) {
             return JSONObject().put("ok", false).put("error", "Uma alteração do mapa K está em andamento").toString()
         }
         return try {
             val points = JSONArray(pointsJson)
-            kFactor.startBatchWrite(points, reason, onVerified).toString()
+            kFactor.startBatchWrite(points, reason).toString()
         } catch (error: Exception) {
             JSONObject().put("ok", false).put("error", error.message ?: "Lote K factor inválido").toString()
         }

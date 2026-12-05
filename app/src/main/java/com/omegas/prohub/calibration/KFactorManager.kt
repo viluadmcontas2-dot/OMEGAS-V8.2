@@ -34,6 +34,7 @@ class KFactorManager(
     private val publishManualBackup: (File) -> JSONObject = {
         JSONObject().put("ok", true).put("published", false)
     },
+    private val busy: OwnedBusyLock = OwnedBusyLock(),
 ) {
     companion object {
         const val MAX_BATCH_POINTS = KFactorProtocol.POINT_COUNT
@@ -44,7 +45,6 @@ class KFactorManager(
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "omegas-k-factor-writer").apply { isDaemon = true }
     }
-    private val busy = OwnedBusyLock()
     private val cacheFile = File(runtimeRoot, "k_factor_cache.json")
     private val historyFile = File(runtimeRoot, "k_factor_history.json")
     private val backupDir = File(runtimeRoot, "k_factor_backups").apply { mkdirs() }
