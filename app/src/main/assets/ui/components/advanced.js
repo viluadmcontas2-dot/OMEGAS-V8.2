@@ -533,8 +533,8 @@
         cards: `${anti ? this.switchCardHtml(anti, ' grp-card grp-switch') : ''}
             ${this.V.FIELDS.map(f => this.cardHtml(f, values)).join('')}
             <aside class="vv-info grp-card" data-kind="info" data-item="queda-agora" data-live-drop aria-label="Queda de rotação agora">
-              <p class="vv-sug-title"><b>Queda de rotação agora: <span data-live-drop-now>—</span> rpm/ciclo</b></p>
-              <p class="vv-sug-short">Pior queda nos últimos 20 s: <b data-live-drop-worst>—</b> rpm/ciclo. É a mesma medida dos números “queda” acima: compare com eles.</p>
+              <p class="vv-sug-title"><b>Queda de rotação agora: <span data-live-drop-now>—</span> rpm por 2 voltas</b></p>
+              <p class="vv-sug-short">Pior queda nos últimos 20 s: <b data-live-drop-worst>—</b> rpm por 2 voltas. É a mesma medida dos números “queda” acima: compare com eles.</p>
             </aside>
             ${this.readCardHtml({ id: 'queda-ajuste-ecu', label: 'Queda para agir · ajuste da central',
               value: this.V.num(this.usb() ? this.V.valuesOf(this.param('ANTI_STALLO'))?.[1] : null),

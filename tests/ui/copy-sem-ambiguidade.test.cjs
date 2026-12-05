@@ -38,12 +38,15 @@ test('nenhuma aba principal mostra siglas sem explicar ao motorista', { skip }, 
   try {
     for (const route of ['autocal','refino','map','curve','tools']) {
       await T.route(app, route); await T.pump(app.page, 3);
-      const text = await app.page.locator('body').innerText();
+      // Barra do topo (dono, 2026-12-05): rótulos curtos MAP/RPM/T.inj/PRESS. são permitidos, desde que cada célula explique no toque (title).
+      const sem = await app.page.evaluate(() => [...document.querySelectorAll('#liveBar .live-cell small')].filter(s => !(s.closest('.live-cell').title || '').trim()).map(s => s.innerText));
+      assert.deepEqual(sem, [], 'célula da barra sem explicação: ' + route);
+      const text = await app.page.evaluate(() => { const rot = [...document.querySelectorAll('#liveBar .live-cell small')]; rot.forEach(n => { n.style.display = 'none'; }); const t = document.body.innerText; rot.forEach(n => { n.style.display = ''; }); return t; });
       assert.doesNotMatch(text, /\b(ECU|MAP|ACK|NAK|readback|runtime|snapshot)\b/, route);
     }
     await T.route(app, 'tools'); await T.tap(app.page, '#toolsPageNext'); await T.pump(app.page, 2);
     await T.tap(app.page, '[data-tool-open-sessions]'); await T.pump(app.page, 3, { data: true });
-    const sessionText = await app.page.locator('body').innerText();
+    const sessionText = await app.page.evaluate(() => { const rot = [...document.querySelectorAll('#liveBar .live-cell small')]; rot.forEach(n => { n.style.display = 'none'; }); const t = document.body.innerText; rot.forEach(n => { n.style.display = ''; }); return t; });
     assert.doesNotMatch(sessionText, /\b(ECU|MAP|ACK|NAK|readback|runtime|snapshot)\b/, 'sessions');
   } finally { await app.context.close(); }
 });
