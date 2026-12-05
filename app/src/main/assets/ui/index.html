@@ -2,12 +2,35 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070a0f">
   <title>OMEGAS V8</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="styles-calibration-obd.css">
   <link rel="stylesheet" href="styles-ux-leigo.css">
+  <link rel="stylesheet" href="styles-responsivo.css">
+  <script>
+    // Adaptação multi-resolução: o layout é desenhado e testado a partir de ~800x480 CSS px. Em celular (altura útil < 480) usa uma
+    // densidade proporcional (>= 0,72) em vez de espremer; o contêiner raiz compensa a largura/altura e ocupa a tela inteira.
+    (function () {
+      function fit() {
+        var w = window.innerWidth || document.documentElement.clientWidth || 1280;
+        var h = window.innerHeight || document.documentElement.clientHeight || 720;
+        var curto = Math.min(w, h);
+        var paisagemBaixa = w >= h && curto < 480 && w >= 700;
+        var z = paisagemBaixa ? Math.max(0.72, curto / 480) : 1;
+        document.documentElement.style.setProperty('--fit', z.toFixed(3));
+        document.documentElement.dataset.estreito = (w < 800 || h > w) ? '1' : '0';
+      }
+      fit();
+      window.addEventListener('resize', fit);
+      window.addEventListener('orientationchange', fit);
+      window.addEventListener('load', function () {
+        var link = document.querySelector('link[href="styles-responsivo.css"]');
+        if (link && link.parentNode) link.parentNode.appendChild(link);
+      });
+    })();
+  </script>
 </head>
 <body>
   <div id="app" class="app-shell" aria-label="OMEGAS V8">
@@ -18,11 +41,11 @@
       </div>
 
       <nav class="side-nav" aria-label="Áreas do aplicativo">
-        <button type="button" data-route="autocal" class="active"><span>AutoCal</span></button>
-        <button type="button" data-route="refino"><span>Refino</span></button>
-        <button type="button" data-route="map"><span>Ajuste local</span></button>
-        <button type="button" data-route="curve"><span>Ajuste global</span></button>
-        <button type="button" data-route="tools"><span>Ferramentas</span></button>
+        <button type="button" data-route="autocal" class="active"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 14a8 8 0 1 1 16 0"/><path d="m12 14 4-5M5 17h14"/><circle cx="12" cy="14" r="1"/></svg><span>AutoCal</span></button>
+        <button type="button" data-route="refino"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/><path d="M8 4v6m7-1v6m-5-1v6"/></svg><span>Refino</span></button>
+        <button type="button" data-route="map"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 15h16M9 4v16m6-16v16"/></svg><span>Ajuste local</span></button>
+        <button type="button" data-route="curve"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16M7 16l4-5 4 2 5-7"/><circle cx="11" cy="11" r="1"/><circle cx="15" cy="13" r="1"/></svg><span>Ajuste global</span></button>
+        <button type="button" data-route="tools"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 7a4 4 0 0 0-5 5l-5 5a1.5 1.5 0 0 0 2 2l5-5a4 4 0 0 0 5-5l-2 2-2-2 2-2Z"/></svg><span>Ferramentas</span></button>
       </nav>
 
       <div class="rail-status">
@@ -33,10 +56,13 @@
 
     <section class="workspace">
       <header id="liveBar" class="workspace-head live-bar" aria-label="Leituras ao vivo da central" aria-live="off">
-        <div class="live-cell" data-live="voltage" data-state="unknown" title="Tensão da central. Só aparece no GNV. Acima de 14,1 V o GNV desliga."><small>Tensão</small><b>—</b><em>V</em></div>
-        <div class="live-cell" data-live="map"><small>Pressão da admissão</small><b>—</b><em>bar</em></div>
-        <div class="live-cell" data-live="petrol"><small>Inj. gasolina</small><b>—</b><em>ms</em></div>
-        <div class="live-cell" data-live="rpm"><small>Rotação</small><b>—</b></div>
+        <div class="live-cell" data-live="voltage" data-state="unknown" title="Tensão da central. Só aparece no GNV. Acima de 14,1 V o GNV desliga."><b>—</b><em>V</em></div>
+        <div class="live-cell" data-live="map" title="MAP: a pressão do ar na entrada do motor, em bar. Sobe quando você acelera."><small>MAP</small><b>—</b><em>bar</em></div>
+        <div class="live-cell" data-live="petrol" title="T.inj: quanto tempo a injeção da gasolina fica aberta, em milissegundos. É a referência para o gás igualar."><small>T.inj</small><b>—</b><em>ms</em></div>
+        <div class="live-cell" data-live="rpm" title="RPM: giros do motor por minuto."><small>RPM</small><b>—</b></div>
+        <div class="live-cell" data-live="gasDiff" title="PRESS. dif.: pressão do gás menos a do ar na entrada. É a leitura que decide a volta à gasolina."><small>PRESS. dif.</small><b>—</b><em>bar</em></div>
+        <div class="live-cell" data-live="gasAbs" title="PRESS.: pressão do gás medida pela central. Não é a pressão do cilindro."><small>PRESS.</small><b>—</b><em>bar</em></div>
+        <div class="live-cell" data-live="gasTemp" title="TEMP.: temperatura do gás."><small>TEMP.</small><b>—</b><em>°C</em></div>
         <div class="live-cell live-level" data-live="level" data-state="unknown" role="img" aria-label="Nível do gás" title="Nível do gás: reserva (vermelha), ¼, ½, ¾ e cheio. Escala provisória."><small>Nível</small><i></i><i></i><i></i><i></i><i></i><b>—</b></div>
         <div class="live-cell live-source" data-live="source" data-state="none"><i aria-hidden="true"></i><b>Sem central</b></div>
         <button type="button" id="liveVerify" class="live-verify" data-phase="idle" hidden aria-live="polite"><i aria-hidden="true"></i><span></span></button>
@@ -84,6 +110,7 @@
                 </section>
                 <aside class="inspector-panel curve-editor-panel">
                   <div class="editor-heading"><div><small>PONTO ATIVO</small><h3 id="curveActivePoint">Selecione um ponto</h3></div></div>
+                  <label class="curve-point-picker"><span>Escolher ponto</span><select id="curvePointPicker" disabled><option value="">Selecione um ponto</option></select></label>
                   <div class="current-value"><small>Atual</small><b id="curveCurrentFactor">—</b></div>
                   <label class="field-label"><span>Fator desejado</span><input id="curveTargetFactor" type="text" inputmode="none" data-kbd="decimal" autocomplete="off" placeholder="ex.: 1,02"><button type="button" class="kbd-pencil" data-kbd-open aria-label="Digitar o valor">✎</button></label>
                   <div class="curve-nudge-row"><button type="button" data-curve-nudge="-0.05">−0,05</button><button type="button" data-curve-nudge="-0.01">−0,01</button><button type="button" data-curve-nudge="0.01">+0,01</button><button type="button" data-curve-nudge="0.05">+0,05</button></div>
@@ -91,7 +118,7 @@
                   <button id="curvePreparePoint" type="button" class="secondary wide">Preparar este ponto</button>
                   <div class="context-separator"></div>
                   <div class="editor-heading"><div><small>PROPOSTA</small><h3>Pontos preparados</h3></div><button id="curveClearProposals" type="button" class="quiet-button">Limpar</button></div>
-                  <div id="curveProposalList" class="proposal-list"><p>Toque num ponto do gráfico e em “Preparar este ponto”.</p></div>
+                  <div id="curveProposalList" class="proposal-list"><p>Escolha um ponto no seletor ou no gráfico e prepare a alteração.</p></div>
                   <div class="safety-copy"><b>Uma confirmação</b><span>Confira o antes → depois. O app confere na central; salve uma cópia antes se quiser.</span></div>
                   <button id="curveReviewButton" type="button" class="primary wide" disabled>Gravar na central</button>
                 </aside>
@@ -163,6 +190,8 @@
   <script src="core/volta-gasolina.js" defer></script>
   <script src="core/cartoes-motor.js" defer></script>
   <script src="core/ferramentas-grupos.js" defer></script>
+  <script src="core/catalogo-leitura.js" defer></script>
+  <script src="components/painel-derivado.js" defer></script>
   <script src="core/car-info-view.js" defer></script>
   <script src="components/drawers.js" defer></script>
   <script src="components/advanced.js" defer></script>

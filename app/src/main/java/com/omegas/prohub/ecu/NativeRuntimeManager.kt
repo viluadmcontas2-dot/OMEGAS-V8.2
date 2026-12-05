@@ -34,6 +34,7 @@ class NativeRuntimeManager(
     private val onEngineExited: (Boolean) -> Unit,
     /** Quadro `48 01` cru de cada leitura válida (camada bruta v2); roda na thread da ECU, deve só enfileirar. */
     private val onRawFrame: (Mp48Telemetry, EngineMetrics) -> Unit = { _, _ -> },
+    private val onReadHandshakeStalled: (Long) -> Unit = {},
 ) {
     companion object {
         /**
@@ -158,6 +159,8 @@ class NativeRuntimeManager(
     fun stop(timeoutSeconds: Long = 8): Boolean {
         if (!running && !engine.isRunning()) {
             ready = false
+            // Um stop anterior pode ter expirado antes de o leitor encerrar.
+            stuck = false
             flushPipelines("parada com engine já inativa", timeoutSeconds * 1_000L)
             return true
         }
@@ -441,10 +444,22 @@ class NativeRuntimeManager(
             latestSnapshot = root
         }
         if (state == "STOPPED") {
-            running = false
-            ready = false
-            if (wasRunning && !intentionalStop) reportExit(crashed)
+            synchronized(this) {
+                // Ignora a notificação antiga caso outra execução já tenha iniciado.
+                if (!engine.isRunning()) {
+                    val lateStop = stuck
+                    running = false
+                    ready = false
+                    if (lateStop) stuck = false
+                    // O serviço reavalia a porta atual; pausa manual continua respeitada.
+                    if (lateStop || (wasRunning && !intentionalStop)) reportExit(crashed)
+                }
+            }
         }
+        if (currentUsbSessionId > 0L && running && !ready && !intentionalStop &&
+            status.optInt("handshakeFailures") >= 5 && !status.optBoolean("handshakeNonRetryable") &&
+            status.optInt("queuedTransactions") == 0
+        ) onReadHandshakeStalled(currentUsbSessionId)
         onStateChanged()
     }
 

@@ -156,5 +156,6 @@ test('Ferramentas: um cartão por função; só "Cópia de segurança" (sem apre
   assert.doesNotMatch(out, /toolBufferProbe|Teste de gravação/, 'a sonda (dois toques, escrevia na central) saiu do que o leigo vê (2026-10-20)');
   for (const id of ['toolExportLearning', 'toolImportLearning']) assert.doesNotMatch(out, new RegExp('id="' + id + '"'), 'removido a pedido do dono (2026-10-19): o app usa a telemetria atual');
   assert.match(out, /data-tool-open-sessions/, 'atalho de Sessões dentro de Ferramentas');
-  assert.equal((out.match(/class="tool-tile/g) || []).length, 6);
+  const cards = [...out.matchAll(/class="tool-tile[^"]*" data-card="([^"]+)"/g)].map(([, id]) => id);
+  assert.deepEqual(cards, ['copia', 'obd', 'refino-automatico', 'bateria', 'balao', 'sessoes', 'registro']);
 });

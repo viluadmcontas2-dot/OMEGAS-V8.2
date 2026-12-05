@@ -39,7 +39,7 @@ test('o HTML tem a barra com tensão (provisória), MAP, Petrol Inj. e RPM, e el
   const html = read('index.html');
   assert.match(html, /<header id="liveBar"[^>]*class="workspace-head live-bar"/);
   for (const key of ['voltage', 'map', 'petrol', 'rpm']) assert.match(html, new RegExp('data-live="' + key + '"'));
-  assert.match(html, /<small>Tensão<\/small>/); assert.match(html, /title="Tensão da central/);
+  assert.doesNotMatch(html, /<small>Tensão<\/small>/); assert.match(html, /title="Tensão da central/);
   assert.ok(html.indexOf('id="liveBar"') < html.indexOf('<main class="screen-host">'));
   assert.doesNotMatch(html, /class="operation-layer/, 'gravação não cobre os botões com modal');
   assert.doesNotMatch(html, /class="operation-layer/, 'gravação não cobre os botões com modal');
@@ -158,4 +158,27 @@ test('a assinatura do quadro inclui o nível e a escrita usa a pílula da barra 
   assert.equal(verify.dataset.phase, 'failed');
   operationStatus.clear('map');
   assert.equal(verify.hidden, true);
+});
+
+test('a pressão diferencial e a absoluta são sinais diferentes; temperatura é do gás', () => {
+  const { model, component, cells } = mount();
+  const full = withLevel(125, {gas_pressure_abs_bar: 2.12, pressure_diff_bar: 1.62, gas_c: 38, gas_temperature_raw: 58});
+  component.render({telemetry: full});
+  assert.equal(cells.gasDiff.value.textContent, '1,62');
+  assert.equal(cells.gasAbs.value.textContent, '2,12');
+  assert.equal(cells.gasTemp.value.textContent, '38');
+  for (const key of ['gasDiff','gasAbs','gasTemp']) assert.equal(model.read({...full, ageMs: 2501})[key], '—');
+  assert.equal(model.read(withLevel(125, {gas_pressure_abs_bar: 0, pressure_diff_bar: -0.5})).gasDiff, '—');
+  assert.equal(model.read(withLevel(125, {gas_pressure_abs_bar: 2.12})).gasDiff, '—');
+  assert.equal(model.read(withLevel(125, {gas_c: -20, gas_temperature_raw: 0})).gasTemp, '—');
+});
+
+
+test('queda usa a medida assinada da ECU, sem estimar pelo RPM da tela', () => {
+  const { model } = mount();
+  assert.equal(model.read(withLevel(125, {rpm_per_cycle: -12})).rpmDrop, -12);
+  assert.equal(model.read(withLevel(125, {rpm_per_cycle: 0})).rpmDrop, 0);
+  assert.equal(model.read(withLevel(125, {rpm: 750})).rpmDrop, null);
+  assert.equal(model.read({...withLevel(125, {rpm_per_cycle: -12}), ageMs: 2501}).rpmDrop, null);
+  assert.match(read('components/advanced.js'), /queda-ajuste-ecu/);
 });

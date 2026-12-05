@@ -27,7 +27,9 @@ class Mp48TelemetryScaleTest {
         assertEquals(4373, telemetry.gasRaw)
         assertEquals(11.19488, telemetry.gasMsDiagnostic!!, 0.000001)
         assertEquals(65, telemetry.waterC)
-        assertEquals(49, telemetry.gasC)
+        assertEquals(50, telemetry.gasC)
+        assertEquals(49.5, Mp48TelemetryScale.gasCTabela(69), 0.0001)
+        assertEquals(65.0, Mp48TelemetryScale.waterCTabela(44), 0.0001)
         assertEquals(126, telemetry.levelRaw)
         assertEquals(2.25125, telemetry.gasPressureAbsBar, 0.000001)
         assertEquals(0.452, telemetry.mapBar, 0.000001)
@@ -38,6 +40,16 @@ class Mp48TelemetryScaleTest {
         assertEquals(1864, telemetry.petrol2Raw)
         assertEquals(4.77184, telemetry.petrol2MsDiagnostic!!, 0.000001)
         assertTrue(telemetry.plausible)
+    }
+
+    @Test
+    fun `variacao RPM da central preserva o sinal e o zero`() {
+        val payload = progBaseReferencePayload.copyOf().apply {
+            this[30] = 0xF4.toByte()
+            this[31] = 0xFF.toByte()
+        }
+        assertEquals(-12, Mp48Protocol.decodeTelemetry(payload, 1234L).rpmPerCycle)
+        assertEquals(0, Mp48Protocol.decodeTelemetry(progBaseReferencePayload, 1234L).rpmPerCycle)
     }
 
     @Test
@@ -54,7 +66,8 @@ class Mp48TelemetryScaleTest {
     fun `conversoes fisicas permanecem centralizadas em Kotlin`() {
         assertEquals(4.8, Mp48TelemetryScale.injectionMs(1875), 0.000001)
         assertEquals(65, Mp48TelemetryScale.waterC(44))
-        assertEquals(49, Mp48TelemetryScale.gasC(69))
+        assertEquals(50, Mp48TelemetryScale.gasC(69))
+        assertTrue(Mp48TelemetryScale.gasC(69) != 69 - 20)
         assertEquals(2.25125, Mp48TelemetryScale.gasPressureAbsBar(1801), 0.000001)
         assertEquals(0.452, Mp48TelemetryScale.mapBar(452), 0.000001)
     }

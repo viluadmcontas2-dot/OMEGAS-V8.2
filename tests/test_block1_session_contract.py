@@ -60,8 +60,11 @@ class Block1SessionContract(unittest.TestCase):
         self.assertIn('.put("safetyBlocked", true)', self.bridge)
 
     def test_map_rechecks_safety_before_each_internal_chunk(self):
-        self.assertGreaterEqual(self.bridge.count('host.unsafeReason()'), 3)
-        self.assertIn('plan.chunks.forEachIndexed', self.bridge)
+        self.assertGreaterEqual(self.bridge.count('unsafeCalibrationWriteReason(service)'), 3)
+        loop = self.bridge.split('plan.chunks.forEachIndexed { chunkIndex, chunk ->', 1)[1]
+        guard = loop.split('lastOperation = JSONObject()', 1)[0]
+        self.assertIn('unsafeCalibrationWriteReason(service)?.let { reasonUnsafe ->', guard)
+        self.assertIn('.put("safetyBlocked", true)', guard)
         self.assertIn('BATCH_PARTIAL_FAILED', self.bridge)
 
     def test_one_visual_scheduler_and_visibility_reuses_it(self):

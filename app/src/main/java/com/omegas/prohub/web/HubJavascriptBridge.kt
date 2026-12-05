@@ -34,8 +34,8 @@ class HubJavascriptBridge(activity: MainActivity) {
     private val mapReadExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "omegas-web-k-map-read").apply { isDaemon = true }
     }
-    private val scienceReadExecutor = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "omegas-web-science-read").apply { isDaemon = true }
+    private val scienceExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "omegas-web-science").apply { isDaemon = true }
     }
     private val mapReadBusy = AtomicBoolean(false)
     private val scienceRefreshBusy = AtomicBoolean(false)
@@ -43,9 +43,18 @@ class HubJavascriptBridge(activity: MainActivity) {
     private val presentGate = PresentSnapshotGate()
     @Volatile private var publishedScienceSignature = ""
 
+    @JavascriptInterface
+    fun toggleObd() {
+        activity?.toggleObd()
+    }
+
+    @JavascriptInterface
+    fun getObdStatus(): String = activity?.serviceOrNull()?.obdStatus()?.toString()
+        ?: JSONObject().put("state", "indisponível").put("signals", JSONObject()).toString()
+
     fun destroy() {
         mapReadExecutor.shutdownNow()
-        scienceReadExecutor.shutdownNow()
+        scienceExecutor.shutdownNow()
     }
 
     @Volatile private var mapReadResult = JSONObject()
@@ -137,7 +146,7 @@ class HubJavascriptBridge(activity: MainActivity) {
         val service = activity?.serviceOrNull() ?: return unavailable()
         val signature = scienceSignature(service)
         if (signature != publishedScienceSignature && scienceRefreshBusy.compareAndSet(false, true)) {
-            scienceReadExecutor.execute {
+            scienceExecutor.execute {
                 try {
                     val learning = try { JSONObject(getLearningMaps()) } catch (error: Exception) {
                         JSONObject().put("ok", false).put("error", error.message ?: "Learning indisponível")

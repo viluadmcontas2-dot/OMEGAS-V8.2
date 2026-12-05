@@ -40,7 +40,7 @@ class VoltaGasolinaWriter(
 
     fun statusJson(): String = synchronized(lock) {
         val copy = JSONObject(status.toString())
-        val session = serial.currentSessionOrZero()
+        val session = serial.writerSessionOrZero()
         val available = session > 0L && session == undoSession && (undoTempo != null || undoRif != null)
         copy.put("busy", running.get())
         copy.put("pressureWritable", VoltaGasolinaCore.PRESSURE_WRITE_ENABLED)
@@ -51,13 +51,13 @@ class VoltaGasolinaWriter(
 
     /** Só leitura, na fila READ_ONLY. Duas visitas seguidas não duplicam a leitura. */
     fun readCurrent(): JSONObject {
-        if (!serial.isConnected()) return fail("USB desconectado")
-        if (busy()) return fail(CALIBRATION_BUSY)
+        if (!serial.isConnected()) return writerFailure("USB desconectado")
+        if (busy()) return writerFailure(CALIBRATION_BUSY)
         if (!reading.compareAndSet(false, true)) return JSONObject().put("ok", true).put("alreadyReading", true)
         try {
             executor.execute {
                 try {
-                    val session = serial.sessionOrThrow()
+                    val session = serial.requireWriterSession()
                     serial.unit("volta à gasolina: ler tempo e tabela de pressão", session, Mp48WorkClass.READ_ONLY, true, 8_000L) { unit ->
                         publishRead(session, "TEMPO_RITORNO_BENZINA", VoltaGasolinaCore.TEMPO_ADDRESS, intArrayOf(readTempo(unit)), "ABRIR_VOLTA")
                         publishRead(session, "RIF_PRESS_DIFF", VoltaGasolinaCore.RIF_ADDRESS, readWords(unit, VoltaGasolinaCore.RIF_ADDRESS), "ABRIR_VOLTA")
@@ -71,35 +71,35 @@ class VoltaGasolinaWriter(
             }
         } catch (_: RejectedExecutionException) {
             reading.set(false)
-            return fail("O aplicativo está encerrando.")
+            return writerFailure("O aplicativo está encerrando.")
         }
         return JSONObject().put("ok", true).put("started", true)
     }
 
     fun apply(json: String): JSONObject {
-        val req = try { JSONObject(json) } catch (_: Exception) { return fail("Pedido inválido.") }
+        val req = try { JSONObject(json) } catch (_: Exception) { return writerFailure("Pedido inválido.") }
         val acao = req.optString("acao")
-        if (acao !in setOf("ligar", "desligar", "espera", "pressao", "salvar", "desfazer")) return fail("Pedido inválido.")
+        if (acao !in setOf("ligar", "desligar", "espera", "pressao", "salvar", "desfazer")) return writerFailure("Pedido inválido.")
         val seconds: Int? = if (acao in setOf("espera", "salvar") && req.has("segundos")) {
             val v = req.opt("segundos")
-            if (v !is Int || v !in 0..VoltaGasolinaCore.TEMPO_MAX) return fail("A espera tem que ficar entre 0 e ${VoltaGasolinaCore.TEMPO_MAX} segundos.")
+            if (v !is Int || v !in 0..VoltaGasolinaCore.TEMPO_MAX) return writerFailure("A espera tem que ficar entre 0 e ${VoltaGasolinaCore.TEMPO_MAX} segundos.")
             v
         } else null
         val mbar: Int? = if (acao in setOf("pressao", "salvar") && req.has("mbar")) {
-            if (!VoltaGasolinaCore.PRESSURE_WRITE_ENABLED) return fail("Mudar a pressão não está liberado neste aplicativo. Nada foi enviado.")
+            if (!VoltaGasolinaCore.PRESSURE_WRITE_ENABLED) return writerFailure("Mudar a pressão não está liberado neste aplicativo. Nada foi enviado.")
             val v = req.opt("mbar")
-            if (v !is Int || v !in VoltaGasolinaCore.PMP_MIN_MBAR..VoltaGasolinaCore.PMP_MAX_MBAR || v % 5 != 0) return fail("A pressão tem que ficar entre 0,2 e 2,0 bar.")
+            if (v !is Int || v !in VoltaGasolinaCore.PMP_MIN_MBAR..VoltaGasolinaCore.PMP_MAX_MBAR || v % 5 != 0) return writerFailure("A pressão tem que ficar entre 0,2 e 2,0 bar.")
             v
         } else null
-        if (acao == "espera" && seconds == null) return fail("A espera tem que ficar entre 0 e ${VoltaGasolinaCore.TEMPO_MAX} segundos.")
-        if (acao == "pressao" && mbar == null) return fail("A pressão tem que ficar entre 0,2 e 2,0 bar.")
-        if (acao == "salvar" && seconds == null && mbar == null) return fail("Nada mudou para salvar.")
-        if (!serial.isConnected()) return fail("USB desconectado")
-        if (busy()) return fail(CALIBRATION_BUSY)
-        val session = try { serial.sessionOrThrow() } catch (_: Exception) { return fail("USB desconectado") }
+        if (acao == "espera" && seconds == null) return writerFailure("A espera tem que ficar entre 0 e ${VoltaGasolinaCore.TEMPO_MAX} segundos.")
+        if (acao == "pressao" && mbar == null) return writerFailure("A pressão tem que ficar entre 0,2 e 2,0 bar.")
+        if (acao == "salvar" && seconds == null && mbar == null) return writerFailure("Nada mudou para salvar.")
+        if (!serial.isConnected()) return writerFailure("USB desconectado")
+        if (busy()) return writerFailure(CALIBRATION_BUSY)
+        val session = try { serial.requireWriterSession() } catch (_: Exception) { return writerFailure("USB desconectado") }
         val undo = synchronized(lock) { if (undoSession == session) Triple(undoTempo, undoRif, undoCoeff) else Triple(null, null, null) }
-        if (acao == "desfazer" && undo.first == null && undo.second == null) return fail("Não há nada para desfazer.")
-        if (!running.compareAndSet(false, true)) return fail("Há outra operação em andamento; tente de novo.")
+        if (acao == "desfazer" && undo.first == null && undo.second == null) return writerFailure("Não há nada para desfazer.")
+        if (!running.compareAndSet(false, true)) return writerFailure("Há outra operação em andamento; tente de novo.")
         synchronized(lock) { status = JSONObject().put("state", "WRITING").put("acao", acao) }
         try {
             executor.execute {
@@ -140,9 +140,8 @@ class VoltaGasolinaWriter(
                 }
             }
         } catch (_: RejectedExecutionException) {
-            return stopped { next ->
-                synchronized(lock) { running.set(false); status = next }
-            }
+            synchronized(lock) { running.set(false); status = JSONObject().put("state", "ERROR").put("message", "O app está encerrando; nada foi enviado.") }
+            return writerFailure("O app está encerrando; nada foi enviado.")
         }
         return JSONObject().put("ok", true).put("started", true)
     }
@@ -178,7 +177,7 @@ class VoltaGasolinaWriter(
             .put("tempo", r.tempo ?: JSONObject.NULL)
             .put("beforeTempo", r.beforeTempo ?: JSONObject.NULL)
             .put("sent", r.sent)
-            .put("frameHex", JSONArray(r.frames.take(r.sent).map { hex(it) }))
+            .put("frameHex", JSONArray(r.frames.take(r.sent).map { writerFrameHex(it) }))
         record("volta_gasolina_write", JSONObject(json.toString()).put("origin", "APP_UI_MANUAL"))
         return json
     }
@@ -193,11 +192,17 @@ class VoltaGasolinaWriter(
         readTempo = { readTempo(unit) },
         readRif = { readWords(unit, VoltaGasolinaCore.RIF_ADDRESS) },
         readCoeff = { readWords(unit, VoltaGasolinaCore.COEFF_ADDRESS) },
-        write = { frame -> unit.writeFrame(frame, "volta à gasolina: gravar", VoltaGasolinaCore::WriteReply) },
+        write = { frame ->
+            val reply = unit.writeParameter(frame, "volta à gasolina: gravar")
+            VoltaGasolinaCore.WriteReply(reply.acked, reply.transportError, reply.rawHex, reply.message)
+        },
     )
 
-    private fun payload(unit: Mp48SerialUnit, request: ByteArray, what: String): IntArray =
-        unit.readPayload(request, "volta à gasolina: ler $what", "central não respondeu à leitura de $what")
+    private fun payload(unit: Mp48SerialUnit, request: ByteArray, what: String): IntArray {
+        val reply = unit.parameterTransaction(request, "volta à gasolina: ler $what")
+        if (!reply.parameterAcknowledged) throw IllegalStateException(reply.error.ifBlank { "central não respondeu à leitura de $what" })
+        return IntArray(reply.payload.size) { reply.payload[it].toInt() and 0xFF }
+    }
 
     private fun readTempo(unit: Mp48SerialUnit): Int {
         val p = payload(unit, AutoCalProtocol.readScalar(VoltaGasolinaCore.TEMPO_ADDRESS), "TEMPO_RITORNO_BENZINA")

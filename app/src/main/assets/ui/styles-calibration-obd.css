@@ -40,6 +40,8 @@
 .curve-screen .proposal-list { min-height: 0; max-height: none; overflow: hidden; }
 .curve-screen .proposal-list > div { display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; padding: 6px 8px; border-radius: 7px; background: var(--surface-2); font-size: 12px; }
 .curve-screen .proposal-list > div + div { margin-top: 4px; }
+.curve-proposal-point small { display: block; color: var(--muted); white-space: nowrap; }
+.curve-proposal-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .curve-screen .proposal-list .proposal-more { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
 .curve-screen .curve-surface { position: relative; }
 
@@ -166,4 +168,17 @@
     flex: 0 0 calc((100% - 8px) / 3); min-width: 0; width: auto; height: 40px; min-height: 40px;
     padding: 0 4px; font-size: 10px; line-height: 1.1; white-space: normal;
   }
+}
+
+/* Alertas não podem ter largura mínima maior que a janela do telefone. */
+@media (max-width: 700px) {
+  .alert-toast {
+    left: 12px;
+    right: 12px;
+    min-width: 0;
+    width: auto;
+    max-width: none;
+    padding: 10px 48px 10px 14px;
+  }
+  .alert-toast b { font-size: 16px; }
 }

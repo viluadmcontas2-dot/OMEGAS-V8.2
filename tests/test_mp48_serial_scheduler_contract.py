@@ -29,7 +29,10 @@ class Mp48SerialSchedulerContractTest(unittest.TestCase):
             self.assertLess(body.index("clearReceiveBuffer()"), body.index("ioExecutor.submit("))
             self.assertEqual(1, body.count("clearReceiveBuffer()"))
         self.assertNotIn("rxSize", source)
-        self.assertRegex(source, r"fun receive\([^\n]+ = rxLock\.withLock \{\s*val available = minOf\(rxQueue\.size")
+        self.assertRegex(
+            source,
+            r"fun receive\([^\n]+ = rxLock\.withLock \{\s*ByteArray\(rxQueue\.size\.coerceAtMost\(maxBytes\)\.coerceAtLeast\(0\)\)",
+        )
         self.assertRegex(source, r"fun clearReceiveBuffer\(\) = rxLock\.withLock \{\s*rxQueue\.clear\(\)")
         self.assertRegex(source, r"fun onNewData\([^\n]+\n[^\n]+\n\s*rxLock\.withLock \{[\s\S]+?rxQueue\.addLast")
 

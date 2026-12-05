@@ -11,7 +11,7 @@
   const ADDRESS = 307;
   // Textos para quem nunca mexeu: o que o número faz, para que lado mexer em cada sintoma e o passo dos botões − / +.
   // O original só mostra o 1º número (Rotação máxima, 1600 rpm); o efeito dos outros 4 é INFERIDO (experimental).
-  // Rótulos e unidades do ORIGINAL (i18n 963-970): "Max RPM to enable un-stalling" (rpm), "Delta RPM to enable" (rpm/ciclo),
+  // Rótulos do ORIGINAL e hipóteses de unidades (i18n 963-970): "Max RPM to enable un-stalling" (rpm), "Delta RPM to enable" (rpm/ciclo),
   // "Delay to exit gas mode" (ms), "Hysteresis for enabling threshold" (rpm/ciclo), "Delta RPM to disenable" (rpm/ciclo).
   // Evidência de uso (OBS-FIO, log novo): com a função ligada a rotação pós-corte nunca caiu de 600 rpm (desligada: 26 vezes, mín. 447).
   // Copy em 3 linhas (dono, 2026-10-20): `what` = o que é; `effect` = efeito de aumentar/diminuir SÓ quando a evidência sustenta
@@ -25,29 +25,30 @@
       help: 'O anti-apagão só age com o motor ABAIXO destes giros (parando, marcha lenta, manobra). Acima disso, acelerando normal, ele não interfere. Nos seus logs, 1.800 pegaria todos os 20 apagões em movimento; 1.600 pega 19.',
       tipUp: 'Ainda apaga ao pisar na embreagem? Aumente de 50 em 50 e teste. Ele vai agir mais vezes.',
       tipDown: 'Segura a gasolina sem precisar? Diminua de 50 em 50. Ele vai agir menos.' },
-    { index: 1, tab: 'Queda p/ agir', short: 'Rapidez da queda dos giros que liga a proteção.', what: 'Rapidez da queda dos giros que liga a proteção.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Queda de rotação para agir', unit: 'rpm', min: 0, max: 1000, factory: 100, step: 5,
-      help: 'Não é um número de giros: é a VELOCIDADE com que os giros caem. É a mesma conta do número "queda" que o programa original mostra no rodapé. Pelo nome no original, a proteção entra quando a queda é mais rápida que este número. Ainda não sei exatamente o efeito de mudar. Não mude sem necessidade.',
+    { index: 1, tab: 'Queda p/ agir', short: 'Referência para a queda de rotação ao agir.', what: 'Referência para a queda de rotação ao agir.', effect: null,
+      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Queda de rotação para agir', unit: 'bruto', min: 0, max: 1000, factory: 100, step: 5,
+      help: 'O original associa este número à queda de rotação para iniciar a proteção. A unidade e o efeito exato ainda não foram confirmados.',
       tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
       tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
-    { index: 2, tab: 'Espera', short: 'Tempo para a central sair do gás.', what: 'Tempo que a central espera para sair do gás.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Espera para sair do gás', unit: 'ms', min: 0, max: 10000, factory: 1500, step: 100,
-      help: 'Tempo de espera para a central sair do gás quando a proteção age (no original: "Delay to exit gas mode"). 1.000 ms = 1 segundo. Nos seus logs, o motor fica abaixo de 700 giros por até 2 s em 9 de cada 10 quase-apagões. Ainda não sei exatamente o efeito de mudar. Não mude sem necessidade.',
+    { index: 2, tab: 'Espera', short: 'Referência de espera para sair do gás.', what: 'Referência de espera para sair do gás.', effect: null,
+      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Espera para sair do gás', unit: 'bruto', min: 0, max: 10000, factory: 1500, step: 100,
+      help: 'O original associa este número à espera para sair do gás. Não está confirmado como o número se converte em tempo.',
       tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
       tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
-    { index: 3, tab: 'Folga', short: 'Margem para não ficar liga-desliga.', what: 'Margem para a proteção não ficar liga-desliga.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Folga para não ficar trocando', unit: 'rpm', min: 0, max: 1000, factory: 2, step: 5,
-      help: 'Margem, na mesma conta da queda, para a proteção não ligar e desligar por qualquer oscilação pequena perto do limite. Ainda não sei exatamente o efeito de mudar. Não mude sem necessidade.',
+    { index: 3, tab: 'Folga', short: 'Referência de folga para a proteção.', what: 'Referência de folga para a proteção.', effect: null,
+      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Folga para não ficar trocando', unit: 'bruto', min: 0, max: 1000, factory: 2, step: 5,
+      help: 'O original associa este número a uma margem perto do limite da proteção. A unidade e o efeito exato ainda não foram confirmados.',
       tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
       tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
-    { index: 4, tab: 'Queda p/ parar', short: 'Queda lenta abaixo disto: a proteção solta.', what: 'Quando a queda dos giros fica mais lenta que isto, a proteção solta.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Queda para parar de agir', unit: 'rpm', min: 0, max: 1000, factory: 20, step: 5,
-      help: 'Na mesma conta da queda: pelo nome no original, quando os giros param de cair rápido (a queda fica menor que este número), a proteção solta e o motor volta ao normal. Ainda não sei exatamente o efeito de mudar. Não mude sem necessidade.',
+    { index: 4, tab: 'Queda p/ parar', short: 'Referência para a queda de rotação ao parar.', what: 'Referência para a queda de rotação ao parar.', effect: null,
+      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Queda para parar de agir', unit: 'bruto', min: 0, max: 1000, factory: 20, step: 5,
+      help: 'O original associa este número à queda de rotação para encerrar a proteção. A unidade e o efeito exato ainda não foram confirmados.',
       tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
       tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
   ];
   // Só o que tem efeito provado é mostrado (dono, 2026-10-20). Os 5 números continuam sendo lidos e gravados juntos (SLOTS).
-  const FIELDS = SLOTS.filter(f => f.effect);
+  // 2026-11-29 (dono): os 5 números aparecem; os 4 sem efeito provado ficam marcados como experimentais nos textos.
+  const FIELDS = SLOTS;
   const COUNT = SLOTS.length;
   const FACTORY = SLOTS.map(f => f.factory);
   // <SUGESTAO:INICIO> gerado de docs/progbase/bins/sugestao-antiapagao-carro-do-dono.json (tools/sessoes/gerar_sugestao_js.py); um teste confere os dois.

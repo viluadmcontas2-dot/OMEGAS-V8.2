@@ -17,7 +17,6 @@ import com.omegas.prohub.util.RingLog
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
-import java.util.ArrayDeque
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -235,9 +234,7 @@ class UsbSerialManager(
             true
         } catch (e: Exception) {
             log.add("ERROR", "USB", "Falha ao configurar porta OMEGAS: ${e.message}")
-            try { connection.close() } catch (error: Exception) {
-                log.add("WARN", "USB", "Falha ao fechar conexão: ${error.message}")
-            }
+            try { connection.close() } catch (_: Exception) {}
             disconnectInternal(scheduleReconnect = true)
             false
         }
@@ -251,12 +248,8 @@ class UsbSerialManager(
             if (settings.stopBits == 2) UsbSerialPort.STOPBITS_2 else UsbSerialPort.STOPBITS_1,
             parityConstant(settings.parity),
         )
-        try { selected.dtr = settings.dtr } catch (error: Exception) {
-            log.add("WARN", "USB", "Falha ao configurar DTR: ${error.message}")
-        }
-        try { selected.rts = settings.rts } catch (error: Exception) {
-            log.add("WARN", "USB", "Falha ao configurar RTS: ${error.message}")
-        }
+        try { selected.dtr = settings.dtr } catch (_: Exception) {}
+        try { selected.rts = settings.rts } catch (_: Exception) {}
     }
 
     @Synchronized
@@ -298,13 +291,9 @@ class UsbSerialManager(
     }
 
     private fun closePortOnly() {
-        try { ioManager?.stop() } catch (error: Exception) {
-            log.add("WARN", "USB", "Falha ao parar leitura: ${error.message}")
-        }
+        try { ioManager?.stop() } catch (_: Exception) {}
         ioManager = null
-        try { port?.close() } catch (error: Exception) {
-            log.add("WARN", "USB", "Falha ao fechar porta: ${error.message}")
-        }
+        try { port?.close() } catch (_: Exception) {}
         port = null
         clearReceiveBuffer()
     }
@@ -341,8 +330,7 @@ class UsbSerialManager(
     }
 
     fun receive(maxBytes: Int = 8192): ByteArray = rxLock.withLock {
-        val available = minOf(rxQueue.size, maxBytes.coerceAtLeast(0))
-        ByteArray(available) { rxQueue.removeFirst() }
+        ByteArray(rxQueue.size.coerceAtMost(maxBytes).coerceAtLeast(0)) { rxQueue.removeFirst() }
     }
 
     /** Executa uma transação exclusiva com eco, frame 53/LEN/PAYLOAD/CK e checksum. */
@@ -424,7 +412,7 @@ class UsbSerialManager(
                 out.write(chunk)
             } else {
                 rxLock.withLock {
-                    if (rxQueue.isEmpty()) rxCondition.await(remaining.coerceAtMost(5L), TimeUnit.MILLISECONDS)
+                    rxCondition.await(remaining.coerceAtMost(5L), TimeUnit.MILLISECONDS)
                 }
             }
         }
@@ -434,9 +422,9 @@ class UsbSerialManager(
     override fun onNewData(data: ByteArray) {
         onRawIo("RX", data.copyOf())
         rxLock.withLock {
-            data.forEach {
+            data.forEach { byte ->
                 if (rxQueue.size == 131_072) rxQueue.removeFirst()
-                rxQueue.addLast(it)
+                rxQueue.addLast(byte)
             }
             rxCondition.signalAll()
         }
@@ -523,9 +511,7 @@ class UsbSerialManager(
             permissionPending = false
             true
         } catch (e: Exception) {
-            try { connection.close() } catch (error: Exception) {
-                log.add("WARN", "USB", "Falha ao fechar conexão: ${error.message}")
-            }
+            try { connection.close() } catch (_: Exception) {}
             closePortOnly()
             log.add("WARN", "USB", "Tentativa de recuperar porta OMEGAS falhou: ${e.message}")
             false
@@ -537,9 +523,7 @@ class UsbSerialManager(
         recoveryTask?.cancel(true)
         reconnectTask?.cancel(true)
         disconnectInternal(scheduleReconnect = false)
-        try { context.unregisterReceiver(receiver) } catch (error: Exception) {
-            log.add("WARN", "USB", "Falha ao remover receptor USB: ${error.message}")
-        }
+        try { context.unregisterReceiver(receiver) } catch (_: Exception) {}
         ioExecutor.shutdownNow()
         reconnectExecutor.shutdownNow()
     }

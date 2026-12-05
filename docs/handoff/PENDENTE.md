@@ -1,5 +1,10 @@
 # Pendente — ledger único (lido no início de cada sessão; atualizado a cada marco)
 
+## Fechamento 8.2 (2026-12-01) — somente leitura
+O app lê a MP48 e o OBD. Não grava mapa, curva, K, reset nem atuação (`docs/SOMENTE-LEITURA.md`). Contas da viagem usam `omegas-constants.json`. Segue aberto: byte 12 (tabela × 109−cru), nome exato do bit 0x01, calibração do GNV (um abastecimento) e a leitura 0x0164 (a central recusa).
+
+
+
 Regras permanentes: `docs/REGRAS-DO-DONO.md` e `AGENTS.md`. Quem é o dono e como pede: `CONTEXTO-DO-DONO.md`. Histórico de documentos antigos: `docs/archive/HANDOFF-2026-10.md`. Item feito sai daqui (fica no `git log`); nenhuma pendência aberta pode sumir sem ser feita ou bloqueada com causa.
 
 ## Estado verificado (2026-10-20)

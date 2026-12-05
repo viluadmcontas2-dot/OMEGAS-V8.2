@@ -18,15 +18,18 @@ object Mp48TelemetryScale {
         return raw * INJECTION_MS_PER_COUNT
     }
 
+    /** Conta alternativa do byte 12 (109 − cru). A escolha entre esta e a tabela segue aberta. */
     fun waterC(raw: Int): Int {
         require(raw in 0..255) { "Temperatura de água bruta inválida: $raw" }
         return WATER_OFFSET_C - raw
     }
 
-    fun gasC(raw: Int): Int {
-        require(raw in 0..255) { "Temperatura de gás bruta inválida: $raw" }
-        return raw - GAS_TEMPERATURE_OFFSET_C
-    }
+    /** Byte 16 pela tabela NTC da central. cru − 20 não é usado. */
+    fun gasC(raw: Int): Int = com.omegas.prohub.derivados.TabelaNtc.celsiusArredondado(raw)
+
+    fun gasCTabela(raw: Int): Double = com.omegas.prohub.derivados.TabelaNtc.celsius(raw)
+
+    fun waterCTabela(raw: Int): Double = com.omegas.prohub.derivados.TabelaNtc.celsius(raw)
 
     fun gasPressureAbsBar(raw: Int): Double {
         require(raw >= 0) { "Pressão de gás bruta inválida: $raw" }

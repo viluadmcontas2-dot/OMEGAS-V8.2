@@ -215,6 +215,7 @@ object SessionPartPlanner {
 
     /** Só depois da parte publicada: avança os offsets (escrita atômica). */
     fun commit(dir: File, plan: Plan) {
-        AtomicJsonFile.write(File(dir, STATE_FILE), plan.nextState.toString(), keepBackup = false)
+        val target = File(dir, STATE_FILE)
+        AtomicJsonFile.write(target, plan.nextState.toString(), keepBackup = false)
     }
 }

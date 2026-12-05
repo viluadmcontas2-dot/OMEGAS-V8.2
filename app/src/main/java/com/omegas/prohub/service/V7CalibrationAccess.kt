@@ -135,6 +135,8 @@ fun TelemetryForegroundService.v7IngestLearningSnapshot(payload: String): String
         .toString()
 }
 
+internal fun TelemetryForegroundService.releaseV7Calibration() = V7CalibrationRegistry.remove(this)
+
 fun TelemetryForegroundService.v7SaveSession(fileName: String): String = try {
     V7CalibrationRegistry.get(this).saveAs(fileName).toString()
 } catch (error: Exception) {

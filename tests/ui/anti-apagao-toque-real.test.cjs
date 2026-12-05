@@ -1,13 +1,42 @@
 'use strict';
 // Contrato da ação PRINCIPAL em WebView real: toque humano, ECU emulada e bytes no fio.
-// Regressão separada: o card visível precisa ser acionável sem caçar um interruptor escondido.
+// O interruptor visível responde ao toque. O título e a descrição são informativos.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('./helpers/browser.cjs');
+require('../../app/src/main/assets/ui/components/advanced.js');
+const { AdvancedPanel } = globalThis.OmegasUi;
 const skip = T.skipReason() || false;
 let browser;
 test.before(async () => { if (!skip) browser = await T.launch(); });
 test.after(async () => { if (browser) await browser.close(); });
+
+test('somente o toque no interruptor do anti-apagão chama a ação', () => {
+  let calls = 0;
+  const button = { matches: selector => selector === '[data-adv-switch]' };
+  const panel = {
+    render() {},
+    param: () => null,
+    reason: () => '',
+    usb: () => true,
+    vals: { view: () => ({ phase: 'idle' }), cancel() {} },
+    flag: { tapSwitch() { calls += 1; } },
+    host: { querySelector: () => button },
+  };
+  const card = {};
+  const tap = targetButton => AdvancedPanel.prototype.onClick.call(panel, {
+    target: {
+      closest(selector) {
+        if (selector === 'button') return targetButton;
+        return selector === '#toolAdvanced [data-card="anti"]' ? card : null;
+      },
+    },
+  });
+  tap(null);
+  assert.equal(calls, 0);
+  tap(button);
+  assert.equal(calls, 1);
+});
 
 test('SEM ATRITO (regra do dono): UM toque liga e UM toque desliga; nenhuma janela de pergunta; só o bit 0x20 muda', { skip }, async () => {
   const app = await T.openApp(browser, { viewport: { width: 1280, height: 720 }, usb: true });
@@ -27,14 +56,20 @@ test('SEM ATRITO (regra do dono): UM toque liga e UM toque desliga; nenhuma jane
     const card = page.locator('[data-card="anti"]');
     assert.match(await card.innerText(), /Ligar anti-apagão/, 'a tela mostra a AÇÃO');
 
-    await T.tap(page, '[data-card="anti"] h3');            // UM toque
+    for (const selector of ['h3', '.tile-line']) {
+      await T.tap(page, '[data-card="anti"] ' + selector);
+      await T.pump(page, 10);
+      const bytes = await page.evaluate(() => window.__bench.ecu.get('29 FA 00 23'));
+      assert.deepEqual(bytes, [0x10, 0, 0x34, 0x12]);
+    }
+    await T.tap(page, '[data-card="anti"] [data-adv-switch]');
     await T.pump(page, 10);
     let bytes = await page.evaluate(() => window.__bench.ecu.get('29 FA 00 23'));
     assert.deepEqual(bytes, [0x30, 0, 0x34, 0x12], 'um toque grava; apenas o bit 0x20 muda');
     assert.match(await card.innerText(), /Desligar anti-apagão/);
     assert.equal(await page.evaluate(() => window.__janelaVista), false, 'nenhuma janela de pergunta ao ligar');
 
-    await T.tap(page, '[data-card="anti"] h3');            // UM toque
+    await T.tap(page, '[data-card="anti"] [data-adv-switch]');
     await T.pump(page, 10);
     bytes = await page.evaluate(() => window.__bench.ecu.get('29 FA 00 23'));
     assert.deepEqual(bytes, [0x10, 0, 0x34, 0x12], 'desligar só apaga 0x20');
@@ -46,7 +81,7 @@ test('SEM ATRITO (regra do dono): UM toque liga e UM toque desliga; nenhuma jane
   } finally { await app.context.close(); }
 });
 
-test('o parâmetro anti-stallo com efeito comprovado aparece como número com unidade, não como interruptores', { skip }, async () => {
+test('o anti-apagão mostra os cinco campos como controles numéricos, sem confundir unidade com efeito comprovado', { skip }, async () => {
   const app = await T.openApp(browser, { viewport: { width: 1280, height: 720 }, usb: true });
   const { page } = app;
   try {
@@ -54,10 +89,10 @@ test('o parâmetro anti-stallo com efeito comprovado aparece como número com un
     await T.tap(page, '[data-adv-open="valores"]');
     await T.pump(page, 3);
     const inputs = page.locator('#toolAdvanced input[data-adv-field]');
-    assert.equal(await inputs.count(), 1);
-    for (let i = 0; i < 1; i++) {
-      assert.equal(await inputs.nth(i).isDisabled(), false, 'campo numérico '+i+' precisa aceitar edição');
-      assert.match(await page.locator('[data-field="'+i+'"]').textContent(), /rpm|ms/i);
+    assert.deepEqual(await inputs.evaluateAll(nodes => nodes.map(input => input.dataset.advField)), ['0', '1', '2', '3', '4']);
+    for (let i = 0; i < 5; i++) {
+      assert.equal(await inputs.nth(i).getAttribute('inputmode'), 'none', 'campo numérico mantém o teclado explícito');
+      assert.ok(await page.locator('[data-field="'+i+'"] .num-unit').textContent(), 'unidade exibida não é prova de efeito físico');
     }
     assert.equal(await page.locator('.values-view .vv-card .tool-switch').count(), 0,
       'números não podem virar opções binárias');

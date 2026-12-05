@@ -31,10 +31,12 @@ test('nomes leigos: nenhum jargão ("ciclo" é jargão banido pelo dono); unidad
   const proibido = /\bciclos?\b|\bflag\b|\bbit\b|palavra|0x|FLAG_CONF|ECU|SerialCode|histerese|delta/i;
   for (const f of V.FIELDS) {
     for (const t of [f.label, f.help, f.unit, f.tipUp, f.tipDown]) assert.doesNotMatch(t, proibido, t);
-    assert.ok(['rpm', 'ms'].includes(f.unit), f.unit);
+    assert.equal(f.unit, f.index === 0 ? 'rpm' : 'bruto');
+    if (f.index > 0) assert.match(f.help, /não (?:foram confirmados|está confirmado)/i);
     assert.ok(f.step > 0 && f.tipUp && f.tipDown, 'botões − / + e dicas para os dois lados: ' + f.label);
   }
-  same(V.FIELDS.map(f => f.label), ['Rotação máxima para agir']);
+  same(V.FIELDS.map(f => f.label), ['Rotação máxima para agir', 'Queda de rotação para agir',
+    'Espera para sair do gás', 'Folga para não ficar trocando', 'Queda para parar de agir']);
   same(V.SLOTS.length, 5);
 });
 

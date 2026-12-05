@@ -62,10 +62,28 @@
       catch (error) { console.warn('[OMEGAS Ferramentas] Estado anterior dos valores indisponível', error); }
     }
 
+    /** Medida ao vivo da queda de rotação (bytes 30-31 da central, rpm por ciclo do motor). Atualiza só o texto, sem redesenhar. */
+    updateLiveDrop(state) {
+      const el = this.host && this.host.querySelector('[data-live-drop]');
+      if (!el) return;
+      const tel = state.telemetry || {};
+      const fresh = tel.valid === true && !(Number(tel.telemetryAgeMs ?? tel.ageMs) > 2000);
+      const live = fresh ? (tel.live || tel.data || {}) : {};
+      const q = Number(live.rpm_per_cycle ?? live.rpmPerCycle);
+      const now = Date.now();
+      this.dropHist = (this.dropHist || []).filter(x => now - x[0] <= 20000);
+      if (Number.isFinite(q)) this.dropHist.push([now, q]);
+      const worst = this.dropHist.length ? Math.min(...this.dropHist.map(x => x[1])) : null;
+      const nowEl = el.querySelector('[data-live-drop-now]'), worstEl = el.querySelector('[data-live-drop-worst]');
+      if (nowEl) nowEl.textContent = Number.isFinite(q) ? String(Math.round(q)) : '—';
+      if (worstEl) worstEl.textContent = worst === null ? '—' : String(Math.round(worst));
+    }
+
     /** Chamado pelo ciclo de dados (app.js). */
     refresh() {
       if (!this.host || !this.flag) return;
       const state = this.store.get();
+      this.updateLiveDrop(state);
       const usb = state.status?.usbConnected === true ? true : state.status?.usbConnected === false ? false : undefined;
       this.flag.observe({ route: state.route, usbConnected: usb });
       this.vals.observe({ route: state.route, usbConnected: usb });
@@ -143,8 +161,7 @@
       const stepBtn = event.target.closest('[data-adv-step]');
       if (stepBtn && !stepBtn.disabled) { this.stepField(stepBtn.dataset.advStep); return; }
       // A ação principal também responde ao toque no título e na descrição. Um toque = a ordem (sem prévia nem janela).
-      const t = event.target.closest('button') ||
-        (event.target.closest('#toolAdvanced [data-card="anti"]') ? this.host.querySelector('[data-adv-switch]') : null);
+      const t = event.target.closest('button');
       if (!t || t.disabled) return;
       if (t.matches('[data-adv-switch]')) {
         const entry = this.param('FLAG_CONF3');
@@ -515,6 +532,13 @@
         group: 'valores', cls: 'values-view', dataCard: 'valores', title: 'Anti-apagão', status: [level, displayStatus], gridCls: 'vv-grid',
         cards: `${anti ? this.switchCardHtml(anti, ' grp-card grp-switch') : ''}
             ${this.V.FIELDS.map(f => this.cardHtml(f, values)).join('')}
+            <aside class="vv-info grp-card" data-kind="info" data-item="queda-agora" data-live-drop aria-label="Queda de rotação agora">
+              <p class="vv-sug-title"><b>Queda de rotação agora: <span data-live-drop-now>—</span> rpm por 2 voltas</b></p>
+              <p class="vv-sug-short">Pior queda nos últimos 20 s: <b data-live-drop-worst>—</b> rpm por 2 voltas. É a mesma medida dos números “queda” acima: compare com eles.</p>
+            </aside>
+            ${this.readCardHtml({ id: 'queda-ajuste-ecu', label: 'Queda para agir · ajuste da central',
+              value: this.V.num(this.usb() ? this.V.valuesOf(this.param('ANTI_STALLO'))?.[1] : null),
+              unit: 'rpm por 2 voltas', hint: 'Valor lido da central. O efeito de mudar este número ainda não foi comprovado no carro.' })}
             <aside class="vv-info vv-sug grp-card" data-kind="info" data-item="viagem" data-state="neutral" aria-label="Análise da viagem">
               <p class="vv-sug-title"><b>${Number.isInteger(sug.quedas) ? `${sug.quedas} quedas fortes na viagem` : 'Sua última viagem'}</b></p>
               <p class="vv-sug-short">Ainda sem novo ajuste.</p>
@@ -708,9 +732,11 @@
       const source = { troca: ['troca', 'corte', 'injetores'], lenta: ['lenta'] }[group] || [];
       const tech = source.flatMap(id => ((cards || []).find(c => c.id === id) || { tech: [] }).tech).map(t => `<li>${escapeHtml(t)}</li>`).join('');
       const note = { troca: 'Quando e como o carro passa da gasolina ao gás. Não quer dizer que o gás acabou.', lenta: 'Motor ligado sem acelerar: parado no sinal ou manobrando.', outras: 'Nomes do programa original, traduzidos. O app só lê; ainda não muda.' }[group];
+      const live = (this.store && this.store.get && this.store.get().telemetry) || {};
+      const painel = group === 'outras' && ns.PainelDerivado ? ns.PainelDerivado.html(live.live || live) : '';
       return this.groupPage({
         group, cls: 'read-view', title: this.G.TITLES[group], status: ['idle', note],
-        cards: items.map(c => this.readCardHtml(c)).join('') + (tech ? `<details class="tool-tech grp-tech"><summary>Ver detalhes técnicos</summary><ul>${tech}</ul></details>` : ''),
+        cards: painel + items.map(c => this.readCardHtml(c)).join('') + (tech ? `<details class="tool-tech grp-tech"><summary>Ver detalhes técnicos</summary><ul>${tech}</ul></details>` : ''),
       });
     }
   }

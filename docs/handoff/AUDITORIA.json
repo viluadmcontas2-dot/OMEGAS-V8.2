@@ -38,17 +38,17 @@
   },
   "grafo": {
     "arestas_invalidas": 0,
-    "arquivos": 187,
+    "arquivos": 186,
     "arquivos_ausentes": [],
-    "nos": 12091
+    "nos": 12090
   },
   "integridade_ok": true,
   "limite": "Integridade referencial; não comprova reconstrução funcional ou execução no carro. Bundle validado separadamente pelo REA.",
   "pendencias": {
-    "abertas": 35,
+    "abertas": 43,
     "feitas": 0
   },
-  "source_sha": "38352648ab2b1c854f12dd1931550bdeed2f3108",
+  "source_sha": "c1105c4ae460178c07fa00a1b6e8dcf155d49de6",
   "testes": {
     "estado": "DESCONHECIDO",
     "motivo": "Este comando não executa testes nem presume resultados de outros jobs."

@@ -1,0 +1,995 @@
+{
+  "gravacao": "ultima_sessao.brc",
+  "primeiro_timestamp_s": 8.8055998,
+  "ultimo_timestamp_s": 1242.0984607,
+  "duracao_amostrada_s": 1233.2928609,
+  "inicio_teste_temporal_s": 872.11060243,
+  "metodo": "O R² usa a média observada no conjunto avaliado como referência. Erros absolutos na unidade do canal. n conta pares válidos; um R² indefinido é null. As alternativas podem ter cobertura diferente. Variáveis derivadas são validadas por etapa com entradas observadas; alternativas de cascata mostram o efeito da vazão inferida. O ajuste de vazão, limiares, potência, torque e preço usa os primeiros 70% do tempo. MEDIDO indica reprodução numérica nesta gravação; INDICIO indica aproximação ou estado histórico não observado; ABERTO indica regra incompleta a partir dos sinais brutos.",
+  "contas": {
+    "229": {
+      "nome": "Economizador",
+      "unidade": "estado (0/1/2)",
+      "formula": "0 se o corte estimado pelos limiares ocorrer; 1 caso contrário",
+      "entradas": [
+        11,
+        12,
+        13,
+        17
+      ],
+      "coeficientes": {
+        "map_max_kpa": 23,
+        "rpm_min": 1000,
+        "velocidade_min_kmh": 25,
+        "borboleta_max_pct": 16
+      },
+      "nivel_de_prova": "ABERTO",
+      "funcao_kotlin": "economizer",
+      "R2": 0.7217999570136189,
+      "erro_mediano": 0.0,
+      "erro_maximo": 1.0,
+      "n": 1582,
+      "alternativas": [
+        {
+          "formula": "0 se vazão registrada = 0; 1 caso contrário",
+          "R2": 0.9690876859105544,
+          "erro_mediano": 0.0,
+          "erro_maximo": 1.0,
+          "n": 1581
+        },
+        {
+          "formula": "mesmos limiares, avaliados na atualização do RPM da mesma rodada",
+          "R2": 0.7217891731949894,
+          "erro_mediano": 0.0,
+          "erro_maximo": 1.0,
+          "n": 1581
+        },
+        {
+          "formula": "sempre 1",
+          "R2": -0.061240562353553685,
+          "erro_mediano": 0.0,
+          "erro_maximo": 1.0,
+          "n": 1583
+        }
+      ],
+      "teste_temporal": {
+        "R2": 0.6017316017316018,
+        "erro_mediano": 0.0,
+        "erro_maximo": 1.0,
+        "n": 483
+      },
+      "nota": "O cabeçalho cita estado do sistema de combustível e posição do acelerador. Esses sinais não aparecem como séries separadas. O modelo principal usa o último RPM disponível, deixando a primeira amostra sem par. A alternativa que usa o RPM da mesma rodada exclui dois pontos em que ele não chegou antes da próxima borboleta. Foram registrados 100 estados 0 e 3 estados 2. O modelo com vazão registrada é diagnóstico e não prevê o estado 2.",
+      "matriz_observado_por_previsto": {
+        "0": {
+          "0": 91,
+          "1": 9,
+          "2": 0,
+          "sem_par": 0
+        },
+        "1": {
+          "0": 15,
+          "1": 1464,
+          "2": 0,
+          "sem_par": 1
+        },
+        "2": {
+          "0": 0,
+          "1": 3,
+          "2": 0,
+          "sem_par": 0
+        }
+      }
+    },
+    "230": {
+      "nome": "Vazão de combustível",
+      "unidade": "L/h",
+      "formula": "0 no corte estimado; senão K(rpm) * MAP * RPM / (IAT + 273.15)",
+      "entradas": [
+        11,
+        12,
+        13,
+        15,
+        17
+      ],
+      "coeficientes": {
+        "map_max_kpa": 23,
+        "rpm_min": 1000,
+        "velocidade_min_kmh": 25,
+        "borboleta_max_pct": 16,
+        "K_rpm_ate_1000": 0.011449110053053015,
+        "K_rpm_acima_de_1000": 0.012266903628271089,
+        "IAT_padrao_C": 0,
+        "limite_rpm": 1000,
+        "cilindrada_L_referencia": 0.999,
+        "R_ar_J_kg_K": 287.05,
+        "AFR_exemplo": 14.7,
+        "densidade_exemplo_kg_L": 0.745,
+        "VE_exemplo_ate_1000": 1.2009257189370104,
+        "VE_exemplo_acima_de_1000": 1.2867061274325113
+      },
+      "nivel_de_prova": "ABERTO",
+      "funcao_kotlin": "fuelRateLitersPerHour",
+      "R2": 0.9842870694359366,
+      "erro_mediano": 2.220446049250313e-16,
+      "erro_maximo": 8.156344908587698,
+      "n": 1586,
+      "alternativas": [
+        {
+          "formula": "mesma conta com corte observado (229 = 0)",
+          "R2": 1.0,
+          "erro_mediano": 2.220446049250313e-16,
+          "erro_maximo": 3.552713678800501e-15,
+          "n": 1586
+        },
+        {
+          "formula": "K por RPM sem corte",
+          "R2": 0.9689705391896384,
+          "erro_mediano": 2.220446049250313e-16,
+          "erro_maximo": 8.156344908587698,
+          "n": 1586
+        },
+        {
+          "formula": "K único, sem corte",
+          "R2": 0.9683549642231439,
+          "erro_mediano": 8.881784197001252e-16,
+          "erro_maximo": 8.156344908587698,
+          "n": 1586
+        },
+        {
+          "formula": "K por RPM, IAT fixa em 55 °C, sem corte",
+          "R2": 0.9688094358196313,
+          "erro_mediano": 4.440892098500626e-16,
+          "erro_maximo": 8.181200446934758,
+          "n": 1586
+        }
+      ],
+      "teste_temporal": {
+        "R2": 0.9913675249833287,
+        "erro_mediano": 2.220446049250313e-16,
+        "erro_maximo": 2.627244412306934,
+        "n": 486
+      },
+      "nota": "A vazão condicional ao estado 229 fecha. A regra de corte a partir dos brutos é aproximada. K = 30 * cilindrada_L * VE / (R_ar * AFR * densidade_kg_L) para quatro tempos. O BRC identifica apenas o K combinado; VE, AFR e densidade de exemplo são uma parametrização. A última IAT é mantida até nova leitura."
+    },
+    "231": {
+      "nome": "Consumo instantâneo",
+      "unidade": "L/100 km",
+      "formula": "100 * vazao_Lh / velocidade_kmh",
+      "entradas": [
+        230,
+        13
+      ],
+      "coeficientes": {},
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "instantConsumptionLitersPer100Km",
+      "R2": 1.0,
+      "erro_mediano": 0.0,
+      "erro_maximo": 1.4210854715202004e-14,
+      "n": 1319,
+      "alternativas": [
+        {
+          "formula": "usando vazão estimada apenas dos sinais brutos",
+          "R2": 0.9993314004186133,
+          "erro_mediano": 8.881784197001252e-16,
+          "erro_maximo": 23.303842595964852,
+          "n": 1319
+        },
+        {
+          "formula": "usando vazão ajustada com corte observado",
+          "R2": 1.0,
+          "erro_mediano": 8.881784197001252e-16,
+          "erro_maximo": 1.1368683772161603e-13,
+          "n": 1319
+        }
+      ],
+      "nota": "Na ausência de velocidade positiva, a conta retorna nulo."
+    },
+    "232": {
+      "nome": "Combustível usado na sessão",
+      "unidade": "L",
+      "formula": "soma(taxa_atual * delta_t_s / 3600)",
+      "entradas": [
+        230,
+        "tempo"
+      ],
+      "coeficientes": {
+        "divisor_segundos_por_hora": 3600
+      },
+      "nivel_de_prova": "INDICIO",
+      "funcao_kotlin": "fuelUsedLiters",
+      "R2": 0.9999999997459571,
+      "erro_mediano": 5.116253366632684e-06,
+      "erro_maximo": 9.050552945125048e-06,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "integração: esquerda",
+          "R2": 0.999982486453538,
+          "erro_mediano": 0.001362486282629749,
+          "erro_maximo": 0.0027557449791382194,
+          "n": 1585
+        },
+        {
+          "formula": "integração: trapezio",
+          "R2": 0.999995600591925,
+          "erro_mediano": 0.0006830814151310705,
+          "erro_maximo": 0.0013798053550261313,
+          "n": 1585
+        },
+        {
+          "formula": "integração com estado de corte observado",
+          "R2": 0.9999999997459571,
+          "erro_mediano": 5.116253366632684e-06,
+          "erro_maximo": 9.050552945125264e-06,
+          "n": 1585
+        },
+        {
+          "formula": "integração com vazão obtida dos sinais brutos",
+          "R2": 0.9999950861934792,
+          "erro_mediano": 0.00058759151168708,
+          "erro_maximo": 0.0013845831893696814,
+          "n": 1585
+        }
+      ],
+      "nota": "Integração à direita quase coincide; os intervalos internos exatos não estão na gravação. O acumulado começa em zero na primeira leitura da taxa."
+    },
+    "233": {
+      "nome": "Velocidade média",
+      "unidade": "km/h",
+      "formula": "3600 * distância_km / tempo_decorrido_s",
+      "entradas": [
+        13,
+        "tempo"
+      ],
+      "coeficientes": {
+        "divisor_segundos_por_hora": 3600
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "averageSpeedKmh",
+      "R2": 0.9999999987407332,
+      "erro_mediano": 5.211129838045281e-05,
+      "erro_maximo": 0.0007458971969800388,
+      "n": 1587,
+      "alternativas": [
+        {
+          "formula": "distância registrada / tempo decorrido",
+          "R2": 0.9999999401106328,
+          "erro_mediano": 0.0001491224746992259,
+          "erro_maximo": 0.02131649528367241,
+          "n": 1587
+        },
+        {
+          "formula": "média aritmética da velocidade",
+          "R2": 0.9980135885101148,
+          "erro_mediano": 0.15559888315393877,
+          "erro_maximo": 0.9999999999999982,
+          "n": 1587
+        },
+        {
+          "formula": "integral da velocidade / tempo em movimento",
+          "R2": 0.06298612413652305,
+          "erro_mediano": 3.6330251586429405,
+          "erro_maximo": 5.460871455831363,
+          "n": 1587
+        }
+      ],
+      "nota": "Conta desde a primeira amostra de velocidade, incluindo intervalos parados."
+    },
+    "234": {
+      "nome": "Consumo médio da sessão",
+      "unidade": "L/100 km",
+      "formula": "100 * combustível_acumulado_L / distância_acumulada_km",
+      "entradas": [
+        232,
+        235
+      ],
+      "coeficientes": {},
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "averageConsumptionLitersPer100Km",
+      "R2": 1.0,
+      "erro_mediano": 0.0,
+      "erro_maximo": 3.552713678800501e-15,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "inverso em km/L",
+          "R2": -22.51035621014817,
+          "erro_mediano": 8.924560018043135,
+          "erro_maximo": 20.057787372453145,
+          "n": 1585
+        },
+        {
+          "formula": "integrais dos sinais brutos",
+          "R2": 0.9995082202917435,
+          "erro_mediano": 0.017290781508496167,
+          "erro_maximo": 0.3802695834058838,
+          "n": 1585
+        }
+      ]
+    },
+    "235": {
+      "nome": "Distância percorrida na sessão",
+      "unidade": "km",
+      "formula": "soma(taxa_atual * delta_t_s / 3600)",
+      "entradas": [
+        13,
+        "tempo"
+      ],
+      "coeficientes": {
+        "divisor_segundos_por_hora": 3600
+      },
+      "nivel_de_prova": "INDICIO",
+      "funcao_kotlin": "distanceKm",
+      "R2": 0.9999999999322483,
+      "erro_mediano": 1.69067777791021e-05,
+      "erro_maximo": 2.4773694443425143e-05,
+      "n": 1587,
+      "alternativas": [
+        {
+          "formula": "integração: esquerda",
+          "R2": 0.9999964098153197,
+          "erro_mediano": 0.003128529694447657,
+          "erro_maximo": 0.00907447630555458,
+          "n": 1587
+        },
+        {
+          "formula": "integração: trapezio",
+          "R2": 0.999999106397685,
+          "erro_mediano": 0.001568310861108202,
+          "erro_maximo": 0.004530955041665674,
+          "n": 1587
+        }
+      ],
+      "nota": "Integração à direita quase coincide; os intervalos internos exatos não estão na gravação. O acumulado começa em zero na primeira leitura da taxa."
+    },
+    "236": {
+      "nome": "Aceleração",
+      "unidade": "m/s²",
+      "formula": "(v[i] - v[i-4]) / (3.6 * (t[i] - t[i-4]))",
+      "entradas": [
+        13,
+        "tempo"
+      ],
+      "coeficientes": {
+        "intervalos": 4,
+        "kmh_por_ms": 3.6
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "accelerationMetersPerSecondSquared",
+      "R2": 1.0,
+      "erro_mediano": 1.2351231148954867e-15,
+      "erro_maximo": 7.72715225139109e-14,
+      "n": 1306,
+      "alternativas": [
+        {
+          "formula": "diferença em 1 intervalo(s)",
+          "R2": 0.6435796862694019,
+          "erro_mediano": 0.1685399014801793,
+          "erro_maximo": 1.3593386578196243,
+          "n": 1306
+        },
+        {
+          "formula": "diferença em 2 intervalo(s)",
+          "R2": 0.8477296029243682,
+          "erro_mediano": 0.09245829487066251,
+          "erro_maximo": 0.9985095005745169,
+          "n": 1306
+        },
+        {
+          "formula": "diferença em 3 intervalo(s)",
+          "R2": 0.9547288190118667,
+          "erro_mediano": 0.059366920838415986,
+          "erro_maximo": 0.5588338633304204,
+          "n": 1306
+        },
+        {
+          "formula": "diferença em 5 intervalo(s)",
+          "R2": 0.9652903966346935,
+          "erro_mediano": 0.047716461740498595,
+          "erro_maximo": 0.4389382852365501,
+          "n": 1305
+        }
+      ],
+      "nota": "Valida os instantes emitidos; o padrão das ausências do canal não foi inferido."
+    },
+    "237": {
+      "nome": "Boost",
+      "unidade": "bar",
+      "formula": "(MAP_kPa - última pressão barométrica_kPa) / 100",
+      "entradas": [
+        11,
+        67
+      ],
+      "coeficientes": {
+        "baro_padrao_kpa": 101.325,
+        "kpa_por_bar": 100
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "boostBar",
+      "R2": 1.0,
+      "erro_mediano": 0.0,
+      "erro_maximo": 1.1102230246251565e-16,
+      "n": 1588,
+      "alternativas": [
+        {
+          "formula": "baro fixo 101.325 kPa",
+          "R2": 0.9998005961092684,
+          "erro_mediano": 0.0032500000000000306,
+          "erro_maximo": 0.003250000000000086,
+          "n": 1588
+        },
+        {
+          "formula": "baro fixo 101 kPa",
+          "R2": 0.9999997485449045,
+          "erro_mediano": 0.0,
+          "erro_maximo": 0.0032500000000000306,
+          "n": 1588
+        }
+      ],
+      "nota": "O valor inicial de 101.325 kPa reproduz as duas amostras anteriores à primeira leitura de baro. As nove leituras de baro são iguais a 101 kPa."
+    },
+    "238": {
+      "nome": "Potência instantânea",
+      "unidade": "unidade de potência do BRC (kW assumido)",
+      "formula": "vazao_Lh * K; em kW, K = densidade_kg_L * PCI_MJ_kg * eficiência / 3.6",
+      "entradas": [
+        230
+      ],
+      "coeficientes": {
+        "K": 3.2565866666666667,
+        "densidade_exemplo_kg_L": 0.74,
+        "PCI_exemplo_MJ_kg": 44.0,
+        "eficiencia_exemplo": 0.3600648648648649
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "powerKw",
+      "R2": 1.0,
+      "erro_mediano": 0.0,
+      "erro_maximo": 1.4210854715202004e-14,
+      "n": 1586,
+      "alternativas": [
+        {
+          "formula": "química sem eficiência, em kW",
+          "R2": -8.205843661826652,
+          "erro_mediano": 14.559628230640115,
+          "erro_maximo": 79.17367152147472,
+          "n": 1586
+        },
+        {
+          "formula": "eficiência fixa 30%, em kW",
+          "R2": 0.9188977891930289,
+          "erro_mediano": 1.366579289276558,
+          "erro_maximo": 7.431309236971892,
+          "n": 1586
+        },
+        {
+          "formula": "K com vazão obtida dos sinais brutos",
+          "R2": 0.9842870694359366,
+          "erro_mediano": 8.881784197001252e-16,
+          "erro_maximo": 26.56184407804125,
+          "n": 1586
+        }
+      ],
+      "teste_temporal": {
+        "R2": 1.0,
+        "erro_mediano": 0.0,
+        "erro_maximo": 7.105427357601002e-15,
+        "n": 486
+      },
+      "nota": "A escala do canal é medida. A unidade física e os três parâmetros da decomposição energética não são identificáveis separadamente no BRC."
+    },
+    "240": {
+      "nome": "Torque instantâneo",
+      "unidade": "N·m (inferido)",
+      "formula": "potência_BRC * escala_W_por_unidade / (RPM * 2π / 60)",
+      "entradas": [
+        238,
+        12
+      ],
+      "coeficientes": {
+        "escala_W_por_unidade": 540.959511664834
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "torqueNewtonMeters",
+      "R2": 1.0,
+      "erro_mediano": 3.552713678800501e-15,
+      "erro_maximo": 2.1316282072803006e-14,
+      "n": 1586,
+      "alternativas": [
+        {
+          "formula": "potência BRC em kW",
+          "R2": -2.907258015603688,
+          "erro_mediano": 26.89540550559057,
+          "erro_maximo": 57.44163242278468,
+          "n": 1586
+        },
+        {
+          "formula": "potência BRC em cv",
+          "R2": 0.29824659699938627,
+          "erro_mediano": 11.398148605037097,
+          "erro_maximo": 24.343498458676237,
+          "n": 1586
+        },
+        {
+          "formula": "escala medida com potência obtida dos sinais brutos",
+          "R2": 0.9833784305751898,
+          "erro_mediano": 7.105427357601002e-15,
+          "erro_maximo": 45.76808463750364,
+          "n": 1586
+        }
+      ],
+      "teste_temporal": {
+        "R2": 1.0,
+        "erro_mediano": 3.552713678800501e-15,
+        "erro_maximo": 2.1316282072803006e-14,
+        "n": 486
+      },
+      "nota": "O fator empírico reproduz o canal. Ambas as conversões físicas testadas dão outra escala; a origem do fator permanece aberta."
+    },
+    "630": {
+      "nome": "Distância total",
+      "unidade": "km",
+      "formula": "saldo_anterior + acumulado_da_sessão",
+      "entradas": [
+        235,
+        "saldo anterior"
+      ],
+      "coeficientes": {
+        "saldo_anterior_estimado": 1021.323701
+      },
+      "nivel_de_prova": "INDICIO",
+      "funcao_kotlin": "distanceWithBalanceKm",
+      "R2": 0.9999999999982365,
+      "erro_mediano": 1.3539167866838397e-06,
+      "erro_maximo": 9.074583203982911e-06,
+      "n": 1587,
+      "alternativas": [
+        {
+          "formula": "saldo + integral reconstruída",
+          "R2": 0.9999999999373979,
+          "erro_mediano": 1.659269469200808e-05,
+          "erro_maximo": 2.367988895457529e-05,
+          "n": 1587
+        },
+        {
+          "formula": "só o valor da sessão",
+          "R2": -226977.96017330405,
+          "erro_mediano": 1021.3237009927221,
+          "erro_maximo": 1021.3237100745833,
+          "n": 1587
+        }
+      ],
+      "nota": "Saldo inferido do primeiro par observado. A série deixa resíduos de quantização/timing na ordem de microunidades. Não houve virada de período."
+    },
+    "631": {
+      "nome": "Combustível total",
+      "unidade": "L",
+      "formula": "saldo_anterior + acumulado_da_sessão",
+      "entradas": [
+        232,
+        "saldo anterior"
+      ],
+      "coeficientes": {
+        "saldo_anterior_estimado": 147.521277
+      },
+      "nivel_de_prova": "INDICIO",
+      "funcao_kotlin": "fuelWithBalanceLiters",
+      "R2": 0.9999999998812097,
+      "erro_mediano": 3.0214231969694083e-06,
+      "erro_maximo": 7.386236632100918e-06,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "saldo + integral reconstruída",
+          "R2": 0.9999999993919838,
+          "erro_mediano": 8.69138398229552e-06,
+          "erro_maximo": 1.3068768964785704e-05,
+          "n": 1585
+        },
+        {
+          "formula": "só o valor da sessão",
+          "R2": -185397.96107416347,
+          "erro_mediano": 147.5212740021,
+          "erro_maximo": 147.52128052381414,
+          "n": 1585
+        }
+      ],
+      "nota": "Saldo inferido do primeiro par observado. A série deixa resíduos de quantização/timing na ordem de microunidades. Não houve virada de período."
+    },
+    "632": {
+      "nome": "Consumo médio total",
+      "unidade": "L/100 km",
+      "formula": "100 * combustível_acumulado_L / distância_acumulada_km",
+      "entradas": [
+        631,
+        630
+      ],
+      "coeficientes": {},
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "averageConsumptionLitersPer100Km",
+      "R2": 1.0,
+      "erro_mediano": 0.0,
+      "erro_maximo": 0.0,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "inverso em km/L",
+          "R2": -3380799.781232491,
+          "erro_mediano": 7.527431304620992,
+          "erro_maximo": 7.534624189137086,
+          "n": 1585
+        }
+      ]
+    },
+    "633": {
+      "nome": "Custo da sessão",
+      "unidade": "unidade monetária",
+      "formula": "preço_por_L * combustível_acumulado_L",
+      "entradas": [
+        232,
+        "preço por litro"
+      ],
+      "coeficientes": {
+        "preco_por_L": 4.25
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "fuelCost",
+      "R2": 1.0,
+      "erro_mediano": 0.0,
+      "erro_maximo": 0.0,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "preço unitário = 1",
+          "R2": -1.416851660947568,
+          "erro_mediano": 1.9362267756047953,
+          "erro_maximo": 3.888256641534639,
+          "n": 1585
+        }
+      ],
+      "nota": "A moeda não é identificada no BRC."
+    },
+    "634": {
+      "nome": "Custo total",
+      "unidade": "unidade monetária",
+      "formula": "preço_por_L * combustível_acumulado_L",
+      "entradas": [
+        631,
+        "preço por litro"
+      ],
+      "coeficientes": {
+        "preco_por_L": 4.25
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "fuelCost",
+      "R2": 1.0,
+      "erro_mediano": 4.547473508864641e-13,
+      "erro_maximo": 5.684341886080801e-13,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "preço unitário = 1",
+          "R2": -109309.466580452,
+          "erro_mediano": 481.38037675000015,
+          "erro_maximo": 483.3323885000001,
+          "n": 1585
+        }
+      ],
+      "nota": "A moeda não é identificada no BRC."
+    },
+    "804": {
+      "nome": "Consumo médio de combustível de 10 s",
+      "unidade": "L/100 km",
+      "formula": "média aritmética de 234 com timestamps em [t-10, t]",
+      "entradas": [
+        234,
+        "tempo"
+      ],
+      "coeficientes": {
+        "janela_s": 10
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "tenSecondAverageConsumption",
+      "R2": 1.0,
+      "erro_mediano": 1.7763568394002505e-15,
+      "erro_maximo": 7.105427357601002e-15,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "razão dos deltas de litros e km em 10 s",
+          "R2": -9036.940584934862,
+          "erro_mediano": 5.471301489391793,
+          "erro_maximo": 3531.137020286465,
+          "n": 1401
+        },
+        {
+          "formula": "consumo médio da sessão sem janela",
+          "R2": 0.9540399001972251,
+          "erro_mediano": 0.058484641146602456,
+          "erro_maximo": 3.628739388254484,
+          "n": 1585
+        }
+      ],
+      "nota": "Os pontos da janela têm pesos iguais, mesmo com intervalos irregulares."
+    },
+    "900": {
+      "nome": "RPM em milhares",
+      "unidade": "mil rpm",
+      "formula": "arredondar_par(RPM / 100) / 10",
+      "entradas": [
+        12
+      ],
+      "coeficientes": {
+        "casas_decimais": 1,
+        "empate": "par"
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "rpmThousands",
+      "R2": 1.0,
+      "erro_mediano": 0.0,
+      "erro_maximo": 0.0,
+      "n": 1586,
+      "alternativas": [
+        {
+          "formula": "RPM / 1000 sem arredondar",
+          "R2": 0.9981916873211593,
+          "erro_mediano": 0.027000000000000024,
+          "erro_maximo": 0.050000000000000266,
+          "n": 1586
+        },
+        {
+          "formula": "arredondar empates para cima",
+          "R2": 0.9999072664240898,
+          "erro_mediano": 0.0,
+          "erro_maximo": 0.10000000000000009,
+          "n": 1586
+        }
+      ]
+    },
+    "913": {
+      "nome": "Distância de hoje",
+      "unidade": "km",
+      "formula": "saldo_anterior + acumulado_da_sessão",
+      "entradas": [
+        235,
+        "saldo anterior"
+      ],
+      "coeficientes": {
+        "saldo_anterior_estimado": 0.078492
+      },
+      "nivel_de_prova": "INDICIO",
+      "funcao_kotlin": "distanceWithBalanceKm",
+      "R2": 0.9999999999982365,
+      "erro_mediano": 1.3539166670017977e-06,
+      "erro_maximo": 9.07458333365696e-06,
+      "n": 1587,
+      "alternativas": [
+        {
+          "formula": "saldo + integral reconstruída",
+          "R2": 0.9999999999373979,
+          "erro_mediano": 1.6592694448647194e-05,
+          "erro_maximo": 2.367988889329098e-05,
+          "n": 1587
+        },
+        {
+          "formula": "só o valor da sessão",
+          "R2": 0.9986593461979464,
+          "erro_mediano": 0.07849199272222096,
+          "erro_maximo": 0.07850107458333344,
+          "n": 1587
+        }
+      ],
+      "nota": "Saldo inferido do primeiro par observado. A série deixa resíduos de quantização/timing na ordem de microunidades. Não houve virada de período."
+    },
+    "914": {
+      "nome": "Combustível de hoje",
+      "unidade": "L",
+      "formula": "saldo_anterior + acumulado_da_sessão",
+      "entradas": [
+        232,
+        "saldo anterior"
+      ],
+      "coeficientes": {
+        "saldo_anterior_estimado": 0.00726
+      },
+      "nivel_de_prova": "INDICIO",
+      "funcao_kotlin": "fuelWithBalanceLiters",
+      "R2": 0.9999999998812097,
+      "erro_mediano": 3.021423101490228e-06,
+      "erro_maximo": 7.386236557993531e-06,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "saldo + integral reconstruída",
+          "R2": 0.9999999993919838,
+          "erro_mediano": 8.691383899694927e-06,
+          "erro_maximo": 1.3068768890456273e-05,
+          "n": 1585
+        },
+        {
+          "formula": "só o valor da sessão",
+          "R2": 0.9995513354669601,
+          "erro_mediano": 0.007257002100094168,
+          "erro_maximo": 0.00726352381425191,
+          "n": 1585
+        }
+      ],
+      "nota": "Saldo inferido do primeiro par observado. A série deixa resíduos de quantização/timing na ordem de microunidades. Não houve virada de período."
+    },
+    "915": {
+      "nome": "Custo de hoje",
+      "unidade": "unidade monetária",
+      "formula": "preço_por_L * combustível_acumulado_L",
+      "entradas": [
+        914,
+        "preço por litro"
+      ],
+      "coeficientes": {
+        "preco_por_L": 4.25
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "fuelCost",
+      "R2": 1.0,
+      "erro_mediano": 1.1102230246251565e-16,
+      "erro_maximo": 8.881784197001252e-16,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "preço unitário = 1",
+          "R2": -1.4609748235822568,
+          "erro_mediano": 1.9598214999999999,
+          "erro_maximo": 3.911833249999999,
+          "n": 1585
+        }
+      ],
+      "nota": "A moeda não é identificada no BRC."
+    },
+    "916": {
+      "nome": "Consumo médio de hoje",
+      "unidade": "L/100 km",
+      "formula": "100 * combustível_acumulado_L / distância_acumulada_km",
+      "entradas": [
+        914,
+        913
+      ],
+      "coeficientes": {},
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "averageConsumptionLitersPer100Km",
+      "R2": 1.0,
+      "erro_mediano": 0.0,
+      "erro_maximo": 0.0,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "inverso em km/L",
+          "R2": -33.497871662035024,
+          "erro_mediano": 8.786026004727077,
+          "erro_maximo": 16.343714297975147,
+          "n": 1585
+        }
+      ]
+    },
+    "917": {
+      "nome": "Distância da semana",
+      "unidade": "km",
+      "formula": "saldo_anterior + acumulado_da_sessão",
+      "entradas": [
+        235,
+        "saldo anterior"
+      ],
+      "coeficientes": {
+        "saldo_anterior_estimado": 0.078492
+      },
+      "nivel_de_prova": "INDICIO",
+      "funcao_kotlin": "distanceWithBalanceKm",
+      "R2": 0.9999999999982365,
+      "erro_mediano": 1.3539166670017977e-06,
+      "erro_maximo": 9.07458333365696e-06,
+      "n": 1587,
+      "alternativas": [
+        {
+          "formula": "saldo + integral reconstruída",
+          "R2": 0.9999999999373979,
+          "erro_mediano": 1.6592694448647194e-05,
+          "erro_maximo": 2.367988889329098e-05,
+          "n": 1587
+        },
+        {
+          "formula": "só o valor da sessão",
+          "R2": 0.9986593461979464,
+          "erro_mediano": 0.07849199272222096,
+          "erro_maximo": 0.07850107458333344,
+          "n": 1587
+        }
+      ],
+      "nota": "Saldo inferido do primeiro par observado. A série deixa resíduos de quantização/timing na ordem de microunidades. Não houve virada de período."
+    },
+    "918": {
+      "nome": "Combustível da semana",
+      "unidade": "L",
+      "formula": "saldo_anterior + acumulado_da_sessão",
+      "entradas": [
+        232,
+        "saldo anterior"
+      ],
+      "coeficientes": {
+        "saldo_anterior_estimado": 0.00726
+      },
+      "nivel_de_prova": "INDICIO",
+      "funcao_kotlin": "fuelWithBalanceLiters",
+      "R2": 0.9999999998812097,
+      "erro_mediano": 3.021423101490228e-06,
+      "erro_maximo": 7.386236557993531e-06,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "saldo + integral reconstruída",
+          "R2": 0.9999999993919838,
+          "erro_mediano": 8.691383899694927e-06,
+          "erro_maximo": 1.3068768890456273e-05,
+          "n": 1585
+        },
+        {
+          "formula": "só o valor da sessão",
+          "R2": 0.9995513354669601,
+          "erro_mediano": 0.007257002100094168,
+          "erro_maximo": 0.00726352381425191,
+          "n": 1585
+        }
+      ],
+      "nota": "Saldo inferido do primeiro par observado. A série deixa resíduos de quantização/timing na ordem de microunidades. Não houve virada de período."
+    },
+    "919": {
+      "nome": "Custo da semana",
+      "unidade": "unidade monetária",
+      "formula": "preço_por_L * combustível_acumulado_L",
+      "entradas": [
+        918,
+        "preço por litro"
+      ],
+      "coeficientes": {
+        "preco_por_L": 4.25
+      },
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "fuelCost",
+      "R2": 1.0,
+      "erro_mediano": 1.1102230246251565e-16,
+      "erro_maximo": 8.881784197001252e-16,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "preço unitário = 1",
+          "R2": -1.4609748235822568,
+          "erro_mediano": 1.9598214999999999,
+          "erro_maximo": 3.911833249999999,
+          "n": 1585
+        }
+      ],
+      "nota": "A moeda não é identificada no BRC."
+    },
+    "920": {
+      "nome": "Consumo médio da semana",
+      "unidade": "L/100 km",
+      "formula": "100 * combustível_acumulado_L / distância_acumulada_km",
+      "entradas": [
+        918,
+        917
+      ],
+      "coeficientes": {},
+      "nivel_de_prova": "MEDIDO",
+      "funcao_kotlin": "averageConsumptionLitersPer100Km",
+      "R2": 1.0,
+      "erro_mediano": 0.0,
+      "erro_maximo": 0.0,
+      "n": 1585,
+      "alternativas": [
+        {
+          "formula": "inverso em km/L",
+          "R2": -33.497871662035024,
+          "erro_mediano": 8.786026004727077,
+          "erro_maximo": 16.343714297975147,
+          "n": 1585
+        }
+      ]
+    }
+  }
+}

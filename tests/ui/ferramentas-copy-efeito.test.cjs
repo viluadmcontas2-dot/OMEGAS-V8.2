@@ -1,6 +1,6 @@
 'use strict';
-// Copy das páginas de grupo de Ferramentas (dono, 2026-10-20): "O que não for comprovado, não for útil, você nem coloca." Todo cartão
-// mostrado tem 3 linhas: o que é; o EFEITO de mudar (de fonte: manual ou ProgBase); a faixa. Sem selo "não comprovado": item sem efeito não existe.
+// As páginas de Ferramentas descrevem efeitos de fonte conhecida.
+// Os quatro ajustes experimentais do anti-apagão mostram o valor bruto e explicam a incerteza.
 // Teste sem navegador: carrega os módulos reais e confere os textos que a tela desenha.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -33,11 +33,17 @@ function checkCard(where, what, effect, range) {
   for (const t of [what, effect, range]) assert.doesNotMatch(t, PROIBIDO, `${where}: termo proibido em "${t}"`);
 }
 
-test('anti-apagão: só a Rotação máxima aparece, com o que é, efeito e faixa; os 5 números seguem lidos e gravados', () => {
+test('anti-apagão: cinco campos visíveis e efeito comprovado só na Rotação máxima', () => {
   assert.equal(V.UNPROVEN, undefined);
-  assert.equal(V.FIELDS.length, 1);
-  V.FIELDS.forEach(f => checkCard(f.label, f.what, f.effect, `${V.range(f)} · ${f.factory}`));
-  assert.match(V.FIELDS[0].effect, /Se aumentar:.*Se diminuir:/);
+  assert.deepEqual(V.FIELDS.map(field => field.index), [0, 1, 2, 3, 4]);
+  const [rotation, ...experimental] = V.FIELDS;
+  checkCard(rotation.label, rotation.what, rotation.effect, `${V.range(rotation)} · ${rotation.factory}`);
+  assert.match(rotation.effect, /Se aumentar:.*Se diminuir:/);
+  for (const field of experimental) {
+    assert.equal(field.effect, null, field.label);
+    assert.equal(field.unit, 'bruto', field.label);
+    assert.match(field.help, /não (?:foram|está) confirmad/i, field.label);
+  }
   assert.equal(V.COUNT, 5);
   assert.deepEqual(V.FACTORY, [1600, 100, 1500, 2, 20]);
   const p = V.plan([1600, 100, 1500, 2, 20], { 0: 1700 });

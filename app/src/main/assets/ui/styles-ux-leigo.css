@@ -161,7 +161,7 @@
   .screen { padding-top: 8px; padding-bottom: 8px; }
   #toolsDrawer .page-intro, #sessionsScreen .page-intro { display: none; }
   /* A explicação dos cartões continua visível em telas baixas. Detalhes permanecem acessíveis pelo toque. */
-  #toolsDrawer .tool-tile .tile-line:not(.reason) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #toolsDrawer[data-page="1"] .tool-tile .tile-line:not(.reason) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .tool-tile h3 { font-size: 20px; }
   .tile-state { font-size: 22px; width: 100%; }
   .tile-go { display: none; }
@@ -423,7 +423,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 @media (max-width: 900px) {
-  #toolsDrawer[data-page="2"] #toolDiagnosticsWorkspace[data-mode="home"]:has(> :nth-child(7)) .tile-line:not(.reason) { font-size: 14px; line-height: 1.2; -webkit-line-clamp: 3; }
+  #toolsDrawer[data-page="2"] #toolDiagnosticsWorkspace[data-mode="home"]:has(> :nth-child(7)) .tile-line:not(.reason) { font-size: 14px; line-height: 1.2; }
   #toolsDrawer[data-page="2"] #toolDiagnosticsWorkspace[data-mode="home"]:has(> :nth-child(7)) .tool-tile h3 { font-size: 15px; line-height: 1.1; }
 }
 @media (max-height: 560px) {
@@ -596,4 +596,17 @@
   #mapGrid .map-ms-header b { font-size: 8px !important; }
   #mapGrid .map-axis-corner small { display: none; }
   #mapGrid .map-axis-corner b { margin: 0; font-size: 8px; line-height: 1; }
+}
+
+/* Nove leituras persistentes. Quebra de linha em telas estreitas sem ocultar sinais. */
+.app-shell .workspace:has(> .live-bar) { grid-template-rows: minmax(44px, auto) minmax(0, 1fr); }
+#liveBar.live-bar { flex-wrap: wrap; gap: 4px; padding-block: 4px; }
+#liveBar .live-cell { min-width: 0; padding: 2px 6px; gap: 4px; white-space: nowrap; }
+#liveBar .live-cell small, #liveBar .live-cell em { font-size: 11px; }
+#liveBar .live-cell b { font-size: 17px; }
+#liveBar .live-source b { font-size: 12px; }
+@media (max-width: 700px) {
+  #liveBar .live-cell { padding-inline: 4px; }
+  #liveBar .live-cell b { font-size: 14px; }
+  #liveBar .live-cell small, #liveBar .live-cell em { font-size: 10px; }
 }
