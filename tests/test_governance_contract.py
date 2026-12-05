@@ -1,4 +1,5 @@
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -78,7 +79,12 @@ class StableRepositoryContract(unittest.TestCase):
         self.assertEqual([], [path for path in required if not (ROOT / path).is_file()])
 
     def test_no_committed_signing_material_or_plain_secrets(self):
-        forbidden = list(ROOT.rglob("*.jks")) + list(ROOT.rglob("*.keystore"))
+        forbidden = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "*.jks", "*.keystore"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.splitlines()
         self.assertEqual([], forbidden)
         suspicious_names = ["keystore.properties", ".env", "secrets.properties"]
         committed = [name for name in suspicious_names if (ROOT / name).exists()]

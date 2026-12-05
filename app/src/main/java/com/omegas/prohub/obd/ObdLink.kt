@@ -67,7 +67,7 @@ class ObdLink(private val context: Context, private val sink: (String, JSONObjec
                                 val b = busySince
                                 if (b != 0L && SystemClock.elapsedRealtime() - b > 4000) { runCatching { s.close() }; break }
                             }
-                        } catch (_: InterruptedException) {}
+                        } catch (_: InterruptedException) { /* encerramento solicitado da vigia */ }
                     }, "omegas-obd-dog").also { d -> d.isDaemon = true; d.start() }
                     try { poll(it, dev) } finally { busySince = 0L; dog.interrupt() }
                 }

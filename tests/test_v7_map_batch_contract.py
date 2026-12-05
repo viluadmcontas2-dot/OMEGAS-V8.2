@@ -59,9 +59,10 @@ class V8MapBatchContract(unittest.TestCase):
     def test_success_requires_every_cell_confirmed(self):
         self.assertIn("failure == null && completedCells == plan.totalCells", self.bridge)
         self.assertIn('.put("state", "BATCH_CONFIRMED")', self.bridge)
-        self.assertIn('.put("acked", true)', self.bridge)
-        self.assertIn('.put("readbackValid", false)', self.bridge)
-        self.assertIn('.put("readbackValid", readbackValid)', self.bridge)
+        outcome = self.bridge.split('internal fun writeOutcome(', 1)[1].split('internal enum class WriteOutcome', 1)[0]
+        self.assertIn('status.optJSONObject("details")?.optBoolean("readbackValid") == true', outcome)
+        self.assertIn('when (writeOutcome(writer))', self.bridge)
+        self.assertIn('.put("readbackValid", true)', self.bridge)
         self.assertIn('.put("humanConfirmed", true)', self.bridge)
 
     def test_partial_failure_is_explicit(self):
