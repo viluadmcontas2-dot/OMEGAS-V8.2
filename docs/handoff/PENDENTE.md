@@ -7,6 +7,12 @@ O app lê a MP48 e o OBD. Não grava mapa, curva, K, reset nem atuação (`docs/
 
 Regras permanentes: `docs/REGRAS-DO-DONO.md` e `AGENTS.md`. Quem é o dono e como pede: `CONTEXTO-DO-DONO.md`. Histórico de documentos antigos: `docs/archive/HANDOFF-2026-10.md`. Item feito sai daqui (fica no `git log`); nenhuma pendência aberta pode sumir sem ser feita ou bloqueada com causa.
 
+## Estado 2026-12-05 (próximo passo exato)
+- Mergeados: #205 (regras e mandato) e #207 (correção de CI da reconciliação, base `reconciliacao-master-20261205`).
+- #206 (base `OMEGASCANONICO`, head `reconciliacao-master-20261205` em `86a3adc`): CI verde nos 6 jobs; ainda é rascunho.
+- Próximo passo exato: marcar #206 como pronto para revisão e fazer o merge dele na `OMEGASCANONICO` (um clique em "Merge pull request" → "Confirm merge", feito pelo dono, porque o modo automático bloqueia merge).
+- Depois do merge: Prioridade 0 (sugestão adaptativa e os 5 campos do anti-apagão com comprovação), conforme a lista abaixo.
+
 ## Estado verificado (2026-10-20)
 - Branch canônica `OMEGASCANONICO`. Último APK oficial: v14, commit `404e83f`, `apk.yml` run 39435537729 (exige `build_apk=true`), SHA-256 `1abe83266aa25b31ea1173a03aade0e4ba53bb577115415ddec8d663511e3dc3`. CI de 6 jobs verde nesse commit. Não provado no aparelho (USB e WebView reais). Detalhes de APKs: `STATUS.md`.
 - Anti-apagão grava em UMA chamada nativa (`applyAntiStalloFlag` / `applyAntiStalloValues`: ler, gravar e reler numa só etapa MANUAL_WRITE). Prepare/confirm ficou só como reserva da ponte.
