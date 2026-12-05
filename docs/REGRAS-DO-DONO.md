@@ -16,7 +16,7 @@ Branch canônica: `OMEGASCANONICO` (padrão do GitHub). Estado vivo: `docs/hando
 3. Reset nunca pausa o aprendizado (`reset-nunca-pausa-aprendizado`). Reset completo (`RESET_ALL`) não é exposto.
 4. Desconhecido = "—", nunca 0. "Gravado" só com leitura de volta igual.
 5. Erro de transporte ≠ erro da central. Decisão por evidência, nunca por relógio.
-6. **Nenhuma hipótese na tela (dono, 2026-12-05).** Só aparece o que é fato comprovado (OBS-FIO, OBS-COD ou DERIVADO de dado medido). Nada INFERIDO ou DESCONHECIDO, nem rotulado como "não comprovado". Se o efeito de um número não está provado, o app não mostra o número nem explica o efeito; o que não é provado fica só nos documentos de pesquisa.
+6. **Comprovar, não esconder (dono, 2026-12-05).** Nenhuma hipótese é apresentada como fato. Todo número ou efeito que aparece na tela é comprovado (medido no fio, lido do código original, ou calculado de dado medido) ou tem a fonte e o grau de certeza escritos em linguagem simples. O objetivo é comprovar o que falta, não apagar: o app e o código se autoexplicam, com texto objetivo, didático e claro para leigo.
 
 Cada trava tem teste (a 6 vale por revisão de texto). Mudar trava só com ordem escrita do dono.
 

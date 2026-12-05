@@ -17,7 +17,7 @@ Este arquivo guarda só o mandato, as travas, um mapa do código e fatos já pro
 
 `@Codex Engineering Guardrails` + Superpowers aplicável. Mudança de comportamento: `evidência → RED válido → correção mínima → GREEN focado → revisão do diff → CI remota no SHA`, com EV-id. Não chamar de PASS o teste que não exercitou o comportamento.
 
-**Gate global de realidade** (tudo que depende de central/MP48/telemetria): teste estático é apoio, não prova. Cadeia: `corpus real → replay determinístico → bridge → WebView renderizado → PNG`. Hipótese (INFERIDO) nunca aparece na tela. Validação física só com a central real e o dono.
+**Gate global de realidade** (tudo que depende de central/MP48/telemetria): teste estático é apoio, não prova. Cadeia: `corpus real → replay determinístico → bridge → WebView renderizado → PNG`. Hipótese (INFERIDO) nunca aparece como fato na tela. Validação física só com a central real e o dono.
 
 ## Travas que NÃO caem (cada uma tem teste)
 
@@ -25,7 +25,7 @@ Este arquivo guarda só o mandato, as travas, um mapa do código e fatos já pro
 - Curva K entre 0,8 e 1,8 (`KFactorProtocol.MAX_WRITE_FACTOR`); Mapa K > 200 ⇒ K ≤ 1,5. Testes: `app/src/test/java/com/omegas/prohub/calibration/KFactorManualPlannerTest.kt`, `app/src/test/java/com/omegas/prohub/autocal/AutoMatchKFactorDraftTest.kt`, `tests/ui/curva-k-arrasto.test.cjs`.
 - `reset-nunca-pausa-aprendizado`: após qualquer reset, `AUTO_CAL_ENABLE` é religado até leitura de volta = 1, mesmo em timeout/NAK. Testes: `app/src/test/java/com/omegas/prohub/autocal/ResetNuncaPausaAprendizadoTest.kt`, `tests/test_reset_nunca_pausa_aprendizado.py`.
 - `RESET_ALL` não é exposto; só o reset do GNV (`02 24 04 02`), com backup antes e leitura de volta.
-- Nenhuma hipótese na tela (dono, 2026-12-05): só fato comprovado; INFERIDO e DESCONHECIDO não aparecem, nem rotulados.
+- Comprovar, não esconder (dono, 2026-12-05): nenhuma hipótese apresentada como fato; cada efeito na tela é comprovado ou tem fonte e certeza em linguagem clara. Texto objetivo e didático; o app se autoexplica.
 - Desconhecido = "—", nunca 0. "Gravado" só com leitura de volta igual. Erro de transporte ≠ erro da central. Decisão por evidência, nunca por relógio.
 
 Comportamento atual com teste, revisável pelo mandato (não é trava): `autocal-sem-leitura-anterior` (`tests/ui/autocal-sem-leitura-anterior.test.cjs`); 1 toque sem janela com Desfazer no cartão (`tests/ui/anti-apagao-toque-real.test.cjs`).
