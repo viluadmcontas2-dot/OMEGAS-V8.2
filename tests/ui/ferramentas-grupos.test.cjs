@@ -15,7 +15,7 @@ test.after(async () => { if (browser) await browser.close(); });
 const VIEWPORTS = { '1280x720': { width: 1280, height: 720 }, '1024x600': { width: 1024, height: 600 }, '800x480': { width: 800, height: 480 } };
 // cartão da tela inicial -> grupo que abre e cartões que PRECISAM estar na mesma página
 const GROUPS = [
-  { open: 'valores', group: 'valores', must: ['anti', 'av-0'], edit: 1 },
+  { open: 'valores', group: 'valores', must: ['anti', 'av-0'], edit: 5 },
   { open: 'volta', group: 'volta', must: ['volta-liga', 'volta-mbar', 'volta-espera'], edit: 2 },
   { open: 'troca', group: 'troca', must: ['giri-cambio', 'FLAG_CONF1-1-1', 'FLAG_CONF2-0-2'], edit: 0 },
   { open: 'corte', group: 'troca', must: ['giri-cambio'], edit: 0 },
@@ -92,7 +92,8 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
               assert.equal(c.pencil, false, `${where} ${c.id}: só leitura não tem lápis`);
               assert.ok(c.ro, `${where} ${c.id}: diz "Só leitura"`);
               assert.ok(c.valFont >= 22, `${where} ${c.id}: valor ≥ 22 px (${c.valFont})`);
-              if (central !== 'com dados') assert.match(c.text, /—/, `${where} ${c.id}: sem leitura mostra "—", nunca 0`);
+              // 'queda-ajuste-ecu' lê o vetor ANTI_STALLO, que a bancada já entrega em 'lendo': mostrar o número lido é correto (dono: só "—" quando NÃO há leitura).
+              if (central !== 'com dados' && !(central === 'lendo' && c.id === 'queda-ajuste-ecu')) assert.match(c.text, /—/, `${where} ${c.id}: sem leitura mostra "—", nunca 0`);
             }
             assert.doesNotMatch(c.text, /\bECU\b/, `${where}: "central", nunca "ECU"`);
           }

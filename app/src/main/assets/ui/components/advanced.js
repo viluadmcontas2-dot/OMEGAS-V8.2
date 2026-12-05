@@ -533,12 +533,12 @@
         cards: `${anti ? this.switchCardHtml(anti, ' grp-card grp-switch') : ''}
             ${this.V.FIELDS.map(f => this.cardHtml(f, values)).join('')}
             <aside class="vv-info grp-card" data-kind="info" data-item="queda-agora" data-live-drop aria-label="Queda de rotação agora">
-              <p class="vv-sug-title"><b>Queda de rotação agora: <span data-live-drop-now>—</span> rpm/ciclo</b></p>
-              <p class="vv-sug-short">Pior queda nos últimos 20 s: <b data-live-drop-worst>—</b> rpm/ciclo. É a mesma medida dos números “queda” acima: compare com eles.</p>
+              <p class="vv-sug-title"><b>Queda de rotação agora: <span data-live-drop-now>—</span> rpm por 2 voltas</b></p>
+              <p class="vv-sug-short">Pior queda nos últimos 20 s: <b data-live-drop-worst>—</b> rpm por 2 voltas. É a mesma medida dos números “queda” acima: compare com eles.</p>
             </aside>
             ${this.readCardHtml({ id: 'queda-ajuste-ecu', label: 'Queda para agir · ajuste da central',
               value: this.V.num(this.usb() ? this.V.valuesOf(this.param('ANTI_STALLO'))?.[1] : null),
-              unit: 'bruto', hint: 'Valor lido da central. A unidade do ajuste ainda não foi confirmada.' })}
+              unit: 'rpm por 2 voltas', hint: 'Valor lido da central. O efeito de mudar este número ainda não foi comprovado no carro.' })}
             <aside class="vv-info vv-sug grp-card" data-kind="info" data-item="viagem" data-state="neutral" aria-label="Análise da viagem">
               <p class="vv-sug-title"><b>${Number.isInteger(sug.quedas) ? `${sug.quedas} quedas fortes na viagem` : 'Sua última viagem'}</b></p>
               <p class="vv-sug-short">Ainda sem novo ajuste.</p>

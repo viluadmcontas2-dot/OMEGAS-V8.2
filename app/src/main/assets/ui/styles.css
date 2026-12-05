@@ -29,7 +29,7 @@ button{touch-action:manipulation}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:disabled{opacity:.42;cursor:not-allowed}
 small{font-size:10px;line-height:1.2;letter-spacing:.09em;color:var(--dim);font-weight:800}
-.app-shell{zoom:var(--fit,1);width:calc(100vw / var(--fit,1));height:calc(100vh / var(--fit,1));display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--nav-height);background:var(--bg);overflow:hidden}
+.app-shell{width:100vw;height:100vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--nav-height);background:var(--bg);overflow:hidden}
 .side-rail{grid-column:1;grid-row:2;min-width:0;background:var(--rail);border-top:1px solid var(--line);padding:8px 14px;display:flex;flex-direction:row;align-items:center;gap:14px;contain:layout paint style}
 .brand-block{display:flex;align-items:center;gap:11px;flex:0 0 auto;padding:0 8px 0 0}
 .brand-mark{width:34px;height:34px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;font-size:22px;font-weight:900;color:var(--accent)}
@@ -242,6 +242,3 @@ small{font-size:10px;line-height:1.2;letter-spacing:.09em;color:var(--dim);font-
 .live-verify[data-phase="checking"] i { opacity: .55; }
 .live-verify[data-phase="fixing"], .live-verify[data-phase="failed"] { color: #d99a1e; opacity: 1; cursor: pointer; }
 
-/* Curva K em paisagem: o painel do ponto rola e o botao "Gravar na central" fica sempre visivel (dono, 2026-11-30) */
-.curve-editor-panel{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.curve-editor-panel #curveReviewButton{position:sticky;bottom:0;z-index:3;box-shadow:0 -10px 14px -6px var(--surface,#0b1220)}

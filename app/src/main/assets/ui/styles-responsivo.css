@@ -367,3 +367,26 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
     line-height: 1;
   }
 }
+
+/* 800x480 (multimídia): compactar para nada ficar cortado por cartão com overflow:hidden. */
+@media (max-width: 900px) and (max-height: 520px) {
+  /* Mapa K: a ação "Gravar na central" cabe inteira dentro do painel. */
+  .map-screen .map-editor-panel { padding: 5px 7px; gap: 3px; }
+  .map-screen .map-editor-panel > .safety-copy { padding: 3px 7px; }
+  .map-screen .map-editor-panel > .safety-copy span { display: none; }
+  /* Ferramentas pág. 2: cartão com título, uma linha de apoio e ação de 60px. */
+  #toolsDrawer[data-page="2"] .tool-tile .tile-line:not(.reason) { font-size: 15px; line-height: 1.12; }
+  #toolsDrawer[data-page="2"] .tool-tile h3 { font-size: 17px; }
+  /* Sessões: cartão de gravação compacto, botão principal visível. */
+  .sess-rec { padding: 8px 12px; gap: 3px; }
+  .sess-rec h3 { font-size: 20px; }
+  .sess-rec .tile-line { font-size: 16px; line-height: 1.15; }
+  .sess-rec .sess-main { min-height: 64px; }
+}
+@media (max-width: 900px) and (max-height: 520px) {
+  #toolsDrawer[data-page="1"] .tool-tile .tile-line:not(.reason) { font-size: 15px; line-height: 1.22; }
+}
+@media (max-width: 900px) and (max-height: 520px) {
+  #toolsDrawer[data-page="2"] .tool-tile { padding-bottom: 4px; }
+  #toolsDrawer[data-page="2"] .tool-tile .tile-action { min-height: 56px; padding-block: 2px; }
+}
