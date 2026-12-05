@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.omegas.prohub.autocal.AutoCalJavascriptBridge
 import com.omegas.prohub.service.TelemetryForegroundService
 import com.omegas.prohub.autocal.AutoCalJavascriptBridge
 import com.omegas.prohub.web.HubJavascriptBridge
@@ -67,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     private var v7Bridge: V7JavascriptBridge? = null
     private var autoCalBridge: AutoCalJavascriptBridge? = null
     private var powerBridge: PowerJavascriptBridge? = null
+    private var autoCalBridge: AutoCalJavascriptBridge? = null
 
     private val exportDataLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip"),
@@ -295,6 +297,8 @@ class MainActivity : AppCompatActivity() {
         jsBridge?.destroy()
         jsBridge = null
         v7Bridge?.destroy()
+        autoCalBridge?.destroy()
+        autoCalBridge = null
         v7Bridge = null
         autoCalBridge?.destroy()
         autoCalBridge = null
@@ -305,6 +309,7 @@ class MainActivity : AppCompatActivity() {
             try { webView.removeJavascriptInterface("OmegasV7") } catch (_: Exception) { /* tela fechando */ }
             try { webView.removeJavascriptInterface("OmegasAutoCal") } catch (_: Exception) { /* tela fechando */ }
             try { webView.removeJavascriptInterface("OmegasPower") } catch (_: Exception) { /* tela fechando */ }
+            try { webView.removeJavascriptInterface("OmegasAutoCal") } catch (_: Exception) { /* tela fechando */ }
             try { webView.destroy() } catch (_: Exception) { /* tela fechando */ }
         }
         super.onDestroy()
@@ -359,10 +364,13 @@ class MainActivity : AppCompatActivity() {
         v7Bridge = V7JavascriptBridge(this)
         autoCalBridge = AutoCalJavascriptBridge(this)
         powerBridge = PowerJavascriptBridge(this)
+        val autoCal = AutoCalJavascriptBridge(this)
+        autoCalBridge = autoCal
         webView.addJavascriptInterface(jsBridge!!, "OmegasNative")
         webView.addJavascriptInterface(v7Bridge!!, "OmegasV7")
         webView.addJavascriptInterface(autoCalBridge!!, "OmegasAutoCal")
         webView.addJavascriptInterface(powerBridge!!, "OmegasPower")
+        webView.addJavascriptInterface(autoCal, "OmegasAutoCal")
         webView.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
                 consoleMessage?.let {

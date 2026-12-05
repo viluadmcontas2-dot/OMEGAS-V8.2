@@ -1,11 +1,11 @@
 package com.omegas.prohub.calibration
 
+import com.omegas.prohub.util.AtomicJsonFile
 import com.omegas.prohub.ecu.Mp48Protocol
 import com.omegas.prohub.ecu.Mp48SerialScheduler
 import com.omegas.prohub.ecu.Mp48SerialUnit
 import com.omegas.prohub.ecu.Mp48WorkClass
 import com.omegas.prohub.usb.UsbProtocolReply
-import com.omegas.prohub.util.AtomicJsonFile
 import com.omegas.prohub.util.RingLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -34,7 +34,6 @@ class KWriteManager(
     private val onConfirmedBatch: (JSONObject) -> Unit = {},
     /** Mapa K lido por inteiro pelo dono (leitura manual): vai para a sessão exportada (tipo k_read_map). */
     private val onMapRead: (JSONObject) -> Unit = {},
-    private val busy: OwnedBusyLock = OwnedBusyLock(),
 ) {
     companion object {
         const val MAP_K_ADDRESS = 0x0054
@@ -51,6 +50,7 @@ class KWriteManager(
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "omegas-k-writer").apply { isDaemon = true }
     }
+    private val busy = OwnedBusyLock()
     private val historyFile = File(runtimeRoot, "k_write_history.json")
     private val cacheFile = File(runtimeRoot, "k_map_cache.json")
     private val safetyFile = File(runtimeRoot, "k_write_safety.json")
@@ -225,17 +225,13 @@ class KWriteManager(
                 .put("extraRow", extraRow)
                 .put("allRows", allRows)
             AtomicJsonFile.write(cacheFile, cache.toString(2), keepBackup = false)
-            try { onConfirmedWrite() } catch (error: Exception) {
-                log.add("WARN", "K-WRITE", "Mapa confirmado; notificação falhou: ${error.message}")
-            }
+            try { onConfirmedWrite() } catch (_: Exception) {}
             try {
                 onMapRead(
                     JSONObject().put("hash", hash).put("updatedAt", now).put("sessionId", expectedSessionId)
                         .put("axes", axes).put("rows", visibleRows).put("extraRow", extraRow),
                 )
-            } catch (error: Exception) {
-                log.add("WARN", "K-WRITE", "Mapa lido; notificação falhou: ${error.message}")
-            }
+            } catch (_: Exception) {}
             val details = JSONObject()
                 .put("hash", hash)
                 .put("updatedAt", now)
@@ -290,9 +286,7 @@ class KWriteManager(
     }
 
     /** Gravação direta, sem limite de passo nem pausa (dono, 16/10): só a conferência (readback) a encerra. */
-    fun startBatchWrite(
-        cells: JSONArray, reason: String = "Calibração manual", onVerified: (JSONObject) -> Unit = {},
-    ): JSONObject {
+    fun startBatchWrite(cells: JSONArray, reason: String = "Calibração manual"): JSONObject {
         if (insertionStateUnknown.get()) return safetyError()
         if (cells.length() !in 1..MAX_BATCH_CELLS) return error("Selecione entre 1 e $MAX_BATCH_CELLS células")
         val normalized = JSONArray()
@@ -324,7 +318,7 @@ class KWriteManager(
         update("BATCH_QUEUED", "Alteração enfileirada entre telemetrias", 0,
             JSONObject().put("adjustmentId", adjustmentId).put("cells", normalized))
         executor.execute {
-            executeBatch(adjustmentId, normalized, reason, expectedSessionId, token, onVerified)
+            executeBatch(adjustmentId, normalized, reason, expectedSessionId, token)
         }
         return JSONObject()
             .put("ok", true)
@@ -341,7 +335,6 @@ class KWriteManager(
         reason: String,
         expectedSessionId: Long,
         busyToken: Long,
-        onVerified: (JSONObject) -> Unit,
     ) {
         val startedAt = System.currentTimeMillis()
         val confirmed = JSONArray()
@@ -458,14 +451,9 @@ class KWriteManager(
                 setInsertionSafetyLock(false, "Saída K insertion confirmada em $adjustmentId")
             }
 
-            // A CONFIRMAR com o dono: "Gravado" sai só com ACK, antes da leitura de volta (decisão de 2026-10-19,
-            // exceção à regra "Gravado só depois do readback"). Comportamento mantido de propósito.
-            // Gravar é INSTANTÂNEO (dono, 2026-10-19): todos os ACKs chegaram e a saída do K insertion foi confirmada = "Gravado".
-            // A tela libera na hora; a leitura de volta (1 transação por linha, só as células alteradas) segue em segundo plano
-            // e só avisa na barra do topo se falhar, depois de 1 correção autônoma (regrava só as divergentes).
             acked = true
             setVerify(KBatchVerifyCore.Phase.CHECKING, "", null)
-            update("BATCH_CONFIRMED", "Gravado", 100,
+            update("BATCH_CONFIRMED", "Conferindo na central", 100,
                 JSONObject().put("ok", true).put("calibrationType", "MAP_K").put("adjustmentId", adjustmentId)
                     .put("cells", cells).put("acked", true).put("readbackValid", false))
 
@@ -575,23 +563,16 @@ class KWriteManager(
                 .put("humanConfirmed", true)
                 .put("readbackValid", true)
                 .put("confirmedAt", now)
-            try { onConfirmedWrite() } catch (error: Exception) {
-                log.add("WARN", "K-WRITE", "Mapa confirmado; notificação falhou: ${error.message}")
-            }
+            try { onConfirmedWrite() } catch (_: Exception) {}
             try { onConfirmedBatch(payload) } catch (error: Exception) {
                 log.add("WARN", "K-BATCH", "Lote confirmado; notificação falhou: ${error.message}")
             }
-            synchronized(statusLock) {
-                status.optJSONObject("details")?.takeIf { it.optString("adjustmentId") == adjustmentId }
-                    ?.put("readbackValid", true)
-            }
             setVerify(KBatchVerifyCore.Phase.OK, "", null)
+            update("BATCH_CONFIRMED", "Gravado", 100, payload.put("acked", true))
             log.add("INFO", "K-BATCH", "$adjustmentId confirmado • ${cells.length()} células")
         } catch (error: Exception) {
             if (!historyPersisted && confirmed.length() > 0) {
-                try { appendHistoryBatch(confirmed) } catch (error: Exception) {
-                    log.add("WARN", "K-BATCH", "Falha ao salvar histórico parcial: ${error.message}")
-                }
+                try { appendHistoryBatch(confirmed) } catch (_: Exception) {}
                 historyPersisted = true
             }
             exitInsertionOnce("saída K insertion após falha")
@@ -602,9 +583,7 @@ class KWriteManager(
                         val verified = readRow(row, "recuperação da linha K[$row]", expectedSessionId)
                         updateCacheLine(row, verified, "ECU_PARTIAL_RECOVERY_NATIVE")
                         recovery.put(row.toString(), JSONArray(verified.map { it.toInt() and 0xFF }))
-                    } catch (error: Exception) {
-                        log.add("WARN", "K-BATCH", "Falha ao conferir linha $row durante recuperação: ${error.message}")
-                    }
+                    } catch (_: Exception) {}
                 }
             }
             val stale = loadCache().put("sessionConfirmed", false)
@@ -620,13 +599,8 @@ class KWriteManager(
             log.add("ERROR", "K-BATCH", "$adjustmentId interrompido: ${error.message}")
         } finally {
             // Só chega aqui com o K insertion marcado se algo fora de Exception escapou do catch.
-            try {
-                exitInsertionOnce("saída segura K insertion")
-            } finally {
-                val result = JSONObject(statusJson())
-                releaseBusy(busyToken)
-                onVerified(result)
-            }
+            exitInsertionOnce("saída segura K insertion")
+            releaseBusy(busyToken)
         }
     }
 

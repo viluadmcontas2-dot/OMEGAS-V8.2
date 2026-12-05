@@ -1,12 +1,12 @@
 package com.omegas.prohub.calibration
 
+import com.omegas.prohub.util.AtomicJsonFile
 import com.omegas.prohub.ecu.KFactorProtocol
 import com.omegas.prohub.ecu.Mp48Protocol
 import com.omegas.prohub.ecu.Mp48SerialScheduler
 import com.omegas.prohub.ecu.Mp48SerialUnit
 import com.omegas.prohub.ecu.Mp48WorkClass
 import com.omegas.prohub.usb.UsbProtocolReply
-import com.omegas.prohub.util.AtomicJsonFile
 import com.omegas.prohub.util.RingLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -34,7 +34,6 @@ class KFactorManager(
     private val publishManualBackup: (File) -> JSONObject = {
         JSONObject().put("ok", true).put("published", false)
     },
-    private val busy: OwnedBusyLock = OwnedBusyLock(),
 ) {
     companion object {
         const val MAX_BATCH_POINTS = KFactorProtocol.POINT_COUNT
@@ -45,6 +44,7 @@ class KFactorManager(
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "omegas-k-factor-writer").apply { isDaemon = true }
     }
+    private val busy = OwnedBusyLock()
     private val cacheFile = File(runtimeRoot, "k_factor_cache.json")
     private val historyFile = File(runtimeRoot, "k_factor_history.json")
     private val backupDir = File(runtimeRoot, "k_factor_backups").apply { mkdirs() }
@@ -77,7 +77,7 @@ class KFactorManager(
      * mesmo alvo (MUL_ACT 0x0161, Q14 0x4000) e acrescenta ACK + readback.
      * VECT_AUTOCAL_EE é uma superfície distinta e não é o alvo deste reset.
      */
-    fun startResetToNeutral(reason: String = "Neutralizar MUL_ACT live em 1.0 · OMEGAS", onVerified: (JSONObject) -> Unit = {}): JSONObject {
+    fun startResetToNeutral(reason: String = "Neutralizar MUL_ACT live em 1.0 · OMEGAS"): JSONObject {
         val expectedSessionId = try { currentSessionId() } catch (error: Exception) {
             return error(error.message ?: "USB desconectado")
         }
@@ -125,7 +125,7 @@ class KFactorManager(
                     )
                 } else {
                     delegated = true
-                    executeBatch(resetId, points, reason, expectedSessionId, token, onVerified)
+                    executeBatch(resetId, points, reason, expectedSessionId, token)
                 }
             } catch (error: Exception) {
                 update(
@@ -135,11 +135,7 @@ class KFactorManager(
                     JSONObject().put("resetId", resetId),
                 )
             } finally {
-                if (!delegated) {
-                    val result = JSONObject(statusJson())
-                    releaseBusy(token)
-                    onVerified(result)
-                }
+                if (!delegated) releaseBusy(token)
             }
         }
         return JSONObject()
@@ -187,9 +183,7 @@ class KFactorManager(
                 .put("hash", curveHash)
             AtomicJsonFile.write(cacheFile, cache.toString(2), keepBackup = false)
             update("CURVE_SYNCED", "Curva K factor confirmada pela ECU", 100, cache)
-            try { onCurveRead(JSONObject(cache.toString())) } catch (error: Exception) {
-                log.add("WARN", "K-FACTOR", "Curva lida; notificação falhou: ${error.message}")
-            }
+            try { onCurveRead(JSONObject(cache.toString())) } catch (_: Exception) {}
             JSONObject(cache.toString()).put("ok", true).put("manualOnly", true)
         } catch (error: Exception) {
             update("FAILED", error.message ?: "Falha ao ler K factor", 100)
@@ -331,9 +325,7 @@ class KFactorManager(
         }
     }
 
-    fun startBatchWrite(
-        points: JSONArray, reason: String = "Ajuste manual assistido", onVerified: (JSONObject) -> Unit = {},
-    ): JSONObject {
+    fun startBatchWrite(points: JSONArray, reason: String = "Ajuste manual assistido"): JSONObject {
         if (points.length() !in 1..MAX_BATCH_POINTS) {
             return error("Selecione entre 1 e $MAX_BATCH_POINTS pontos")
         }
@@ -373,7 +365,7 @@ class KFactorManager(
             0,
             JSONObject().put("adjustmentId", adjustmentId).put("points", normalized),
         )
-        executor.execute { executeBatch(adjustmentId, normalized, reason, expectedSessionId, token, onVerified) }
+        executor.execute { executeBatch(adjustmentId, normalized, reason, expectedSessionId, token) }
         return JSONObject()
             .put("ok", true)
             .put("started", true)
@@ -386,10 +378,7 @@ class KFactorManager(
 
     fun close() = executor.shutdownNow()
 
-    private fun executeBatch(
-        adjustmentId: String, points: JSONArray, reason: String, expectedSessionId: Long,
-        busyToken: Long, onVerified: (JSONObject) -> Unit,
-    ) {
+    private fun executeBatch(adjustmentId: String, points: JSONArray, reason: String, expectedSessionId: Long, busyToken: Long) {
         val startedAt = System.currentTimeMillis()
         val confirmed = JSONArray()
         var initialHash = ""
@@ -472,13 +461,9 @@ class KFactorManager(
                 live
             }
 
-            // A CONFIRMAR com o dono: "Gravado" sai só com ACK, antes da leitura de volta (decisão de 2026-10-19,
-            // exceção à regra "Gravado só depois do readback"). Comportamento mantido de propósito.
-            // Gravar é INSTANTÂNEO (dono, 2026-10-19): ACK de todos os pontos = "Gravado". A leitura de volta do vetor inteiro
-            // (1 transação) segue em segundo plano; divergiu = regrava só os pontos divergentes 1 vez e relê; falhou = aviso na barra.
             acked = true
             setVerify(KBatchVerifyCore.Phase.CHECKING, "")
-            update("BATCH_CONFIRMED", "Gravado", 100,
+            update("BATCH_CONFIRMED", "Conferindo na central", 100,
                 JSONObject().put("ok", true).put("calibrationType", "K_FACTOR").put("adjustmentId", adjustmentId)
                     .put("points", points).put("acked", true).put("readbackValid", false))
 
@@ -566,20 +551,15 @@ class KFactorManager(
             try { onConfirmedBatch(payload) } catch (error: Exception) {
                 log.add("WARN", "K-FACTOR", "Curva confirmada; notificação falhou: ${error.message}")
             }
-            synchronized(statusLock) {
-                status.optJSONObject("details")?.takeIf { it.optString("adjustmentId") == adjustmentId }
-                    ?.put("readbackValid", true)
-            }
             setVerify(KBatchVerifyCore.Phase.OK, "")
+            update("BATCH_CONFIRMED", "Gravado", 100, payload.put("acked", true))
             log.add("INFO", "K-FACTOR", "$adjustmentId confirmado • ${points.length()} pontos")
         } catch (error: Exception) {
             if (!historyPersisted && confirmed.length() > 0) {
                 try {
                     appendHistoryBatch(confirmed)
                     historyPersisted = true
-                } catch (historyError: Exception) {
-                    log.add("WARN", "K-FACTOR", "Falha ao salvar histórico parcial: ${historyError.message}")
-                }
+                } catch (_: Exception) {}
             }
             val stale = loadCache().put("sessionConfirmed", false)
             AtomicJsonFile.write(cacheFile, stale.toString(2), keepBackup = false)
@@ -595,9 +575,7 @@ class KFactorManager(
             )
             log.add("ERROR", "K-FACTOR", "$adjustmentId interrompido: ${error.message}")
         } finally {
-            val result = JSONObject(statusJson())
             releaseBusy(busyToken)
-            onVerified(result)
         }
     }
 

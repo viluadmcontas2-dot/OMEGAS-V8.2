@@ -4,9 +4,6 @@
 
     <uses-feature android:name="android.hardware.usb.host" android:required="true" />
 
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -34,12 +31,11 @@
         android:theme="@style/Theme.OmegasProHub"
         android:usesCleartextTraffic="false">
 
+
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density|fontScale"
-            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:exported="true"
-            android:screenOrientation="sensorLandscape"
             android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -54,13 +50,6 @@
         </activity>
 
         <!-- connectedDevice: a permissão de execução é a da USB da central (UsbManager); o app não usa Bluetooth nem rede -->
-        <receiver android:name=".obd.AutoStart" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-                <action android:name="com.omegas.lab.START" />
-            </intent-filter>
-        </receiver>
         <service
             android:name=".service.TelemetryForegroundService"
             tools:ignore="ForegroundServicePermission"

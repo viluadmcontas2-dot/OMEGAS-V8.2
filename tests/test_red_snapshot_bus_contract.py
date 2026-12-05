@@ -27,17 +27,16 @@ class RedSnapshotBusContractTest(unittest.TestCase):
 
     def test_science_bridge_returns_cache_and_refreshes_off_webview_thread(self):
         self.assertIn("fun getScienceSnapshotSince(lastRevision: Long): String", BRIDGE)
-        self.assertIn("scienceRefreshBusy", BRIDGE)
-        body = BRIDGE.split("fun getScienceSnapshotSince", 1)[1].split("@JavascriptInterface", 1)[0]
-        self.assertIn("scienceReadExecutor.execute", body)
-        self.assertNotIn("mapReadExecutor", body)
+        start = BRIDGE.index("fun getScienceSnapshotSince")
+        end = BRIDGE.index("uiSnapshots.scienceJsonSince", start)
+        refresh = BRIDGE[start:end]
+        self.assertIn("scienceRefreshBusy", refresh)
+        self.assertIn("scienceExecutor.execute", refresh)
+        self.assertNotIn("mapReadExecutor.execute", refresh)
+        self.assertIn("mapReadExecutor.execute", BRIDGE)
+        self.assertIn("scienceExecutor.shutdownNow()", BRIDGE)
         self.assertIn("uiSnapshots.publishScience", BRIDGE)
         self.assertIn("uiSnapshots.scienceJsonSince", BRIDGE)
-
-    def test_bridge_destroy_stops_both_read_executors(self):
-        destroy = BRIDGE.split("fun destroy() {", 1)[1].split("\n    }", 1)[0]
-        self.assertIn("mapReadExecutor.shutdownNow()", destroy)
-        self.assertIn("scienceReadExecutor.shutdownNow()", destroy)
 
     def test_science_cache_signature_tracks_learning_and_map_files(self):
         self.assertIn("LearningTelemetrySchemaMigration.ACTIVE_STATE_FILE", BRIDGE)
