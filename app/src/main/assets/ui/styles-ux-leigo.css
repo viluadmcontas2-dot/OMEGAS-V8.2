@@ -161,7 +161,7 @@
   .screen { padding-top: 8px; padding-bottom: 8px; }
   #toolsDrawer .page-intro, #sessionsScreen .page-intro { display: none; }
   /* A explicação dos cartões continua visível em telas baixas. Detalhes permanecem acessíveis pelo toque. */
-  #toolsDrawer .tool-tile .tile-line:not(.reason) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #toolsDrawer[data-page="1"] .tool-tile .tile-line:not(.reason) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .tool-tile h3 { font-size: 20px; }
   .tile-state { font-size: 22px; width: 100%; }
   .tile-go { display: none; }
@@ -423,7 +423,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 @media (max-width: 900px) {
-  #toolsDrawer[data-page="2"] #toolDiagnosticsWorkspace[data-mode="home"]:has(> :nth-child(7)) .tile-line:not(.reason) { font-size: 14px; line-height: 1.2; -webkit-line-clamp: 3; }
+  #toolsDrawer[data-page="2"] #toolDiagnosticsWorkspace[data-mode="home"]:has(> :nth-child(7)) .tile-line:not(.reason) { font-size: 14px; line-height: 1.2; }
   #toolsDrawer[data-page="2"] #toolDiagnosticsWorkspace[data-mode="home"]:has(> :nth-child(7)) .tool-tile h3 { font-size: 15px; line-height: 1.1; }
 }
 @media (max-height: 560px) {
