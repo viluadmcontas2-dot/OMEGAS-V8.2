@@ -1,2 +1,2 @@
-OMEGAS — canônica: OMEGASCANONICO. Regras completas do dono: docs/REGRAS-DO-DONO.md (contrato: AGENTS.md; estado vivo: docs/handoff/PENDENTE.md).
-GRAPHIFY SEMPRE (`graphify query` antes de buscar; toda descoberta vira nó) · EFICIÊNCIA SEM PERDER FUNÇÃO NEM POTÊNCIA · mockup antes de reformar tela · nunca remover botão sem avisar · travas de escrita da central: ver o doc.
+OMEGAS — canônica: OMEGASCANONICO. Mandato do dono (2026-12-05) e regras completas: docs/REGRAS-DO-DONO.md (contrato: AGENTS.md; estado vivo: docs/handoff/PENDENTE.md).
+Preferências antigas de UI e processo REVOGADAS · travas que não caem: nunca grava sozinho (toque + ACK + leitura de volta), curva K 0,8–1,8, mapa > 200 ⇒ K ≤ 1,5, reset nunca pausa o aprendizado, reset completo não exposto, "—" para o desconhecido, "Gravado" só com leitura de volta igual · PNG antes/depois em toda tela · zero APK na missão.
