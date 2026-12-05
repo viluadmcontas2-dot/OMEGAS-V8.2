@@ -160,9 +160,9 @@
       if (box) { const input = box.querySelector('input'); if (input && !input.disabled && event.target !== input) input.focus(); return; }
       const stepBtn = event.target.closest('[data-adv-step]');
       if (stepBtn && !stepBtn.disabled) { this.stepField(stepBtn.dataset.advStep); return; }
-      // A ação principal também responde ao toque no título e na descrição. Um toque = a ordem (sem prévia nem janela).
-      const t = event.target.closest('button') ||
-        (event.target.closest('#toolAdvanced [data-card="anti"]') ? this.host.querySelector('[data-adv-switch]') : null);
+      // Só o botão de verdade age. Tocar no título ou na descrição do cartão NÃO liga nem desliga o anti-apagão:
+      // o toque grava na central, e um toque sem querer (rolar a tela, ler o texto) desligava a proteção do motor.
+      const t = event.target.closest('button');
       if (!t || t.disabled) return;
       if (t.matches('[data-adv-switch]')) {
         const entry = this.param('FLAG_CONF3');
