@@ -87,6 +87,10 @@ class TelemetryForegroundService : Service() {
     private val snapshotFrames = FrameCountTrigger(ServiceEventPolicy.FULL_SNAPSHOT_FRAMES)
     /** Reinícios automáticos do núcleo sem quadro válido entre eles: limitados por contagem, por sessão USB. */
     private val restartBudget = EngineRestartBudget()
+    // Uma reabertura por incidente. Trocar de porta não devolve o direito
+    // de tentar: só uma leitura válida nova devolve.
+    private val readTransportReopenAttempted = AtomicBoolean(false)
+    private val readTransportReopenQueued = AtomicBoolean(false)
     @Volatile private var restartLimitLogged = false
     /**
      * D1 (refino depois de cada AutoMatch da ECU): roda no MESMO executor da leitura automática, então nunca disputa a
@@ -246,6 +250,7 @@ class TelemetryForegroundService : Service() {
             onStateChanged = ::stateChanged,
             onTelemetryEvent = ::consumeEngineEvent,
             onEngineExited = ::onEngineExited,
+            onReadHandshakeStalled = ::onReadHandshakeStalled,
             onRawFrame = { telemetry, metrics ->
                 sessionRecorder.recordRawFrame(telemetry.raw, telemetry.capturedAtElapsedMs, metrics.telemetryFrames, metrics.telemetryFailures)
                 eqLearner.offer(telemetry.rpm, telemetry.mapBar, telemetry.petrolMs, telemetry.fuel.wireName, telemetry.rpmPerCycle, System.currentTimeMillis())
@@ -872,6 +877,29 @@ class TelemetryForegroundService : Service() {
     fun nativeAutoCalSnapshotJson(): String =
         if (::nativeAutoCal.isInitialized) nativeAutoCal.latestSnapshotJson().toString() else "{}"
 
+    private fun onReadHandshakeStalled(sessionId: Long) {
+        if (stopping || readTransportReopenAttempted.get() ||
+            !readTransportReopenQueued.compareAndSet(false, true)) return
+        val queued = executeOnScheduler {
+            try {
+                if (stopping || !settings.autoReconnectUsb || !settings.autoStartEngine ||
+                    monitoringPausedByUser || enginePausedByUser || !usb.connected ||
+                    usb.connectionSessionId != sessionId || runtime.ready ||
+                    kWriter.isBusy() || kFactor.isBusy()) return@executeOnScheduler
+                val status = runtime.statusJson()
+                if (status.optInt("handshakeFailures") < 5 || status.optBoolean("handshakeNonRetryable") ||
+                    status.optInt("queuedTransactions") != 0) return@executeOnScheduler
+                if (!readTransportReopenAttempted.compareAndSet(false, true)) return@executeOnScheduler
+                log.add("WARN", "USB", "Porta aberta sem resposta válida; reabrindo somente a leitura da central do gás")
+                usb.reconfigure()
+                handleUsbTransition()
+            } finally {
+                readTransportReopenQueued.set(false)
+            }
+        }
+        if (!queued) readTransportReopenQueued.set(false)
+    }
+
     private fun usbStateChanged() {
         if (stopping) return
         val queued = executeOnScheduler {
@@ -929,6 +957,9 @@ class TelemetryForegroundService : Service() {
             val generationChanged = transition == UsbSessionTransition.GENERATION_CHANGED
             monitoringPausedByUser = false
             if (generationChanged) {
+                // O USB pode cair e voltar entre dois eventos da fila. A porta
+                // nova não deve herdar o leitor nem o trabalho da sessão antiga.
+                if (runtime.running || runtime.stuck) runtime.stop(2)
                 if (sessionRecorder.statusObject().optBoolean("recording")) {
                     sessionRecorder.stop("USB_SESSION_REPLACED")
                 }
@@ -1358,7 +1389,10 @@ class TelemetryForegroundService : Service() {
         }
         val accepted = telemetryStore.updateFromEngineEvent(root) ?: return
         // Quadro válido: o núcleo voltou a entregar dados, o saldo de reinícios automáticos é devolvido.
-        if (usb.connected) restartBudget.onValidFrame(usb.connectionSessionId)
+        if (usb.connected && telemetryStore.sessionId() == usb.connectionSessionId) {
+            restartBudget.onValidFrame(usb.connectionSessionId)
+            readTransportReopenAttempted.set(false)
+        }
         restartLimitLogged = false
         autoReadCalibrationOnce()
         // Sonda do AutoCal a cada N quadros válidos (não a cada quadro: ela é uma transação serial) e retrato da gravação
