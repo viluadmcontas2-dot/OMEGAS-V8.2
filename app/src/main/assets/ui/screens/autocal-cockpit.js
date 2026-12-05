@@ -114,8 +114,14 @@
   }
 
   function nativeZoneFlags(snapshot, key) {
-    const values = vector(snapshot, key).slice(0, 4);
-    return Array.from({ length: 4 }, (_, index) => (finite(values[index]) ?? 0) > 0);
+    const values = field(snapshot, key)?.rawValues;
+    if (!Array.isArray(values) || values.length !== 4) return null;
+    const counts = Array.from({ length: 4 }, (_, index) => {
+      const raw = values[index];
+      return typeof raw === 'number' || (typeof raw === 'string' && raw.trim()) ? finite(raw) : null;
+    });
+    if (counts.some(value => !Number.isInteger(value) || value < 0)) return null;
+    return counts.map(value => value > 0);
   }
 
 
@@ -123,8 +129,9 @@
     const zones = projection?.ok === true && projection?.acquisitionZones && typeof projection.acquisitionZones === 'object'
       ? projection.acquisitionZones[fuel]
       : null;
-    if (!Array.isArray(zones)) return null;
-    return Array.from({ length: 4 }, (_, index) => zones[index] === true);
+    if (!Array.isArray(zones) || zones.length !== 4) return null;
+    const flags = Array.from({ length: 4 }, (_, index) => zones[index]);
+    return flags.every(value => typeof value === 'boolean') ? flags : null;
   }
 
   function scalarValue(snapshot, key) {

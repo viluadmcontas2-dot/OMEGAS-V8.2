@@ -113,14 +113,16 @@ screen.refreshBackups();
 assert.match(nodes.get('curveBackupSelect').innerHTML, /^<option value="">Backups \(2\)<\/option>/);
 assert.equal(nodes.get('curveBackupSelect').disabled, false);
 
-// 6) Lista de propostas sem sub-rolagem: primeiras linhas + "+N pontos · veja no gráfico".
+// 6) Lista de propostas sem sub-rolagem: primeiras linhas + "+N pontos · confira pelo seletor".
 screen.restoreContext = null;
 screen.proposals.clear();
 for (let i = 0; i < 9; i += 1) screen.proposals.set(i, { index: i, currentRaw: 16384, targetRaw: 16548, currentFactor: 1, targetFactor: 1.01, deltaPercent: 1, petrolMs: 1.5 + i });
 screen.renderProposalList();
 const list = nodes.get('curveProposalList').innerHTML;
 assert.equal((list.match(/<div>/g) || []).length, 4);
-assert.match(list, /\+5 pontos · veja no gráfico/);
+assert.match(list, /class="curve-proposal-point">Ponto 1<small>1,50 ms<\/small>/);
+assert.match(list, />Antes: 1,0000; depois: 1,0100</);
+assert.match(list, /\+5 pontos · confira pelo seletor/);
 assert.equal(nodes.get('curveReviewButton').textContent, 'Gravar 9 pontos na central', 'o botão diz o total que será gravado');
 
 // 6) Atualização automática (sem botão Reler): ao reconectar a central lê mesmo com proposta preparada; a cada 15 s só lê se o

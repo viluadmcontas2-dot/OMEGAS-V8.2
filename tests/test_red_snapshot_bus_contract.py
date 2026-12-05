@@ -34,6 +34,11 @@ class RedSnapshotBusContractTest(unittest.TestCase):
         self.assertIn("uiSnapshots.publishScience", BRIDGE)
         self.assertIn("uiSnapshots.scienceJsonSince", BRIDGE)
 
+    def test_bridge_destroy_stops_both_read_executors(self):
+        destroy = BRIDGE.split("fun destroy() {", 1)[1].split("\n    }", 1)[0]
+        self.assertIn("mapReadExecutor.shutdownNow()", destroy)
+        self.assertIn("scienceReadExecutor.shutdownNow()", destroy)
+
     def test_science_cache_signature_tracks_learning_and_map_files(self):
         self.assertIn("LearningTelemetrySchemaMigration.ACTIVE_STATE_FILE", BRIDGE)
         self.assertIn('"learning_v6_evidence.json"', BRIDGE)
