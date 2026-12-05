@@ -100,7 +100,7 @@ test('cinco abas, leituras ao vivo e ícones decorativos cabem em ' + matrix.len
           assert.equal(stats.active, route, what);
           assert.ok(stats.screen > 0, what + ' corpo visível');
           assert.ok(stats.docOverflow <= 1, what + ' sem rolagem horizontal da página');
-          assert.equal(stats.top, 6, what + ' seis leituras no viewport');
+          assert.ok(stats.top >= 6, what + ' ao menos seis leituras inteiras no viewport (barra do topo agora tem também pressões e nível do gás): ' + stats.top);
           assert.ok(stats.buttons.every(b => b.fit && b.hit && b.label && b.width >= 40 &&
             b.height >= (portrait ? 48 : compactLandscape ? 44 : 34)), what + ' cinco alvos inteiros e clicáveis ' + JSON.stringify(stats.buttons));
           if (portrait || compactLandscape) assert.ok(stats.buttons.every(b => Math.abs(b.y - stats.buttons[0].y) < 2),
