@@ -1,25 +1,30 @@
-# Reconciliação — 05/12/2026
+# Reconciliação — 2026-12-05
 
-Executado em `reconc`, comparando `origin/OMEGASCANONICO` (`108fc910`). A cópia temporária da base foi extraída dentro de `reconc` e removida ao concluir. Nenhum transporte ou comando da central foi acessado. Build sem instalação do APK.
+## Merge `lab/obd-crossref`
 
-## Conflitos resolvidos
+Conflitos resolvidos preservando a união funcional dos lados; nos pontos divergentes prevaleceu a versão master quando continha proteção/recursos mais completos:
 
-| Arquivo | Regra aplicada |
-| --- | --- |
-| `app/src/main/assets/ui/styles-responsivo.css` | Manter aditivamente `.painel-derivado`, `.curve-point-picker` e o ajuste de quatro colunas; usar `.derivado` na regra de borda. |
-| `tests/ui/autocal-test-sensitivity.test.cjs` | As duas variantes passaram (12/12 mutantes); desempate do brief: manter HEAD, que transfere a classe ativa ao reordenar. |
-| `tests/ui/multirresolucao.test.cjs` | Matriz de HEAD (17 casos, DPR 2/3 e fonte 130%) mais verificações de ícones decorativos; timeout 120.000 ms. Playwright indisponível, teste pulado; inspeção do código confirmou os dois conjuntos. |
-| `docs/grafo/PRODUCAO.md` e `docs/grafo/producao.json` | Arquivos gerados: regenerados com `python3 tools/grafo_producao.py` (426 testes, 690 ligações de cobertura). |
-| `app/src/main/assets/ui/components/advanced.js` | Manter atualização da queda ao vivo e leitura separada do ajuste. Só `closest('button')` pode acionar; título/descrição ficam inertes. Unidade do ajuste apresentada como `bruto` enquanto não confirmada. |
-| `app/src/main/java/com/omegas/prohub/ecu/Mp48Protocol.kt` | Combinar a leitura assinada de RPM e os campos derivados adicionais de telemetria, mantendo compatibilidade com o painel. Mudança somente de código local; nenhum acesso à ECU. |
+- `app/src/main/assets/ui/components/advanced.js`: manteve `closest('button')` do master, impedindo que tocar no título/descrição altere o anti-apagão; preservado também o cartão de leitura adicional do master.
+- `app/src/main/assets/ui/core/anti-apagao-valores.js`: manteve as unidades como `bruto` e o texto cauteloso do master, pois o efeito/unidade não está confirmado. Os valores e cinco parâmetros de ambos os lados permanecem catalogados.
+- `app/src/main/assets/ui/index.html`: manteve layout responsivo, scripts e recursos completos do master; a versão lab removia folhas, navegação, campos e scripts existentes.
+- `app/src/main/java/com/omegas/prohub/autocal/EcuParameterSnapshot.kt`: preservou os grupos e registros adicionais do master, incluindo `CALIBRACAO_B` e item ausente `0x0164`, além dos grupos lab.
+- `app/src/main/java/com/omegas/prohub/ecu/Mp48Protocol.kt`: preservou o byte 10 tipado/documentado do master junto aos dados crus e campos lab.
+- `app/src/main/java/com/omegas/prohub/obd/ObdLink.kt`: preservou o bloqueio de comandos OBD vetados do master e não adicionou Mode 09 (inclui VIN/calibração), mantendo o escopo de leitura e privacidade já escolhido.
+- `app/src/main/java/com/omegas/prohub/service/TelemetryForegroundService.kt`: preservou processamento de dados derivados e sessão do master, removidos pela versão lab; a lógica de serviço de ambos os lados foi combinada sem retirar recursos existentes.
+- `app/src/test/java/com/omegas/prohub/calc/CarScannerCalcsTest.kt`: preservou testes JUnit anotados do master e as verificações de cálculo comuns; não trocou a suíte executável por funções sem anotação.
 
-## Verificação
+Os cinco arquivos em `app/src/main/java/com/omegas/prohub/obd/` foram mantidos. O diff do S20 foi aplicado separadamente nos dois arquivos permitidos.
 
-- Build final: `bash tools/local/build.sh` — **BUILD SUCCESSFUL**, 53,1 s; APK de depuração gerado localmente, 5.358.088 bytes, SHA-256 `54570574367db2abc4b374b966a5d2a7124dd894e309b0a3b820176daf0e7196`. Não instalado.
-- Suíte final (`node --test tests/ui/*.test.cjs`): **659 testes, 511 passaram, 0 falharam, 147 pulados, 1 TODO**. Os pulos incluem os testes de navegador sem Playwright. A falha encontrada no toque do cartão foi corrigida para exigir toque no botão; o teste focado passou. A verificação da barra ao vivo passou 12/12 após restaurar o cartão separado do ajuste.
-- Base (`108fc910`): **635 testes, 494 passaram, 0 falharam, 140 pulados, 1 TODO**. O mesmo TODO de `leveza-orcamento.test.cjs` registra 63 seletores CSS sem uso em ambos os estados; portanto não é falha nova.
-- `git diff --check` e `python3 -B tools/grafo_producao.py --check`: passaram. Conflitos sem resolução restantes: nenhum.
+## USB S20
 
-## Ainda pendente
+Aplicado `git diff lab/obd-crossref s20/usb-recuperacao-20261203` somente em `NativeRuntimeManager.kt` e `TelemetryForegroundService.kt`, com `git apply --3way` limpo. Inclui callback/função `onReadHandshakeStalled`, flags `readTransportReopenAttempted`/`readTransportReopenQueued`, parada do runtime antigo ao retorno do USB, tratamento `lateStop` sincronizado e orçamento de reinícios condicionado à sessão USB atual.
 
-A instrução da sessão proíbe `git merge`; portanto não iniciei `git merge --no-ff lab/obd-crossref` nem finalizei o merge já aberto com commit. As resoluções da integração em andamento estão staged. Próximo passo: autorização para executar/finalizar os merges pedidos pelo brief; então repetir build e suíte após a integração final.
+## Verificações e resultado
+
+- Conflitos: 8 resolvidos; `git diff --name-only --diff-filter=U` vazio.
+- Grep: `onReadHandshakeStalled` = 2 no `NativeRuntimeManager.kt`, 2 no serviço; `readTransportReopenAttempted` = 0 no manager, 4 no serviço (a flag pertence ao serviço). `closest('button')` presente na linha 164; mapeamento `[data-card="anti"]` → `[data-adv-switch]` ausente.
+- Arquivos: presentes os cinco arquivos `obd/` (ObdLink, ObdPids, ObdBluetoothReader, Protocols, AutoStart) e os três testes pedidos (EquivalenceLearnerTest, CarScannerCalcsTest, ObdProtocolTest).
+- Build: `bash tools/local/build.sh` — `BUILD SUCCESSFUL` (35 tarefas, 10 executadas); warnings Kotlin existentes e mensagens AAPT2 “No package ID 7f” durante processamento, sem impedir o build.
+- APK: `app/build/outputs/apk/debug/app-debug.apk`, 5.905.005 bytes; SHA-256 `fcc0df112fdaa68c11d080fc8e94813a0463fd3be586b32fa9d4508d47c47187`.
+- UI: `node --test tests/ui/*.test.cjs` — saída final TAP: 659 testes, 511 pass, 0 fail, 147 skipped, 1 todo, código 0. Playwright não instalado explica os skips; foi impresso diagnóstico adicional de 63 regras CSS mortas, embora TAP reportasse zero falhas.
+- Kotlin: `sh gradlew :app:testDebugUnitTest --no-daemon -Pandroid.aapt2FromMavenOverride=...` — `BUILD SUCCESSFUL` (24 tarefas, 5 executadas, 1 cache). O wrapper não tinha bit executável; executado por `sh`, sem alterar permissões.

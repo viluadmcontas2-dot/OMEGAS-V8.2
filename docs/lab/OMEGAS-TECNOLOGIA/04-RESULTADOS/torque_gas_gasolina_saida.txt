@@ -1,0 +1,18 @@
+MP48 n=45298  velocidade n=5218
+gas aceleracoes n=108
+gasolina aceleracoes n=102
+faixa MAP(mbar) | combustivel | n | potencia roda kW (med) | MAP*rpm/1e6 (med)
+300-399 | gas | 3 | sem dados suficientes
+300-399 | gasolina | 4 | sem dados suficientes
+400-499 | gas | 1 | sem dados suficientes
+400-499 | gasolina | 1 | sem dados suficientes
+500-599 | gas | 5 | 6.7 | 1.31
+500-599 | gasolina | 3 | sem dados suficientes
+600-699 | gas | 6 | 4.2 | 1.48
+600-699 | gasolina | 8 | 10.2 | 1.89
+700-799 | gas | 18 | 6.6 | 1.87
+700-799 | gasolina | 9 | 9.8 | 2.31
+800-899 | gas | 18 | 6.8 | 1.87
+800-899 | gasolina | 15 | 13.1 | 2.58
+900-999 | gas | 52 | 10.9 | 2.67
+900-999 | gasolina | 55 | 14.8 | 2.72
