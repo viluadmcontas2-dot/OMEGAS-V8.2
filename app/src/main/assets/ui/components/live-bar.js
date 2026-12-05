@@ -27,11 +27,21 @@
   const ONE = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   /** Valores prontos para mostrar (puro: testado sem tela). Desconhecido, inválido ou velho = "—", nunca 0. */
-  function read(telemetry) {
+  function freshLive(telemetry) {
     const source = telemetry || {};
     const age = finite(source.telemetryAgeMs ?? source.ageMs);
-    const fresh = source.valid === true && !(age !== null && age > STALE_MS);
-    const live = fresh ? (source.live || source.data || {}) : {};
+    return source.valid === true && !(age !== null && age > STALE_MS) ? (source.live || source.data || {}) : null;
+  }
+
+  function read(telemetry) {
+    const frame = freshLive(telemetry);
+    const fresh = frame !== null;
+    const live = frame || {};
+    const abs = finite(live.gas_pressure_abs_bar);
+    const diff = finite(live.pressure_diff_bar);
+    const pressureValid = abs !== null && abs > 0 && live.cng_pressure_plausible !== false;
+    const gasC = finite(live.gas_c);
+    const gasTempValid = gasC !== null && (live.gas_temperature_raw == null || finite(live.gas_temperature_raw) > 0);
     const rpm = finite(live.rpm);
     const petrol = finite(live.petrol_ms ?? live.petrolMs);
     const map = finite(live.load_bar ?? live.map_bar ?? live.mapBar);
@@ -42,6 +52,10 @@
     const fuel = String(live.fuel || '').toUpperCase();
     const sourceState = !fresh ? 'none' : fuel === 'GNV' ? 'gas' : fuel === 'GASOLINA' ? 'petrol' : 'unknown';
     return {
+      rpmDrop: finite(live.rpm_per_cycle ?? live.rpmPerCycle),
+      gasDiff: pressureValid && diff !== null ? TWO.format(diff) : '—',
+      gasAbs: pressureValid ? TWO.format(abs) : '—',
+      gasTemp: gasTempValid ? RPM_FORMAT.format(Math.round(gasC)) : '—',
       levelState,
       levelText: levelState === 'unknown' ? '—' : '',
       sourceState,
@@ -59,6 +73,7 @@
       this.node = document.getElementById('liveBar');
       this.cells = new Map();
       this.last = null;
+      this.rpmDropText = "—";
       this.verifyNode = document.getElementById('liveVerify');
       this.verifyView = { phase: 'idle', label: '', detail: '' };
       this.operationView = { owner: '', phase: 'idle', label: '', detail: '' };
@@ -133,6 +148,13 @@
       this.put('map', view.map);
       this.put('petrol', view.petrol);
       this.put('rpm', view.rpm);
+      this.put('gasDiff', view.gasDiff);
+      this.put('gasAbs', view.gasAbs);
+      this.put('gasTemp', view.gasTemp);
+      const drop = view.rpmDrop;
+      this.rpmDropText = drop === null ? '—' : RPM_FORMAT.format(drop);
+      const dropNode = document.getElementById('liveRpmDrop');
+      if (dropNode && dropNode.textContent !== this.rpmDropText) dropNode.textContent = this.rpmDropText;
       this.put('level', view.levelText, view.levelState);
       this.put('source', view.sourceText, view.sourceState);
     }

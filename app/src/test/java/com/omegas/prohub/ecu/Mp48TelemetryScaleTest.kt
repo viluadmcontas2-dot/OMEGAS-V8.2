@@ -41,6 +41,16 @@ class Mp48TelemetryScaleTest {
     }
 
     @Test
+    fun `variacao RPM da central preserva o sinal e o zero`() {
+        val payload = progBaseReferencePayload.copyOf().apply {
+            this[30] = 0xF4.toByte()
+            this[31] = 0xFF.toByte()
+        }
+        assertEquals(-12, Mp48Protocol.decodeTelemetry(payload, 1234L).rpmPerCycle)
+        assertEquals(0, Mp48Protocol.decodeTelemetry(progBaseReferencePayload, 1234L).rpmPerCycle)
+    }
+
+    @Test
     fun `byte 19 nunca e subtraido do Petrol Inj ou Gas Inj`() {
         val telemetry = Mp48Protocol.decodeTelemetry(progBaseReferencePayload, 0L)
 

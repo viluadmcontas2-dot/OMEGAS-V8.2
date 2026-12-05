@@ -515,6 +515,14 @@
         group: 'valores', cls: 'values-view', dataCard: 'valores', title: 'Anti-apagão', status: [level, displayStatus], gridCls: 'vv-grid',
         cards: `${anti ? this.switchCardHtml(anti, ' grp-card grp-switch') : ''}
             ${this.V.FIELDS.map(f => this.cardHtml(f, values)).join('')}
+            <article class="grp-card grp-read" data-kind="read" data-item="queda-agora">
+              <h4 class="grp-label">Queda de rotação agora</h4>
+              <p class="grp-line"><b class="grp-val" id="liveRpmDrop">${escapeHtml(root.OmegasApp?.liveBar?.rpmDropText || '—')}</b> <span class="grp-unit">RPM/ciclo</span></p>
+              <p class="grp-hint">Variação informada pela central. Valor negativo indica queda.</p>
+            </article>
+            ${this.readCardHtml({ id: 'queda-ajuste-ecu', label: 'Queda para agir · ajuste da central',
+              value: this.V.num(this.usb() ? this.V.valuesOf(this.param('ANTI_STALLO'))?.[1] : null),
+              unit: 'RPM/ciclo', hint: 'Valor lido da ECU, separado da queda medida agora.' })}
             <aside class="vv-info vv-sug grp-card" data-kind="info" data-item="viagem" data-state="neutral" aria-label="Análise da viagem">
               <p class="vv-sug-title"><b>${Number.isInteger(sug.quedas) ? `${sug.quedas} quedas fortes na viagem` : 'Sua última viagem'}</b></p>
               <p class="vv-sug-short">Ainda sem novo ajuste.</p>

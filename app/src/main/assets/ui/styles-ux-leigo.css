@@ -597,3 +597,16 @@
   #mapGrid .map-axis-corner small { display: none; }
   #mapGrid .map-axis-corner b { margin: 0; font-size: 8px; line-height: 1; }
 }
+
+/* Nove leituras persistentes. Quebra de linha em telas estreitas sem ocultar sinais. */
+.app-shell .workspace:has(> .live-bar) { grid-template-rows: minmax(44px, auto) minmax(0, 1fr); }
+#liveBar.live-bar { flex-wrap: wrap; gap: 4px; padding-block: 4px; }
+#liveBar .live-cell { min-width: 0; padding: 2px 6px; gap: 4px; white-space: nowrap; }
+#liveBar .live-cell small, #liveBar .live-cell em { font-size: 11px; }
+#liveBar .live-cell b { font-size: 17px; }
+#liveBar .live-source b { font-size: 12px; }
+@media (max-width: 700px) {
+  #liveBar .live-cell { padding-inline: 4px; }
+  #liveBar .live-cell b { font-size: 14px; }
+  #liveBar .live-cell small, #liveBar .live-cell em { font-size: 10px; }
+}
