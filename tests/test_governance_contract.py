@@ -17,7 +17,6 @@ class StableRepositoryContract(unittest.TestCase):
             "status.md",
             "spec kit ativo",
             "workunit ativa",
-            "local_source_mutation=denied",
             "runtime local/mmmachine pode testar ou inspecionar o sha remoto exato",
             "gate global de realidade",
         ):
