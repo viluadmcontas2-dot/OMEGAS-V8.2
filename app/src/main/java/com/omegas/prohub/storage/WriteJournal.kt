@@ -2,12 +2,15 @@ package com.omegas.prohub.storage
 
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
+import java.nio.file.NotDirectoryException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
 
 /** Gravação em etapas que ficou pela metade. [plan] é texto livre do chamador (nós da curva, resumo do Mapa K). */
 internal data class PendingWrite(val id: String, val steps: List<String>, val done: List<String>, val plan: String) {
@@ -20,23 +23,48 @@ internal interface JournalStore {
     fun write(text: String)
 }
 
+/** O estado existe, mas não pode ser interpretado com segurança. */
+internal class CorruptWriteJournalException(cause: Throwable? = null) : IllegalStateException(
+    "Diário de gravação corrompido; preservar e bloquear novas gravações",
+    cause,
+)
+
 /**
- * Persistência fail-closed:
- * - só NoSuchFileException significa "ainda não existe";
+ * Persistência fail-closed (unificação #186 + #192–#194):
+ * - só NoSuchFileException com ancestrais válidos (diretórios) significa "ainda não existe";
+ * - pai ou ancestral que seja arquivo propaga NotDirectoryException;
  * - falhas de leitura/escrita são propagadas;
  * - substituição é feita por rename atômico no mesmo diretório, sem apagar o destino antes.
  * Se o filesystem não suportar ATOMIC_MOVE, a gravação falha e o diário anterior permanece.
  */
 internal class FileJournalStore(
     private val file: File,
+    private val openInputStream: (Path) -> InputStream = { Files.newInputStream(it) },
     private val atomicMove: (Path, Path) -> Unit = { source, target ->
         Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     },
 ) : JournalStore {
-    override fun read(): String? = try {
-        String(Files.readAllBytes(file.toPath()), Charsets.UTF_8)
-    } catch (_: NoSuchFileException) {
-        null
+    override fun read(): String? {
+        val path = file.absoluteFile.toPath()
+        return try {
+            openInputStream(path).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (_: NoSuchFileException) {
+            ensureDirectoryAncestors(path)
+            null
+        }
+    }
+
+    private fun ensureDirectoryAncestors(path: Path) {
+        var ancestor = path.parent
+        while (ancestor != null) {
+            try {
+                val attributes = Files.readAttributes(ancestor, BasicFileAttributes::class.java)
+                if (!attributes.isDirectory) throw NotDirectoryException(ancestor.toString())
+                return
+            } catch (_: NoSuchFileException) {
+                ancestor = ancestor.parent
+            }
+        }
     }
 
     override fun write(text: String) {
@@ -99,16 +127,15 @@ internal class WriteJournal(private val store: JournalStore) {
     private fun load(): PendingWrite? {
         val stored = store.read() ?: return null
         if (stored.isEmpty()) return null
-        val raw = stored.trim()
-        val fields = raw.split("|")
-        check(fields.size == 6 && fields[0] == "J1" && fields[5] == "END") {
-            "Diário de gravação corrompido; preservar e bloquear novas gravações"
+        return try {
+            val fields = stored.trim().split("|")
+            require(fields.size == 6 && fields[0] == "J1" && fields[5] == "END")
+            val pending = PendingWrite(dec(fields[1]), list(fields[2]), list(fields[3]), dec(fields[4]))
+            require(pending.id.isNotBlank() && pending.steps.isNotEmpty() && pending.done.all { it in pending.steps })
+            pending
+        } catch (error: Exception) {
+            throw CorruptWriteJournalException(error)
         }
-        val pending = PendingWrite(dec(fields[1]), list(fields[2]), list(fields[3]), dec(fields[4]))
-        check(pending.id.isNotBlank() && pending.steps.isNotEmpty() && pending.done.all { it in pending.steps }) {
-            "Diário de gravação inconsistente; preservar e bloquear novas gravações"
-        }
-        return pending
     }
 
     private fun list(s: String) = if (s.isEmpty()) emptyList() else s.split(",").map { dec(it) }
