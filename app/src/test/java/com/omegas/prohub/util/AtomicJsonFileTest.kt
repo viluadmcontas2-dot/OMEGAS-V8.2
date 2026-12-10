@@ -241,7 +241,11 @@ class WriteJournalHardeningTest {
             val nestedStore = FileJournalStore(File(File(parent, "nested"), "journal"), openInputStream = { path ->
                 throw NoSuchFileException(path.toString())
             })
-            assertTrue(runCatching { nestedStore.read() }.exceptionOrNull() is NotDirectoryException)
+            val nestedError = runCatching { nestedStore.read() }.exceptionOrNull()
+            assertTrue(
+                "NoSuchFileException com ancestral arquivo foi confundida com ausência",
+                nestedError is IOException && nestedError !is NoSuchFileException,
+            )
         } finally {
             root.deleteRecursively()
         }
