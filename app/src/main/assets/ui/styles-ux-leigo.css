@@ -664,5 +664,11 @@
 .diag-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .diag-table th, .diag-table td { padding: 5px 7px; border-bottom: 1px solid var(--line-soft); text-align: left; }
 .diag-table th { background: var(--surface-2); color: var(--muted); position: sticky; top: 0; }
+.diag-live-pair { padding: 8px 10px; border: 1px solid #2b4a6f; border-radius: 9px; background: #101b29; font-size: 13px; color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.diag-live-pair-wait { border-color: var(--line-soft); background: var(--surface-2); color: var(--muted); }
+.diag-conf-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.diag-conf-alta { background: #13392a; color: #7af0b8; border: 1px solid #25684c; }
+.diag-conf-media { background: #3b2d12; color: #ffd479; border: 1px solid #6b501e; }
+.diag-conf-baixa { background: #3a1d22; color: #ff9ca8; border: 1px solid #6a313a; }
 
 

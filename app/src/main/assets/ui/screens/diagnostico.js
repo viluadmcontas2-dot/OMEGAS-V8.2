@@ -27,6 +27,20 @@
     return Number(v).toFixed(dec).replace('.', ',');
   }
 
+  function confBadge(pct, label, factors) {
+    const p = Number(pct);
+    const lbl = String(label || '').toUpperCase();
+    if (!Number.isFinite(p) || p <= 0 || lbl === 'SEM_PAR_GAS') {
+      return '<span class="diag-conf-badge diag-conf-baixa">Sem par gas.</span>';
+    }
+    const cls = p >= 75 || lbl === 'ALTA' ? 'diag-conf-alta' : p >= 50 || lbl === 'MEDIA' ? 'diag-conf-media' : 'diag-conf-baixa';
+    const prettyLbl = lbl === 'MEDIA' ? 'MÉDIA' : lbl || (p >= 75 ? 'ALTA' : p >= 50 ? 'MÉDIA' : 'BAIXA');
+    const tip = factors && typeof factors === 'object' && factors.proximityPct != null
+      ? `Proximidade ${factors.proximityPct}% · Regime ${factors.regimePct}% · Estabilidade ${factors.stabilityPct}% · O2 ${factors.o2AgreementPct}% · Idade ${factors.freshnessPct}%`
+      : 'Confiança pela qualidade do par (proximidade, estabilidade, O2, regime, idade)';
+    return `<span class="diag-conf-badge ${cls}" title="${esc(tip)}">${Math.round(p)}% ${esc(prettyLbl)}</span>`;
+  }
+
   function fmtTime(ms) {
     if (!Number.isFinite(Number(ms)) || Number(ms) <= 0) return '—';
     try {
@@ -195,12 +209,15 @@
       const suggestionsHtml = suggestions.length
         ? suggestions.map(s => `
           <li class="diag-item">
-            <div class="diag-item-head"><strong>${esc(s.parameter)}</strong><span class="diag-badge-ro">Só sugestão</span></div>
+            <div class="diag-item-head">
+              <strong>${esc(s.parameter)}</strong>
+              <span>${confBadge(s.confidencePct, s.confidenceLabel)} <span class="diag-badge-ro">Só sugestão</span></span>
+            </div>
             <div class="diag-change-val">Atual: <b>${esc(s.currentValue)}</b> → Sugerido: <b>${esc(s.suggestedValue)}</b></div>
             <p class="diag-item-cause">${esc(s.reason)}</p>
             <div class="diag-item-meta">Evidência: ${esc(s.evidenceSummary)}</div>
           </li>`).join('')
-        : '<li class="diag-empty">Sem sugestões pendentes (célula K precisa de ≥30 leituras no GNV com leitura da sonda O2; passo máximo ±5%).</li>';
+        : '<li class="diag-empty">Sem sugestões pendentes ainda (assim que um tick de GNV casar com referência de gasolina ou houver sinal de O2/queda, a sugestão aparece na hora).</li>';
 
       const changesHtml = changes.length
         ? changes.map(c => {
@@ -242,8 +259,8 @@
             <td><b>${c.suggestedK != null ? esc(c.suggestedK) : (c.stepPct != null ? `${num(c.stepPct, 1)}%` : '—')}</b></td>
             <td>${c.stepPct != null ? `${num(c.stepPct, 1)}%` : '—'}</td>
             <td>${c.remainingPct != null ? `${num(c.remainingPct, 1)}%` : '—'}</td>
-            <td>${esc(c.nEffective ?? 0)}</td>
-            <td>${esc(c.sufficient ? c.confidence : c.message)}</td>
+            <td>${esc(c.pairCount ?? c.nEffective ?? 0)} (${num(c.infoWeight ?? c.nEffective ?? 0, 1)})</td>
+            <td>${c.sufficient ? confBadge(c.confidencePct, c.confidence, c.confidenceFactors) : esc(c.message)}</td>
           </tr>`).join('')
         : '<tr><td colspan="7" class="diag-empty">Sem pares gasolina × GNV na mesma célula rpm×MAP ainda.</td></tr>';
 
@@ -254,12 +271,17 @@
             <td><b>${p.suggestedFactor != null ? num(p.suggestedFactor, 3) : (p.stepPct != null ? `${num(p.stepPct, 1)}%` : '—')}</b></td>
             <td>${p.stepPct != null ? `${num(p.stepPct, 1)}%` : '—'}</td>
             <td>${p.remainingPct != null ? `${num(p.remainingPct, 1)}%` : '—'}</td>
-            <td>${esc(p.nEffective ?? 0)}</td>
-            <td>${esc(p.sufficient ? p.confidence : p.message)}</td>
+            <td>${esc(p.pairCount ?? p.nEffective ?? 0)} (${num(p.infoWeight ?? p.nEffective ?? 0, 1)})</td>
+            <td>${p.sufficient ? confBadge(p.confidencePct, p.confidence, p.confidenceFactors) : esc(p.message)}</td>
           </tr>`).join('')
         : '<tr><td colspan="7" class="diag-empty">Sem pares gasolina × GNV por tempo de injeção ainda.</td></tr>';
 
-      const eqSummaryMeta = `Meta restante: 0% · Atual restante: ${eqCorr.meanAbsRemainingPct != null ? num(eqCorr.meanAbsRemainingPct, 2) + '%' : '—'} · Tendência: ${esc(eqCorr.trendStatus || '—')} · Limite passo ±5%`;
+      const lastPair = eqCorr.lastMatchedPair || null;
+      const livePairHtml = lastPair
+        ? `<div class="diag-live-pair"><b>Par casado ao vivo:</b> ${esc(lastPair.rpm)} rpm · ${num(lastPair.mapBar, 2)} bar · T.inj GNV ${num(lastPair.gnvPetrolMs, 2)} ms vs Gas ${num(lastPair.gasRefPetrolMs, 2)} ms → passo <b>${num(lastPair.stepPct, 1)}%</b> (erro ${num(lastPair.rawDeltaPct, 1)}%) ${confBadge(lastPair.confidencePct, lastPair.confidence)}</div>`
+        : '<div class="diag-live-pair diag-live-pair-wait">Par casado ao vivo: aguardando 1 tick de GNV em condição já vista na gasolina (sem mínimo de tempo ou contagem).</div>';
+
+      const eqSummaryMeta = `Pares casados sem mínimo · Meta restante: 0% · Atual restante: ${eqCorr.meanAbsRemainingPct != null ? num(eqCorr.meanAbsRemainingPct, 2) + '%' : '—'} · Tendência: ${esc(eqCorr.trendStatus || '—')} · Passo ±5%`;
 
       const glossaryHtml = GLOSSARY.map(([term, desc]) =>
         `<div class="diag-glossary-row"><b>${esc(term)}</b><span>${esc(desc)}</span></div>`
@@ -321,12 +343,13 @@
                 <div><h3>Correção de equivalência (Mapa K e Curva K)</h3><span>${esc(eqSummaryMeta)}</span></div>
                 <button type="button" class="secondary" data-diag-action="export-patch">Exportar patch (.md + .json)</button>
               </header>
+              ${livePairHtml}
               <div class="diag-eq-grid">
                 <div>
                   <h4 class="diag-subhead">Mapa K (célula RPM × T.inj, colunas GIRI_PER_K)</h4>
                   <div class="diag-table-wrap">
                     <table class="diag-table">
-                      <thead><tr><th>Célula</th><th>Atual</th><th>Sugerido</th><th>Passo</th><th>Restante</th><th>n</th><th>Confiança</th></tr></thead>
+                      <thead><tr><th>Célula</th><th>Atual</th><th>Sugerido</th><th>Passo</th><th>Restante</th><th>Pares (peso)</th><th>Confiança</th></tr></thead>
                       <tbody>${mapTableRows}</tbody>
                     </table>
                   </div>
@@ -335,7 +358,7 @@
                   <h4 class="diag-subhead">Curva K global (30 pontos por T.inj ms)</h4>
                   <div class="diag-table-wrap">
                     <table class="diag-table">
-                      <thead><tr><th>Ponto</th><th>Atual</th><th>Sugerido</th><th>Passo</th><th>Restante</th><th>n</th><th>Confiança</th></tr></thead>
+                      <thead><tr><th>Ponto</th><th>Atual</th><th>Sugerido</th><th>Passo</th><th>Restante</th><th>Pares (peso)</th><th>Confiança</th></tr></thead>
                       <tbody>${curveTableRows}</tbody>
                     </table>
                   </div>
@@ -349,7 +372,7 @@
             </section>
 
             <section class="diag-card" aria-label="Sugestões somente leitura">
-              <header><h3>Sugestões (nunca grava sozinho)</h3><span>Passo K ≤ ±5%, N ≥ 30 com O2</span></header>
+              <header><h3>Sugestões (nunca grava sozinho)</h3><span>Pares casados ao vivo (sem mínimo) · passo ±5% · confiança pela qualidade</span></header>
               <ul class="diag-list">${suggestionsHtml}</ul>
             </section>
 

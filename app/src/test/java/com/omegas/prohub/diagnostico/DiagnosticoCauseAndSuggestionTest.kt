@@ -14,11 +14,14 @@ class DiagnosticoCauseAndSuggestionTest {
         o2V: Double? = null,
         stft: Double? = null,
         fuel: String = "GNV",
+        rpmPerCycle: Int = 0,
+        wallMs: Long = 1_700_000_000_000L,
     ) = DiagnosticoFrame(
-        wallMs = 1_700_000_000_000L,
+        wallMs = wallMs,
         elapsedMs = 10_000L,
         hasMp48 = true,
         rpm = rpm,
+        rpmPerCycle = rpmPerCycle,
         mapBar = 0.65,
         petrolMs = petrolMs,
         gasMs = petrolMs * 1.1,
@@ -111,54 +114,71 @@ class DiagnosticoCauseAndSuggestionTest {
     }
 
     @Test
-    fun suggestionEngineRequiresMinimum30SamplesWithO2ClampsStepTo5PctAndSuggestsAntiStallo() {
+    fun suggestionEngineEmitsImmediateSuggestionsWithoutMinimumCountAndScoresQuality() {
         val engine = DiagnosticoSuggestionEngine()
         val grid = Array(12) { IntArray(12) { 120 } }
+        val rpmBins = intArrayOf(850, 1350, 1850, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500)
+        val petrolBins = doubleArrayOf(2.0, 2.5, 3.0, 3.5, 4.5, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0)
         val params = EcuReadOnlyParams(
             antiStallo = intArrayOf(1250, 100, 1500, 2, 20),
             kMapGrid = grid,
-            rpmBins = intArrayOf(850, 1350, 1850, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500),
-            petrolBins = doubleArrayOf(2.0, 2.5, 3.0, 3.5, 4.5, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0),
+            rpmBins = rpmBins,
+            petrolBins = petrolBins,
+            kCurveFactors = DoubleArray(30) { 1.0 },
+            kCurvePetrolAxis = DoubleArray(30) { 1.5 + it * 0.5 },
         )
 
-        // 29 amostras não pode gerar sugestão
-        repeat(29) {
-            engine.observeFrame(baseFrame(rpm = 1850, petrolMs = 8.0, o2V = 0.12, stft = 10.0), params)
-        }
-        assertTrue(engine.suggestions(params).none { it.targetType == "MAPA_K" })
-
-        // 30ª amostra libera sugestão com passo <= ±5% (120 -> <= 126)
+        // 1º tick O2 pobre já gera sugestão imediata (sem esperar N=30!)
         engine.observeFrame(baseFrame(rpm = 1850, petrolMs = 8.0, o2V = 0.12, stft = 10.0), params)
-        val kSug = engine.suggestions(params).first { it.targetType == "MAPA_K" }
-        assertTrue(kSug.readOnly)
-        assertEquals(30, kSug.evidenceCount)
-        assertTrue(kSug.deltaPct!! in -5.0..5.0)
-        val suggestedInt = kSug.suggestedValue.toInt()
+        val firstSug = engine.suggestions(params).first { it.targetType == "MAPA_K" }
+        assertTrue(firstSug.readOnly)
+        assertEquals(1, firstSug.evidenceCount)
+        assertTrue(firstSug.confidencePct in 25..95)
+        assertTrue(firstSug.deltaPct!! in -5.0..5.0)
+        val suggestedInt = firstSug.suggestedValue.toInt()
         assertTrue("Passo excedeu 5%: 120 -> $suggestedInt", suggestedInt in 121..126)
 
-        // Quedas começando acima de 1250 rpm -> sugere subir ANTI_STALLO[0]
-        repeat(4) { idx ->
-            engine.observeEvent(
-                DiagnosticoEvent(
-                    id = "s$idx", type = DiagnosticoEventType.QUASE_APAGOU,
-                    wallMs = 1000L + idx, elapsedMs = 1000L + idx,
-                    windowStartWallMs = 0L, windowEndWallMs = 5000L,
-                    fuel = "GNV", rpmStart = 1520.0, rpmMin = 510.0, dRpmDt = -500.0,
-                    mapBar = 0.35, petrolMs = 2.5, gasMs = 3.0, gasPetrolRatio = 1.2,
-                    kCellRow = 1, kCellCol = 1, kCellValue = 120,
-                    antiStalloEnteredBeforeMin = false,
-                    gasPressureAbsBar = 2.0, pressureDiffBar = 1.65,
-                    waterC = 82.0, gasC = 35.0, levelRaw = 100, voltageV = 13.8,
-                    obdO2V = 0.15, obdPedalPct = 0.0, obdTpsPct = 4.0, obdSpeedKmh = 15.0,
-                    obdTimingDeg = 12.0, obdStftPct = 5.0, obdLtftPct = 2.0, obdLoadPct = 25.0,
-                    obdTorqueKgfm = 2.4, voltaGasolinaTrigger = null,
-                    causeCode = "ANTI_APAGAO_TARDE", causeText = "tarde",
-                ),
+        // Desduplicação estacionária: 40 ticks idênticos devem ter infoWeight muito menor que 40
+        repeat(40) { idx ->
+            engine.observeFrame(
+                baseFrame(rpm = 1850, petrolMs = 8.0, o2V = 0.12, stft = 10.0, wallMs = 1_700_000_001_000L + idx * 500L),
+                params,
             )
         }
-        val antiSug = engine.suggestions(params).first { it.targetType == "ANTI_APAGAO" }
+        val dedupSug = engine.suggestions(params).first { it.targetType == "MAPA_K" }
+        assertTrue("Peso desduplicado deve ser < 5.0 (atual=${dedupSug.infoWeight})", dedupSug.infoWeight < 5.0)
+
+        // Pares casados 1:1 (gasolina + GNV) têm prioridade e geram MAPA_K + CURVA_K imediatos
+        val gen = EquivalenceCorrectionGenerator()
+        gen.observeFrame(baseFrame(rpm = 2500, petrolMs = 4.5, fuel = "GASOLINA", o2V = 0.45), null, "r1")
+        gen.observeFrame(baseFrame(rpm = 2500, petrolMs = 4.86, fuel = "GNV", o2V = 0.15, stft = 8.0), null, "r1")
+        val eqReport = gen.generateReportJson(params, "r1")
+        val combined = engine.suggestions(params, eqReport)
+        assertTrue(combined.any { it.id.startsWith("pair_k_") && it.confidencePct >= 70 })
+        assertTrue(combined.any { it.targetType == "CURVA_K" && it.deltaPct!! in -5.0..5.0 })
+
+        // 1ª queda acima de 1250 rpm já sugere subir ANTI_STALLO[0] (sem mínimo de 3!)
+        engine.observeEvent(
+            DiagnosticoEvent(
+                id = "s1", type = DiagnosticoEventType.QUASE_APAGOU,
+                wallMs = 1000L, elapsedMs = 1000L,
+                windowStartWallMs = 0L, windowEndWallMs = 5000L,
+                fuel = "GNV", rpmStart = 1520.0, rpmMin = 510.0, dRpmDt = -500.0,
+                mapBar = 0.35, petrolMs = 2.5, gasMs = 3.0, gasPetrolRatio = 1.2,
+                kCellRow = 1, kCellCol = 1, kCellValue = 120,
+                antiStalloEnteredBeforeMin = false,
+                gasPressureAbsBar = 2.0, pressureDiffBar = 1.65,
+                waterC = 82.0, gasC = 35.0, levelRaw = 100, voltageV = 13.8,
+                obdO2V = 0.15, obdPedalPct = 0.0, obdTpsPct = 4.0, obdSpeedKmh = 15.0,
+                obdTimingDeg = 12.0, obdStftPct = 5.0, obdLtftPct = 2.0, obdLoadPct = 25.0,
+                obdTorqueKgfm = 2.4, voltaGasolinaTrigger = null,
+                causeCode = "ANTI_APAGAO_TARDE", causeText = "tarde",
+            ),
+        )
+        val antiSug = engine.suggestions(params, eqReport).first { it.targetType == "ANTI_APAGAO" }
         assertEquals("1250 rpm", antiSug.currentValue)
         assertEquals("1600 rpm", antiSug.suggestedValue)
-        assertEquals(4, antiSug.evidenceCount)
+        assertEquals(1, antiSug.evidenceCount)
+        assertTrue(antiSug.confidencePct in 50..96)
     }
 }

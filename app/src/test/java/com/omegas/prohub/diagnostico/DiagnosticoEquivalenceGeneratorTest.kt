@@ -3,6 +3,7 @@ package com.omegas.prohub.diagnostico
 import com.omegas.prohub.calibration.KMapPhysicalAxes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
@@ -18,58 +19,138 @@ class DiagnosticoEquivalenceGeneratorTest {
         gasMs: Double? = null,
         o2V: Double? = null,
         stft: Double? = null,
+        rpmPerCycle: Int = 0,
+        wallMs: Long = 1_700_000_000_000L,
     ) = DiagnosticoFrame(
-        wallMs = 1_700_000_000_000L,
+        wallMs = wallMs,
         elapsedMs = 10_000L,
         hasMp48 = true,
         rpm = rpm,
-        rpmPerCycle = 0,
+        rpmPerCycle = rpmPerCycle,
         mapBar = mapBar,
         petrolMs = petrolMs,
         gasMs = gasMs,
         waterC = 85,
         fuelState = fuel,
-        obdConnected = o2V != null,
+        obdConnected = o2V != null || stft != null,
         obdO2B1S1V = o2V,
         obdStftPct = stft,
     )
 
-    @Test
-    fun synthetic8PctErrorSuggestsPlus5ThenPlus3AndTracksRemainingToZero() {
-        val gen = EquivalenceCorrectionGenerator(minSamples = 20L)
-        val grid = Array(12) { IntArray(12) { 120 } }
+    private fun defaultEcuParams(kVal: Int = 120, curveVal: Double = 1.00): EcuReadOnlyParams {
+        val grid = Array(12) { IntArray(12) { kVal } }
         val rpmBins = intArrayOf(800, 1200, 1600, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000)
         val petrolBins = KMapPhysicalAxes.petrolBins()
         val curveAxis = DoubleArray(30) { 1.5 + it * 0.5 }
-        val curveFactors = DoubleArray(30) { 1.00 }
-
-        val ecuParams = EcuReadOnlyParams(
+        val curveFactors = DoubleArray(30) { curveVal }
+        return EcuReadOnlyParams(
             kMapGrid = grid,
             rpmBins = rpmBins,
             petrolBins = petrolBins,
             kCurveFactors = curveFactors,
             kCurvePetrolAxis = curveAxis,
         )
+    }
 
-        // 1. Gasolina conhecida: 2000 rpm, MAP 0.50 bar -> petrol_ref_ms = 4.00 ms (só MP48, sem OBD!)
-        repeat(25) { idx ->
-            val p = 4.00 + if (idx % 2 == 0) 0.02 else -0.02
-            gen.observeFrame(frame(2000, 0.50, p, "GASOLINA"), virtualObd = null, regimeId = "reg_1")
-        }
+    @Test
+    fun singleMatchedPairEmitsImmediateMapAndCurveSuggestionWithoutMinimum() {
+        val gen = EquivalenceCorrectionGenerator()
+        val ecuParams = defaultEcuParams(kVal = 120, curveVal = 1.00)
 
-        // Menos de 20 amostras no GNV -> deve marcar insuficiente
-        repeat(10) {
-            gen.observeFrame(frame(2000, 0.50, 4.32, "GNV", gasMs = 4.70), virtualObd = null, regimeId = "reg_1")
-        }
-        val reportInsuf = gen.generateReportJson(ecuParams, "reg_1")
-        val firstInsuf = reportInsuf.getJSONArray("mapCells").getJSONObject(0)
-        assertFalse(firstInsuf.getBoolean("sufficient"))
-        assertTrue(firstInsuf.getString("message").contains("insuficiente"))
+        // Apenas 1 tick na gasolina + 1 tick no GNV (+8% pobre) -> deve emitir sugestão NA HORA
+        gen.observeFrame(
+            frame(2000, 0.50, 4.00, "GASOLINA", o2V = 0.45, wallMs = 1_700_000_000_000L),
+            virtualObd = null,
+            regimeId = "reg_1",
+        )
+        gen.observeFrame(
+            frame(2000, 0.50, 4.32, "GNV", gasMs = 4.70, o2V = 0.14, stft = 8.0, wallMs = 1_700_000_005_000L),
+            virtualObd = null,
+            regimeId = "reg_1",
+        )
 
-        // Completa 25 amostras no GNV com K errado 8% (pobre: ECU pede 4.32 ms = +8% sobre 4.00 ms)
-        repeat(15) {
-            gen.observeFrame(frame(2000, 0.50, 4.32, "GNV", gasMs = 4.70), virtualObd = null, regimeId = "reg_1")
+        val rep = gen.generateReportJson(ecuParams, "reg_1")
+        assertTrue(rep.getBoolean("noMinimumGate"))
+        assertFalse(rep.isNull("lastMatchedPair"))
+        val livePair = rep.getJSONObject("lastMatchedPair")
+        assertEquals(5.0, livePair.getDouble("stepPct"), 0.05)
+
+        val mapCell = rep.getJSONArray("mapCells").getJSONObject(0)
+        assertTrue(mapCell.getBoolean("sufficient"))
+        assertEquals(1L, mapCell.getLong("pairCount"))
+        assertEquals(5.0, mapCell.getDouble("stepPct"), 0.05)
+        assertEquals(126, mapCell.getInt("suggestedK"))
+        assertTrue(mapCell.getInt("confidencePct") in 5..100)
+        assertFalse(mapCell.getString("confidence").contains("INSUFICIENTE"))
+
+        val curvePt = rep.getJSONArray("curvePoints").getJSONObject(0)
+        assertTrue(curvePt.getBoolean("sufficient"))
+        assertEquals(5.0, curvePt.getDouble("stepPct"), 0.05)
+        assertEquals(1.05, curvePt.getDouble("suggestedFactor"), 0.002)
+        assertTrue(curvePt.getInt("confidencePct") in 5..100)
+    }
+
+    @Test
+    fun confidenceComesFromPairQualityNotSampleCount() {
+        val ecuParams = defaultEcuParams()
+
+        // Par de ALTA qualidade: 1 único par exato, estável, O2+STFT concordantes, fresco
+        val genHigh = EquivalenceCorrectionGenerator()
+        genHigh.observeFrame(frame(2000, 0.50, 4.00, "GASOLINA", wallMs = 1_700_000_000_000L), null, "r1")
+        genHigh.observeFrame(
+            frame(2005, 0.502, 4.32, "GNV", o2V = 0.12, stft = 9.0, rpmPerCycle = 0, wallMs = 1_700_000_010_000L),
+            null,
+            "r1",
+        )
+        val highCell = genHigh.generateReportJson(ecuParams, "r1").getJSONArray("mapCells").getJSONObject(0)
+
+        // Par de BAIXA qualidade: vizinho distante (~220 rpm e 0.045 bar), transiente forte, O2 contraditória, 14 dias de idade
+        val genLow = EquivalenceCorrectionGenerator()
+        genLow.observeFrame(frame(2010, 0.505, 4.00, "GASOLINA", wallMs = 1_700_000_000_000L), null, "r1")
+        val twoWeeksLater = 1_700_000_000_000L + 14L * 86_400_000L
+        genLow.observeFrame(
+            frame(2240, 0.548, 4.32, "GNV", o2V = 0.88, stft = -6.0, rpmPerCycle = -180, wallMs = twoWeeksLater),
+            null,
+            "r1",
+        )
+        val lowCell = genLow.generateReportJson(ecuParams, "r1").getJSONArray("mapCells").getJSONObject(0)
+
+        val highConf = highCell.getInt("confidencePct")
+        val lowConf = lowCell.getInt("confidencePct")
+        assertTrue("Alta qualidade ($highConf%) deve superar baixa qualidade ($lowConf%)", highConf > lowConf + 20)
+        assertEquals("ALTA", highCell.getString("confidence"))
+        assertTrue(lowCell.getString("confidence") in setOf("BAIXA", "MEDIA"))
+    }
+
+    @Test
+    fun stationaryDeduplicationDecaysWeightOfRedundantTicks() {
+        val gen = EquivalenceCorrectionGenerator()
+        val ecuParams = defaultEcuParams()
+
+        gen.observeFrame(frame(2000, 0.50, 4.00, "GASOLINA", wallMs = 1_700_000_000_000L), null, "r1")
+        // 50 ticks estacionários idênticos no mesmo regime (1 s entre cada)
+        repeat(50) { idx ->
+            gen.observeFrame(
+                frame(2000, 0.50, 4.20, "GNV", o2V = 0.20, wallMs = 1_700_000_010_000L + idx * 1_000L),
+                null,
+                "r1",
+            )
         }
+        val cell = gen.generateReportJson(ecuParams, "r1").getJSONArray("mapCells").getJSONObject(0)
+        assertEquals(50L, cell.getLong("pairCount"))
+        val weight = cell.getDouble("infoWeight")
+        // 1 + 0.5 + 0.25 + ... + 42*0.05 ≈ 4.1 -> muito abaixo de 50!
+        assertTrue("Peso desduplicado deve ficar muito abaixo de 50 (atual=$weight)", weight < 5.0)
+    }
+
+    @Test
+    fun synthetic8PctErrorConvergesAcrossTwoRegimesAndPersistsRoundTrip() {
+        val gen = EquivalenceCorrectionGenerator()
+        val ecuParams = defaultEcuParams(kVal = 120, curveVal = 1.00)
+
+        // 1. Gasolina conhecida: 2000 rpm, MAP 0.50 bar -> petrol_ref_ms = 4.00 ms
+        gen.observeFrame(frame(2000, 0.50, 4.00, "GASOLINA", wallMs = 1_700_000_000_000L), virtualObd = null, regimeId = "reg_1")
+        gen.observeFrame(frame(2000, 0.50, 4.32, "GNV", gasMs = 4.70, wallMs = 1_700_000_002_000L), virtualObd = null, regimeId = "reg_1")
 
         val rep1 = gen.generateReportJson(ecuParams, "reg_1")
         val map1 = rep1.getJSONArray("mapCells").getJSONObject(0)
@@ -77,8 +158,7 @@ class DiagnosticoEquivalenceGeneratorTest {
         assertEquals(2000, map1.getInt("rpmBin"))
         assertEquals(5.0, map1.getDouble("stepPct"), 0.05) // limitado a +5%
         assertEquals(126, map1.getInt("suggestedK")) // 120 * 1.05 = 126
-        val rem1 = map1.getDouble("remainingPct")
-        assertEquals(3, rem1.roundToInt()) // restante ~ +2.86% -> ~+3%
+        assertEquals(3, map1.getDouble("remainingPct").roundToInt()) // restante ~ +2.86% -> ~+3%
 
         val cur1 = rep1.getJSONArray("curvePoints").getJSONObject(0)
         assertTrue(cur1.getBoolean("sufficient"))
@@ -87,16 +167,12 @@ class DiagnosticoEquivalenceGeneratorTest {
         assertEquals(3, cur1.getDouble("remainingPct").roundToInt())
 
         // 2. Regime 2 após aplicar +5% (K = 126, fator = 1.05): sobra +2.86% (~+3%) -> petrol_ms_gnv = 4.114 ms
-        val grid2 = Array(12) { IntArray(12) { 126 } }
-        val curve2 = DoubleArray(30) { 1.05 }
-        val ecuParams2 = ecuParams.copy(kMapGrid = grid2, kCurveFactors = curve2)
-        repeat(25) {
-            gen.observeFrame(
-                frame(2000, 0.50, 4.1143, "GNV", gasMs = 4.70),
-                virtualObd = VirtualObdEstimate(o2EstV = 0.22, confidence = 0.85),
-                regimeId = "reg_2",
-            )
-        }
+        val ecuParams2 = defaultEcuParams(kVal = 126, curveVal = 1.05)
+        gen.observeFrame(
+            frame(2000, 0.50, 4.1143, "GNV", gasMs = 4.70, wallMs = 1_700_000_020_000L),
+            virtualObd = VirtualObdEstimate(o2EstV = 0.22, confidence = 0.85),
+            regimeId = "reg_2",
+        )
 
         val rep2 = gen.generateReportJson(ecuParams2, "reg_2")
         val map2 = rep2.getJSONArray("mapCells").getJSONObject(0)
@@ -112,16 +188,22 @@ class DiagnosticoEquivalenceGeneratorTest {
         assertTrue(md.contains("Mapa K"))
         assertTrue(md.contains("Curva K Global"))
         assertTrue(md.contains("MELHORANDO"))
+        assertTrue(md.contains("%"))
 
         val tmp = Files.createTempFile("eq_gen", ".json").toFile()
         try {
             gen.save(tmp)
-            val reloaded = EquivalenceCorrectionGenerator(tmp, minSamples = 20L)
+            val reloaded = EquivalenceCorrectionGenerator(tmp)
             val repReloaded = reloaded.generateReportJson(ecuParams2, "reg_2")
+            assertNotNull(repReloaded)
             assertEquals(rep2.getString("trendStatus"), repReloaded.getString("trendStatus"))
             assertEquals(
                 rep2.getJSONArray("mapCells").getJSONObject(0).getInt("suggestedK"),
                 repReloaded.getJSONArray("mapCells").getJSONObject(0).getInt("suggestedK"),
+            )
+            assertEquals(
+                rep2.getJSONArray("mapCells").getJSONObject(0).getInt("confidencePct"),
+                repReloaded.getJSONArray("mapCells").getJSONObject(0).getInt("confidencePct"),
             )
         } finally {
             tmp.delete()

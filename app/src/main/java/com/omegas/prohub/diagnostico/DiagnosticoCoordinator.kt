@@ -372,11 +372,12 @@ class DiagnosticoCoordinator(
         val metrics = synchronized(stateLock) { latestMetrics }
         val vObd = synchronized(stateLock) { latestVirtualObd }
         val events = eventEngine.recentEvents(30)
-        val suggestions = suggestionEngine.suggestions(ecuParams)
+        val eqReport = equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId)
+        val suggestions = suggestionEngine.suggestions(ecuParams, eqReport)
         val effects = changelog.computeEffects()
         val drivers = crossCorrelation.rankDrivers()
         val rel = reliability.qualitySummaryJson(frame?.elapsedMs)
-        val summary = buildSummaryJson(cfg, obd, events, suggestions, effects, rel)
+        val summary = buildSummaryJson(cfg, obd, events, suggestions, effects, rel, eqReport)
 
         return JSONObject()
             .put("ok", true)
@@ -409,7 +410,7 @@ class DiagnosticoCoordinator(
             .put("changes", JSONArray(effects.map { it.toJson() }))
             .put("drivers", drivers)
             .put("regimes", crossCorrelation.regimesJson())
-            .put("equivalenceCorrection", equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId))
+            .put("equivalenceCorrection", eqReport)
             .put("ecuParams", JSONObject().apply {
                 put("antiStallo", ecuParams.antiStallo?.let { JSONArray(it.toList()) } ?: JSONObject.NULL)
                 put("rifPressDiff0Bar", ecuParams.rifPressDiff0Mbar?.let { it / 1000.0 } ?: JSONObject.NULL)
@@ -426,7 +427,8 @@ class DiagnosticoCoordinator(
                 val cfg = buildConfig()
                 val obd = synchronized(stateLock) { obdState }
                 val rel = reliability.qualitySummaryJson(latestFrame?.elapsedMs)
-                val summary = buildSummaryJson(cfg, obd, eventEngine.allEvents(), suggestionEngine.suggestions(ecuParams), changelog.computeEffects(), rel)
+                val eqReport = equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId)
+                val summary = buildSummaryJson(cfg, obd, eventEngine.allEvents(), suggestionEngine.suggestions(ecuParams, eqReport), changelog.computeEffects(), rel, eqReport)
                 storage.writeSummary(summary)
                 storage.writeRegimes(crossCorrelation.regimesJson())
                 storage.writeDrivers(crossCorrelation.driversJson())
@@ -594,14 +596,16 @@ class DiagnosticoCoordinator(
             persistAllModels()
             val obd = synchronized(stateLock) { obdState }
             val rel = reliability.qualitySummaryJson(frame.elapsedMs)
+            val eqReport = equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId)
             storage.writeSummary(
                 buildSummaryJson(
                     cfg,
                     obd,
                     eventEngine.allEvents(),
-                    suggestionEngine.suggestions(ecuParams),
+                    suggestionEngine.suggestions(ecuParams, eqReport),
                     changelog.computeEffects(),
                     rel,
+                    eqReport,
                 ),
             )
             storage.writeRegimes(crossCorrelation.regimesJson())
@@ -616,6 +620,7 @@ class DiagnosticoCoordinator(
         suggestions: List<DiagnosticoSuggestion>,
         effects: List<ChangeEffectVerdict>,
         rel: JSONObject,
+        eqReport: JSONObject = equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId),
     ): JSONObject = JSONObject()
         .put("schema", "omegas-session-summary-v2")
         .put("sessionId", sessionId ?: JSONObject.NULL)
@@ -633,5 +638,5 @@ class DiagnosticoCoordinator(
         .put("suggestions", JSONArray(suggestions.map { it.toJson() }))
         .put("changes", JSONArray(effects.map { it.toJson() }))
         .put("drivers", crossCorrelation.rankDrivers())
-        .put("equivalenceCorrection", equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId))
+        .put("equivalenceCorrection", eqReport)
 }

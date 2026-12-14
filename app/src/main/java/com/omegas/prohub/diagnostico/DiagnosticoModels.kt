@@ -442,6 +442,9 @@ data class DiagnosticoSuggestion(
     val suggestedValue: String,
     val deltaPct: Double? = null,
     val evidenceCount: Int,
+    val infoWeight: Double = evidenceCount.toDouble(),
+    val confidencePct: Int = 50,
+    val confidenceLabel: String = "MEDIA",
     val evidenceSummary: String,
     val reason: String,
     val readOnly: Boolean = true,
@@ -454,6 +457,9 @@ data class DiagnosticoSuggestion(
         .put("suggestedValue", suggestedValue)
         .put("deltaPct", deltaPct ?: JSONObject.NULL)
         .put("evidenceCount", evidenceCount)
+        .put("infoWeight", infoWeight)
+        .put("confidencePct", confidencePct)
+        .put("confidenceLabel", confidenceLabel)
         .put("evidenceSummary", evidenceSummary)
         .put("reason", reason)
         .put("readOnly", true)

@@ -415,8 +415,8 @@
 
   /** Pinta cache primeiro; bridge/ciência só são consultadas depois de um paint. */
   function enterRoute(route, context) {
-    // Cursor em tempo real nos dois gráficos de aquisição (AutoCal e Refino, dono 2026-10-13); demais abas a 200 ms.
-    scheduler.setCadenceMs(route === 'autocal' || route === 'refino' ? 50 : 200);
+    // Cursor em tempo real nos dois gráficos de aquisição (AutoCal e Refino, dono 2026-10-13) e diagnóstico ao vivo a cada tick; demais abas a 200 ms.
+    scheduler.setCadenceMs(route === 'autocal' || route === 'refino' ? 50 : route === 'diagnostico' ? 100 : 200);
     store.patch({ toolsOpen: route === 'tools' });
     if (route === 'map') {
       previousTelemetrySignature = '';
