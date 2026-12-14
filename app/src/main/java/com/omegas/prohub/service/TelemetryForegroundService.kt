@@ -305,7 +305,7 @@ class TelemetryForegroundService : Service() {
             onMapRead = { payload ->
                 sessionRecorder.record("k_read_map", "map_k", payload.put("trigger", readTrigger), force = true)
                 extractKMapGrid(payload)?.let { grid ->
-                    diagnostico.updateKMapReadOnly(grid, com.omegas.prohub.calibration.KMapLiveAxes.rpmBins())
+                    diagnostico.updateKMapReadOnly(grid, com.omegas.prohub.calibration.KMapLiveAxes.rpmBins(), payload.optString("hash"))
                 }
             },
             onConfirmedBatch = { payload ->
@@ -327,6 +327,9 @@ class TelemetryForegroundService : Service() {
             onCurveRead = { payload ->
                 lastCurveRaw = payload.optJSONArray("factorsRaw")?.toString()
                 sessionRecorder.record("k_read_curve", "k_factor", payload.put("trigger", readTrigger), force = true)
+                extractKCurvePair(payload)?.let { (factors, axis) ->
+                    diagnostico.updateKCurveReadOnly(factors, axis, payload.optString("hash"))
+                }
             },
             onConfirmedBatch = { payload ->
                 sessionRecorder.record("k_factor_batch_confirmed", "k_factor", JSONObject(payload.toString()).put("origin", "APP_UI_MANUAL"), force = true)
@@ -556,6 +559,19 @@ class TelemetryForegroundService : Service() {
             val arr = rows.optJSONArray(r) ?: return null
             IntArray(12) { c -> arr.optInt(c, 100) }
         }
+    }
+
+    private fun extractKCurvePair(curveJson: JSONObject): Pair<DoubleArray, DoubleArray>? {
+        val pts = curveJson.optJSONArray("points") ?: return null
+        if (pts.length() == 0) return null
+        val factors = DoubleArray(pts.length())
+        val axis = DoubleArray(pts.length())
+        for (i in 0 until pts.length()) {
+            val p = pts.optJSONObject(i) ?: return null
+            factors[i] = p.optDouble("factor", 1.0)
+            axis[i] = p.optDouble("petrolMs", 1.5 + i * 0.5)
+        }
+        return factors to axis
     }
 
     @Synchronized fun connectObd(id: String): Boolean {
@@ -1428,6 +1444,10 @@ class TelemetryForegroundService : Service() {
                                 force = true,
                             )
                             advancedParams.update(ticket.session, parameters)
+                            val cachedCurve = kFactor.cachedCurveJson()
+                            extractKCurvePair(cachedCurve)?.let { (factors, axis) ->
+                                diagnostico.updateKCurveReadOnly(factors, axis, cachedCurve.optString("hash"))
+                            }
                             diagnostico.onParametersRead(parameters, extractKMapGrid(kWriter.cachedMapJson()))
                         }
                     } catch (error: Exception) {

@@ -369,6 +369,10 @@
           events: [],
           suggestions: [],
           changes: [],
+          drivers: [],
+          activeRegimeId: 'reg_sem_leitura',
+          reliability: { mp48QualityScore: 0, obdQualityScore: 0, alignment: {} },
+          virtualObd: {},
         };
       }
       return invoke(this.native, 'getDiagnosticoSnapshot', [], { ok: false, error: 'Diagnóstico indisponível' });

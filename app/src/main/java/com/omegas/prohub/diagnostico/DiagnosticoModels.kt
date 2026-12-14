@@ -173,6 +173,73 @@ data class DiagnosticoFrame(
         get() = obdPedalDPct ?: obdPedalEPct
 }
 
+data class SourceAges(
+    val mp48AgeMs: Long? = null,
+    val obdAgeMs: Long? = null,
+    val obdFastAgeMs: Long? = null,
+    val obdSlowAgeMs: Long? = null,
+    val gpsAgeMs: Long? = null,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("mp48AgeMs", mp48AgeMs ?: JSONObject.NULL)
+        .put("obdAgeMs", obdAgeMs ?: JSONObject.NULL)
+        .put("obdFastAgeMs", obdFastAgeMs ?: JSONObject.NULL)
+        .put("obdSlowAgeMs", obdSlowAgeMs ?: JSONObject.NULL)
+        .put("gpsAgeMs", gpsAgeMs ?: JSONObject.NULL)
+}
+
+data class GasolineLineReference(
+    val cellKey: String,
+    val n: Long,
+    val petrolRefMs: Double?,
+    val o2RefV: Double?,
+    val stftRefPct: Double?,
+    val ltftRefPct: Double?,
+    val torqueRefNm: Double?,
+    val rpmStdRef: Double?,
+    val equivEffective: Double?,
+    val kApplied: Double?,
+    val kDeviationPct: Double?,
+    val kOffFlag: Boolean = false,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("cellKey", cellKey)
+        .put("n", n)
+        .put("petrolRefMs", petrolRefMs ?: JSONObject.NULL)
+        .put("o2RefV", o2RefV ?: JSONObject.NULL)
+        .put("stftRefPct", stftRefPct ?: JSONObject.NULL)
+        .put("ltftRefPct", ltftRefPct ?: JSONObject.NULL)
+        .put("torqueRefNm", torqueRefNm ?: JSONObject.NULL)
+        .put("rpmStdRef", rpmStdRef ?: JSONObject.NULL)
+        .put("equivEffective", equivEffective ?: JSONObject.NULL)
+        .put("kApplied", kApplied ?: JSONObject.NULL)
+        .put("kDeviationPct", kDeviationPct ?: JSONObject.NULL)
+        .put("kOffFlag", kOffFlag)
+}
+
+data class VirtualObdEstimate(
+    val o2EstV: Double? = null,
+    val o2StateEst: String? = null,
+    val stftEstPct: Double? = null,
+    val ltftEstPct: Double? = null,
+    val loadEstPct: Double? = null,
+    val tpsEstPct: Double? = null,
+    val speedEstKmh: Double? = null,
+    val torqueEstNm: Double? = null,
+    val confidence: Double? = null,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("o2EstV", o2EstV ?: JSONObject.NULL)
+        .put("o2StateEst", o2StateEst ?: JSONObject.NULL)
+        .put("stftEstPct", stftEstPct ?: JSONObject.NULL)
+        .put("ltftEstPct", ltftEstPct ?: JSONObject.NULL)
+        .put("loadEstPct", loadEstPct ?: JSONObject.NULL)
+        .put("tpsEstPct", tpsEstPct ?: JSONObject.NULL)
+        .put("speedEstKmh", speedEstKmh ?: JSONObject.NULL)
+        .put("torqueEstNm", torqueEstNm ?: JSONObject.NULL)
+        .put("confidence", confidence ?: JSONObject.NULL)
+}
+
 data class EcuReadOnlyParams(
     val antiStallo: IntArray? = null,
     val rifPressDiff0Mbar: Int? = null,
@@ -182,6 +249,11 @@ data class EcuReadOnlyParams(
     val rpmBins: IntArray? = null,
     val petrolBins: DoubleArray? = null,
     val kCurveAvg: Double? = null,
+    val kCurveFactors: DoubleArray? = null,
+    val kCurvePetrolAxis: DoubleArray? = null,
+    val extraInj0: Int? = null,
+    val giriMinCambio: Int? = null,
+    val flatParams: Map<String, String> = emptyMap(),
 ) {
     fun lookupKCell(rpm: Double, petrolMs: Double): Pair<Pair<Int, Int>, Int>? {
         val grid = kMapGrid ?: return null
@@ -193,6 +265,15 @@ data class EcuReadOnlyParams(
         val value = grid.getOrNull(row)?.getOrNull(col) ?: return null
         return (row to col) to value
     }
+
+    fun interpolateKMap(rpm: Double, petrolMs: Double): Double? =
+        KInterpolation.interpolateKMap(kMapGrid, rpmBins, petrolBins, rpm, petrolMs)
+
+    fun interpolateKCurve(petrolMs: Double): Double? =
+        KInterpolation.interpolateKCurve(kCurveFactors, kCurvePetrolAxis, petrolMs)
+
+    fun effectiveAppliedK(rpm: Double, petrolMs: Double): Double? =
+        KInterpolation.effectiveAppliedK(interpolateKMap(rpm, petrolMs), interpolateKCurve(petrolMs))
 }
 
 data class DerivedMetrics(

@@ -3,6 +3,7 @@ package com.omegas.prohub.diagnostico
 import android.content.Context
 import android.os.SystemClock
 import com.omegas.prohub.calibration.KMapLiveAxes
+import com.omegas.prohub.calibration.KMapPhysicalAxes
 import com.omegas.prohub.ecu.Mp48Telemetry
 import com.omegas.prohub.settings.AppSettings
 import com.omegas.prohub.storage.AppPaths
@@ -16,8 +17,9 @@ import java.util.concurrent.Executors
 
 /**
  * Coordenador da inteligência embarcada (SOMENTE LEITURA).
- * Recebe quadros MP48 e OBD no mesmo relógio, calcula métricas, detecta eventos,
- * mantém linha de base na gasolina (Welford), gera sugestões e rastreia mudanças de parâmetros.
+ * Une linha do tempo MP48 + OBD num relógio monotônico único, calcula métricas,
+ * executa correlação cruzada configuração × desempenho, aprendizado online (Welford + RLS + Page-Hinkley),
+ * OBD virtual e monitor de confiabilidade.
  */
 class DiagnosticoCoordinator(
     private val context: Context,
@@ -35,15 +37,28 @@ class DiagnosticoCoordinator(
     }
 
     private val storage = ExternalSessionStorage(context, settings, paths.externalRoot)
-    private val baselineFile: File by lazy { File(storage.aprendizadoDir(), "gasoline_baseline.json") }
-    private val baseline: GasolineBaselineStore by lazy { GasolineBaselineStore(baselineFile) }
+    private val baselineModelFile: File by lazy { File(storage.modelosDir(), "gasoline_baseline_v2.json") }
+    private val baselineMirrorFile: File by lazy { File(storage.aprendizadoDir(), "gasoline_baseline.json") }
+    private val virtualObdFile: File by lazy { File(storage.modelosDir(), "virtual_obd_v1.json") }
+    private val regimesModelFile: File by lazy { File(storage.modelosDir(), "regimes_v1.json") }
+
+    private val baseline: GasolineBaselineStore by lazy {
+        GasolineBaselineStore(baselineModelFile).also { store ->
+            if (store.summaryJson().optLong("totalObservations", 0L) == 0L && baselineMirrorFile.isFile) {
+                store.load(baselineMirrorFile)
+            }
+        }
+    }
+    private val virtualObd: VirtualObdModel by lazy { VirtualObdModel(virtualObdFile) }
+    private val crossCorrelation: CrossCorrelationEngine by lazy { CrossCorrelationEngine(regimesModelFile) }
     private val changelog: ParameterChangelogTracker by lazy { ParameterChangelogTracker(storage.mudancasDir()) }
+    private val reliability = DataReliabilityMonitor()
     private val suggestionEngine = DiagnosticoSuggestionEngine()
     private val tripStats = TripStatsAccumulator()
 
     @Volatile private var ecuParams = EcuReadOnlyParams(
         rpmBins = KMapLiveAxes.rpmBins(),
-        petrolBins = com.omegas.prohub.calibration.KMapPhysicalAxes.petrolBins(),
+        petrolBins = KMapPhysicalAxes.petrolBins(),
     )
 
     private val eventEngine = DiagnosticoEventEngine(
@@ -53,14 +68,17 @@ class DiagnosticoCoordinator(
         onEventFinalized = { ev ->
             suggestionEngine.observeEvent(ev)
             changelog.observeEvent(ev)
+            crossCorrelation.observeEvent(ev)
             storage.appendEvent(ev)
         },
     )
 
     private val stateLock = Any()
     private var obdState = ObdSnapshot()
+    private val obdSignalTimestamps = HashMap<String, Long>()
     private var latestFrame: DiagnosticoFrame? = null
     private var latestMetrics: DerivedMetrics = DerivedMetrics()
+    private var latestVirtualObd: VirtualObdEstimate = VirtualObdEstimate()
     private var lastMp48FrameElapsedMs = 0L
     private var prevSpeedSample: Pair<Long, Double>? = null
     private var prevTimingDeg: Double? = null
@@ -73,6 +91,8 @@ class DiagnosticoCoordinator(
         executor.execute {
             runCatching { storage.migrateAndroidDataOnce() }
             runCatching { baseline }
+            runCatching { virtualObd }
+            runCatching { crossCorrelation }
             runCatching { changelog }
         }
     }
@@ -126,6 +146,16 @@ class DiagnosticoCoordinator(
                         val name = j.optString("name")
                         val value = j.optDouble("value")
                         if (!value.isFinite()) return@synchronized
+                        obdSignalTimestamps[name] = elapsed
+                        if (name == "o2B1S1V" && j.has("trimValue") && !j.isNull("trimValue")) {
+                            obdSignalTimestamps["o2B1S1TrimPct"] = elapsed
+                        }
+                        if (name == "o2B1S2V" && j.has("trimValue") && !j.isNull("trimValue")) {
+                            obdSignalTimestamps["o2B1S2TrimPct"] = elapsed
+                        }
+                        val isFast = name in setOf("rpm", "mapKpa", "o2B1S1V", "tpsPct", "pedalDPct", "pedalEPct", "speedKmh")
+                        reliability.recordObd(elapsed, isFast, if (name == "rpm") value else null)
+
                         var next = obdState.copy(connected = true, state = "conectado", lastSampleElapsedMs = elapsed)
                         next = when (name) {
                             "rpm" -> next.copy(rpm = value)
@@ -157,7 +187,6 @@ class DiagnosticoCoordinator(
                     }
                 }
             }
-            // Se não houver MP48 recente, o OBD sozinho também alimenta métricas e eventos
             if (kind == "obd" && elapsed - lastMp48FrameElapsedMs > 1_500L) {
                 val frame = buildObdOnlyFrame(j.optLong("wall", System.currentTimeMillis()), elapsed)
                 processFrame(frame)
@@ -174,6 +203,8 @@ class DiagnosticoCoordinator(
         val elapsedMs = telemetry.capturedAtElapsedMs.takeIf { it > 0L } ?: SystemClock.elapsedRealtime()
         lastMp48FrameElapsedMs = elapsedMs
         executor.execute {
+            reliability.recordMp48(elapsedMs, telemetry.rpm.toDouble())
+            if (gpsSpeedKmh != null) reliability.recordGps(elapsedMs)
             val obd = currentFreshObd(elapsedMs)
             val frame = DiagnosticoFrame(
                 wallMs = wallMs,
@@ -224,13 +255,13 @@ class DiagnosticoCoordinator(
         }
     }
 
-    /** Recebe snapshot somente-leitura de parâmetros da central e registra mudanças em changelog.jsonl. */
+    /** Recebe snapshot somente-leitura de parâmetros da central e registra mudanças + regime vigente. */
     fun onParametersRead(paramsJson: JSONObject, kMapGrid: Array<IntArray>? = null, kCurveAvg: Double? = null) {
         val wallMs = System.currentTimeMillis()
         val copy = JSONObject(paramsJson.toString())
         executor.execute {
             val p = copy.optJSONObject("params") ?: copy
-            val flat = LinkedHashMap<String, String>()
+            val flat = LinkedHashMap<String, String>(ecuParams.flatParams)
 
             fun okValues(name: String): List<Int>? {
                 val item = p.optJSONObject(name) ?: return null
@@ -256,14 +287,25 @@ class DiagnosticoCoordinator(
             if (tempRid != null) {
                 flat["TEMP_RID_CAMBIO"] = tempRid.toString()
             }
+            val giriMin = okValues("GIRI_MIN_CAMBIO")?.getOrNull(0)
+            if (giriMin != null) {
+                flat["GIRI_MIN_CAMBIO"] = giriMin.toString()
+            }
+            val extraInj = okValues("TEMPI_EXTRAINIETTATE")?.getOrNull(0)
+            if (extraInj != null) {
+                flat["TEMPI_EXTRAINIETTATE[0]"] = extraInj.toString()
+            }
             val giriK = okValues("GIRI_PER_K")?.toIntArray()
             if (giriK != null) {
                 flat["GIRI_PER_K"] = giriK.joinToString(",")
             }
-            listOf("FLAG_CONF1", "FLAG_CONF2", "FLAG_CONF3", "GIRI_MIN_CAMBIO", "RITARDO_CAMBIO", "TEMPO_CORRENTE_CUTOFF", "MAX_RPM_FOR_AUTOCAL")
-                .forEach { name ->
-                    okValues(name)?.let { vals -> flat[name] = vals.joinToString(",") }
-                }
+            listOf(
+                "FLAG_CONF1", "FLAG_CONF2", "FLAG_CONF3",
+                "RITARDO_CAMBIO", "TEMPO_CORRENTE_CUTOFF", "MAX_RPM_FOR_AUTOCAL",
+                "GIRI_SUP_BENZINA", "SMAGRIMENTO_RIENTRO_CUTOFF",
+            ).forEach { name ->
+                okValues(name)?.let { vals -> flat[name] = vals.joinToString(",") }
+            }
 
             val currentParams = ecuParams
             ecuParams = currentParams.copy(
@@ -274,15 +316,40 @@ class DiagnosticoCoordinator(
                 kMapGrid = kMapGrid ?: currentParams.kMapGrid,
                 rpmBins = giriK ?: KMapLiveAxes.rpmBins(),
                 kCurveAvg = kCurveAvg ?: currentParams.kCurveAvg,
+                extraInj0 = extraInj ?: currentParams.extraInj0,
+                giriMinCambio = giriMin ?: currentParams.giriMinCambio,
+                flatParams = flat,
             )
 
             changelog.onParametersRead(flat, wallMs)
+            crossCorrelation.onParametersSnapshot(flat, wallMs)
         }
     }
 
-    fun updateKMapReadOnly(grid: Array<IntArray>, rpmBins: IntArray) {
+    fun updateKMapReadOnly(grid: Array<IntArray>, rpmBins: IntArray, hash: String = "") {
+        val wallMs = System.currentTimeMillis()
         executor.execute {
-            ecuParams = ecuParams.copy(kMapGrid = grid, rpmBins = rpmBins)
+            val flat = LinkedHashMap(ecuParams.flatParams)
+            if (hash.isNotBlank()) flat["K_MAP_HASH"] = hash.take(12)
+            flat["GIRI_PER_K"] = rpmBins.joinToString(",")
+            ecuParams = ecuParams.copy(kMapGrid = grid, rpmBins = rpmBins, flatParams = flat)
+            crossCorrelation.onParametersSnapshot(flat, wallMs)
+        }
+    }
+
+    fun updateKCurveReadOnly(factors: DoubleArray, petrolAxis: DoubleArray, hash: String = "") {
+        val wallMs = System.currentTimeMillis()
+        executor.execute {
+            val flat = LinkedHashMap(ecuParams.flatParams)
+            if (hash.isNotBlank()) flat["K_CURVE_HASH"] = hash.take(12)
+            val avg = if (factors.isNotEmpty()) factors.average() else null
+            ecuParams = ecuParams.copy(
+                kCurveFactors = factors.copyOf(),
+                kCurvePetrolAxis = petrolAxis.copyOf(),
+                kCurveAvg = avg ?: ecuParams.kCurveAvg,
+                flatParams = flat,
+            )
+            crossCorrelation.onParametersSnapshot(flat, wallMs)
         }
     }
 
@@ -293,18 +360,24 @@ class DiagnosticoCoordinator(
         val obd = synchronized(stateLock) { obdState }
         val frame = synchronized(stateLock) { latestFrame }
         val metrics = synchronized(stateLock) { latestMetrics }
+        val vObd = synchronized(stateLock) { latestVirtualObd }
         val events = eventEngine.recentEvents(30)
         val suggestions = suggestionEngine.suggestions(ecuParams)
         val effects = changelog.computeEffects()
-        val summary = buildSummaryJson(cfg, obd, events, suggestions, effects)
+        val drivers = crossCorrelation.rankDrivers()
+        val rel = reliability.qualitySummaryJson(frame?.elapsedMs)
+        val summary = buildSummaryJson(cfg, obd, events, suggestions, effects, rel)
 
         return JSONObject()
             .put("ok", true)
             .put("readOnly", true)
             .put("sessionId", sessionId ?: JSONObject.NULL)
+            .put("activeRegimeId", crossCorrelation.activeRegimeId)
             .put("storage", storage.storageStatusJson())
             .put("config", cfg.toJson())
             .put("obd", obd.toJson())
+            .put("virtualObd", vObd.toJson())
+            .put("reliability", rel)
             .put("live", JSONObject().apply {
                 put("hasMp48", frame?.hasMp48 == true)
                 put("fuelState", frame?.fuelState ?: "—")
@@ -324,6 +397,8 @@ class DiagnosticoCoordinator(
             .put("events", JSONArray(events.asReversed().map { it.toJson() }))
             .put("suggestions", JSONArray(suggestions.map { it.toJson() }))
             .put("changes", JSONArray(effects.map { it.toJson() }))
+            .put("drivers", drivers)
+            .put("regimes", crossCorrelation.regimesJson())
             .put("ecuParams", JSONObject().apply {
                 put("antiStallo", ecuParams.antiStallo?.let { JSONArray(it.toList()) } ?: JSONObject.NULL)
                 put("rifPressDiff0Bar", ecuParams.rifPressDiff0Mbar?.let { it / 1000.0 } ?: JSONObject.NULL)
@@ -335,34 +410,57 @@ class DiagnosticoCoordinator(
     fun close() {
         executor.execute {
             runCatching { eventEngine.flushPending() }
-            runCatching { baseline.save(baselineFile) }
-            runCatching { changelog.persist() }
+            runCatching { persistAllModels() }
             runCatching {
                 val cfg = buildConfig()
                 val obd = synchronized(stateLock) { obdState }
-                val summary = buildSummaryJson(cfg, obd, eventEngine.allEvents(), suggestionEngine.suggestions(ecuParams), changelog.computeEffects())
+                val rel = reliability.qualitySummaryJson(latestFrame?.elapsedMs)
+                val summary = buildSummaryJson(cfg, obd, eventEngine.allEvents(), suggestionEngine.suggestions(ecuParams), changelog.computeEffects(), rel)
                 storage.writeSummary(summary)
+                storage.writeRegimes(crossCorrelation.regimesJson())
+                storage.writeDrivers(crossCorrelation.driversJson())
             }
             runCatching { storage.closeActiveSession() }
         }
         executor.shutdown()
     }
 
+    private fun persistAllModels() {
+        baseline.save(baselineModelFile)
+        baseline.save(baselineMirrorFile)
+        virtualObd.save(virtualObdFile)
+        crossCorrelation.save(regimesModelFile)
+        changelog.persist()
+    }
+
     private fun currentFreshObd(nowElapsed: Long): ObdSnapshot = synchronized(stateLock) {
         if (!obdState.connected) return@synchronized obdState
-        val age = nowElapsed - obdState.lastSampleElapsedMs
-        if (obdState.lastSampleElapsedMs > 0L && age > OBD_SLOW_STALE_MS) {
-            return@synchronized obdState.copy(
-                rpm = null, mapKpa = null, o2B1S1V = null, o2B1S1TrimPct = null,
-                tpsPct = null, pedalDPct = null, pedalEPct = null, speedKmh = null,
-                loadPct = null, ectC = null, stftPct = null, ltftPct = null,
-                timingDeg = null, iatC = null, voltageV = null,
-            )
+        fun <T> fresh(signalName: String, maxAgeMs: Long, value: T?): T? {
+            if (value == null) return null
+            val ts = obdSignalTimestamps[signalName] ?: obdState.lastSampleElapsedMs
+            return if (ts > 0L && nowElapsed - ts in 0L..maxAgeMs) value else null
         }
-        if (obdState.lastSampleElapsedMs > 0L && age > OBD_FAST_STALE_MS) {
-            return@synchronized obdState.copy(rpm = null, mapKpa = null, o2B1S1V = null, speedKmh = null)
-        }
-        obdState
+        obdState.copy(
+            rpm = fresh("rpm", OBD_FAST_STALE_MS, obdState.rpm),
+            mapKpa = fresh("mapKpa", OBD_FAST_STALE_MS, obdState.mapKpa),
+            o2B1S1V = fresh("o2B1S1V", OBD_FAST_STALE_MS, obdState.o2B1S1V),
+            o2B1S1TrimPct = fresh("o2B1S1TrimPct", OBD_FAST_STALE_MS, obdState.o2B1S1TrimPct),
+            o2B1S2V = fresh("o2B1S2V", OBD_SLOW_STALE_MS, obdState.o2B1S2V),
+            o2B1S2TrimPct = fresh("o2B1S2TrimPct", OBD_SLOW_STALE_MS, obdState.o2B1S2TrimPct),
+            tpsPct = fresh("tpsPct", OBD_FAST_STALE_MS, obdState.tpsPct),
+            relTpsPct = fresh("relTpsPct", OBD_SLOW_STALE_MS, obdState.relTpsPct),
+            tpsBPct = fresh("tpsBPct", OBD_SLOW_STALE_MS, obdState.tpsBPct),
+            pedalDPct = fresh("pedalDPct", OBD_FAST_STALE_MS, obdState.pedalDPct),
+            pedalEPct = fresh("pedalEPct", OBD_FAST_STALE_MS, obdState.pedalEPct),
+            speedKmh = fresh("speedKmh", OBD_FAST_STALE_MS, obdState.speedKmh),
+            loadPct = fresh("loadPct", OBD_SLOW_STALE_MS, obdState.loadPct),
+            ectC = fresh("ectC", OBD_SLOW_STALE_MS, obdState.ectC),
+            stftPct = fresh("stftB1", OBD_SLOW_STALE_MS, obdState.stftPct),
+            ltftPct = fresh("ltftB1", OBD_SLOW_STALE_MS, obdState.ltftPct),
+            timingDeg = fresh("timingDeg", OBD_SLOW_STALE_MS, obdState.timingDeg),
+            iatC = fresh("iatC", OBD_SLOW_STALE_MS, obdState.iatC),
+            voltageV = fresh("ecuVolt", OBD_SLOW_STALE_MS, obdState.voltageV),
+        )
     }
 
     private fun buildObdOnlyFrame(wallMs: Long, elapsedMs: Long): DiagnosticoFrame {
@@ -402,7 +500,6 @@ class DiagnosticoCoordinator(
             storage.ensureSessionStarted(id)
         }
 
-        // Aceleração longitudinal
         val speed = frame.effectiveSpeedKmh
         val accelMs2 = if (speed != null) {
             val prev = prevSpeedSample
@@ -412,7 +509,6 @@ class DiagnosticoCoordinator(
             } else null
         } else null
 
-        // Janela O2 de 3 s
         frame.obdO2B1S1V?.let { o2Window.addLast(frame.elapsedMs to it) }
         while (o2Window.isNotEmpty() && frame.elapsedMs - o2Window.first().first > 3_000L) {
             o2Window.removeFirst()
@@ -428,24 +524,63 @@ class DiagnosticoCoordinator(
         )
         frame.obdTimingDeg?.let { prevTimingDeg = it }
 
+        val regimeId = crossCorrelation.activeRegimeId
+        val torqueRealNm = metrics.torqueDynNm ?: metrics.torqueLoadNm
+
+        // Aprendizado online do OBD virtual quando ambas as fontes existem; previsão *_est quando OBD falta
+        if (frame.hasMp48 && frame.obdConnected) {
+            virtualObd.observePaired(frame, torqueRealNm, regimeId)
+        }
+        val vObdEst = if (frame.hasMp48) virtualObd.predictWhenMissing(frame, regimeId) else VirtualObdEstimate()
+
+        val rpmVal = frame.effectiveRpm
+        val kMapInterp = if (frame.hasMp48 && rpmVal != null && frame.petrolMs > 0.2) {
+            ecuParams.interpolateKMap(rpmVal, frame.petrolMs)
+        } else null
+        val kCurveInterp = if (frame.hasMp48 && frame.petrolMs > 0.2) {
+            ecuParams.interpolateKCurve(frame.petrolMs)
+        } else null
+        val kApplied = KInterpolation.effectiveAppliedK(kMapInterp, kCurveInterp) ?: frame.activeK
+        val cutoffActive = frame.fuelState == "CUTOFF" ||
+            (frame.hasMp48 && rpmVal != null && rpmVal >= 1200.0 && frame.petrolMs < 0.70 && frame.gasRaw == 0)
+
+        // Referência de gasolina aprendida online + avaliação de desvio em cada linha de GNV
+        baseline.observe(frame, torqueRealNm)
+        val gasRef = baseline.evaluateGnvLine(frame, kApplied, torqueRealNm)
+
         synchronized(stateLock) {
             latestFrame = frame
             latestMetrics = metrics
+            latestVirtualObd = vObdEst
         }
 
         tripStats.accept(frame, metrics, cfg)
-        baseline.observe(frame)
         eventEngine.accept(frame)
         suggestionEngine.observeFrame(frame, ecuParams)
         changelog.observeFrame(frame, metrics)
-        storage.appendTelemetryRow(frame, metrics)
+        crossCorrelation.observeFrame(frame, metrics, ecuParams, gasRef, vObdEst.torqueEstNm)
+
+        val ages = reliability.agesAt(frame.elapsedMs)
+        storage.appendTelemetryRow(
+            frame = frame,
+            m = metrics,
+            regimeId = regimeId,
+            ages = ages,
+            ecuParams = ecuParams,
+            kMapInterp = kMapInterp,
+            kCurveInterp = kCurveInterp,
+            kApplied = kApplied,
+            cutoffActive = cutoffActive,
+            gasRef = gasRef,
+            vObd = vObdEst,
+        )
 
         frameCounter++
         if (frameCounter % SUMMARY_FLUSH_EVERY_FRAMES == 0) {
             storage.flushCsv()
-            baseline.save(baselineFile)
-            changelog.persist()
+            persistAllModels()
             val obd = synchronized(stateLock) { obdState }
+            val rel = reliability.qualitySummaryJson(frame.elapsedMs)
             storage.writeSummary(
                 buildSummaryJson(
                     cfg,
@@ -453,8 +588,11 @@ class DiagnosticoCoordinator(
                     eventEngine.allEvents(),
                     suggestionEngine.suggestions(ecuParams),
                     changelog.computeEffects(),
+                    rel,
                 ),
             )
+            storage.writeRegimes(crossCorrelation.regimesJson())
+            storage.writeDrivers(crossCorrelation.driversJson())
         }
     }
 
@@ -464,17 +602,22 @@ class DiagnosticoCoordinator(
         events: List<DiagnosticoEvent>,
         suggestions: List<DiagnosticoSuggestion>,
         effects: List<ChangeEffectVerdict>,
+        rel: JSONObject,
     ): JSONObject = JSONObject()
-        .put("schema", "omegas-session-summary-v1")
+        .put("schema", "omegas-session-summary-v2")
         .put("sessionId", sessionId ?: JSONObject.NULL)
+        .put("activeRegimeId", crossCorrelation.activeRegimeId)
         .put("readOnly", true)
         .put("generatedAtMs", System.currentTimeMillis())
         .put("vehicleConfig", cfg.toJson())
         .put("obd", JSONObject().put("connected", obd.connected).put("protocol", obd.protocol).put("dtcCodes", JSONArray(obd.dtcCodes)))
+        .put("virtualObdHoldout", virtualObd.holdoutSummaryJson())
+        .put("reliability", rel)
         .put("trip", tripStats.toJson())
         .put("baseline", baseline.summaryJson())
         .put("eventCount", events.size)
         .put("events", JSONArray(events.map { it.toJson() }))
         .put("suggestions", JSONArray(suggestions.map { it.toJson() }))
         .put("changes", JSONArray(effects.map { it.toJson() }))
+        .put("drivers", crossCorrelation.rankDrivers())
 }

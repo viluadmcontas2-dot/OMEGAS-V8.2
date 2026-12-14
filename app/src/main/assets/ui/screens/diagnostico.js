@@ -129,6 +129,10 @@
       const events = Array.isArray(snap.events) ? snap.events : [];
       const suggestions = Array.isArray(snap.suggestions) ? snap.suggestions : [];
       const changes = Array.isArray(snap.changes) ? snap.changes : [];
+      const drivers = Array.isArray(snap.drivers) ? snap.drivers : [];
+      const rel = snap.reliability || {};
+      const align = rel.alignment || {};
+      const vObd = snap.virtualObd || {};
 
       const isGnv = live.fuelState === 'GNV';
       const consInst = isGnv
@@ -200,6 +204,28 @@
           }).join('')
         : '<li class="diag-empty">Nenhuma mudança de parâmetro registrada ainda. Sempre que a central for lida, as diferenças e seus efeitos em células rpm×MAP comparáveis aparecem aqui.</li>';
 
+      const driversHtml = drivers.length
+        ? drivers.slice(0, 12).map(d => {
+            const suf = d.sufficient === true;
+            const cls = suf ? 'diag-item' : 'diag-item diag-item-muted';
+            const title = d.kind === 'REGIME_COMPARISON'
+              ? `Regime ${d.paramDiff || ''}`
+              : `${d.outcomeLabel || d.outcome || 'Desfecho'} · ${d.condition || '—'}`;
+            const tag = suf ? `efeito ${num(d.effectPct, 0)}%` : 'dados insuficientes';
+            return `<li class="${cls}">
+              <div class="diag-item-head"><strong>${esc(title)}</strong><span>${esc(tag)}</span></div>
+              <p class="diag-item-cause">${esc(d.summary || '—')}</p>
+            </li>`;
+          }).join('')
+        : '<li class="diag-empty">Coletando amostras comparáveis por condição (marcha, combustível, célula rpm×MAP) para ranquear os fatores de cada desfecho.</li>';
+
+      const vObdSummary = (!obd.connected && vObd.o2StateEst)
+        ? `OBD virtual: O2 ${esc(vObd.o2StateEst)} (${num(vObd.o2EstV, 2)} V) · STFT ${num(vObd.stftEstPct, 1)}% · Torque ${num(vObd.torqueEstNm, 1)} N·m (conf. ${num((vObd.confidence || 0) * 100, 0)}%)`
+        : 'OBD virtual: treinando em segundo plano quando MP48 e OBD estão juntos';
+      const lagText = align.estimatedLagMs != null
+        ? `Lag MP48↔OBD: ${align.estimatedLagMs} ms (r=${num(align.peakCorrelationR, 2)})`
+        : 'Lag MP48↔OBD: —';
+
       const glossaryHtml = GLOSSARY.map(([term, desc]) =>
         `<div class="diag-glossary-row"><b>${esc(term)}</b><span>${esc(desc)}</span></div>`
       ).join('');
@@ -270,6 +296,11 @@
               <ul class="diag-list">${changesHtml}</ul>
             </section>
 
+            <section class="diag-card" aria-label="Fatores por desfecho">
+              <header><h3>Fatores por desfecho</h3><span>Ranking pelo efeito medido em condições comparáveis</span></header>
+              <ul class="diag-list">${driversHtml}</ul>
+            </section>
+
             <section class="diag-card" aria-label="Configurações locais e pasta pública">
               <header><h3>Preços, adaptador OBD e gravação</h3><span>${esc(storage.activeRoot || '/storage/emulated/0/Download/Omegas')}</span></header>
               <div class="diag-config-form">
@@ -280,7 +311,8 @@
                 <label><span>MAC BT OBD</span><input id="diagObdAddr" type="text" value="${esc(obd.deviceAddress || '01:23:45:67:89:BA')}"></label>
                 <button type="button" class="secondary" data-diag-action="save-config">Salvar ajustes</button>
               </div>
-              <div class="diag-item-meta">Sessão atual: ${esc(snap.sessionId || 'aguardando telemetria')} · Torque din.: ${num(m.torqueDynKgfm, 1)} kgfm · Carga: ${num(m.torqueLoadKgfm, 1)} kgfm · Avanço: ${num(m.timingDeg, 1)}° (${esc(m.timingStatus || '—')})</div>
+              <div class="diag-item-meta">Sessão atual: ${esc(snap.sessionId || 'aguardando telemetria')} · Regime: <b>${esc(snap.activeRegimeId || '—')}</b> · Torque din.: ${num(m.torqueDynKgfm, 1)} kgfm · Carga: ${num(m.torqueLoadKgfm, 1)} kgfm · Avanço: ${num(m.timingDeg, 1)}° (${esc(m.timingStatus || '—')})</div>
+              <div class="diag-item-meta">Qualidade: MP48 ${rel.mp48QualityScore ?? 0}/100 · OBD ${rel.obdQualityScore ?? 0}/100 · ${esc(lagText)} · ${esc(vObdSummary)}</div>
             </section>
 
             <section class="diag-card diag-card-wide" aria-label="Glossário de parâmetros">

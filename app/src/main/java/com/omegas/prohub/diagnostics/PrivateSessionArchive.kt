@@ -87,7 +87,7 @@ class PrivateSessionArchive(root: File) {
             .sortedBy { it.path }
             .forEach { file ->
                 val relative = file.relativeTo(legacyRoot).invariantSeparatorsPath
-                if (relative.startsWith("sessao_") || relative.startsWith("mudancas/") || relative.startsWith("aprendizado/")) return@forEach
+                if (relative.startsWith("sessao_") || relative.startsWith("mudancas/") || relative.startsWith("aprendizado/") || relative.startsWith("modelos/")) return@forEach
                 val ok = importVerified(relative, file.length()) { FileInputStream(file) }
                 if (ok && file.delete()) moved += 1
                 else { failed += 1; lastError = "Não consegui mover $relative" }

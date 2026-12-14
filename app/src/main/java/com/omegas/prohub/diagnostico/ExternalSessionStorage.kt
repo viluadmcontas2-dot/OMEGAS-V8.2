@@ -87,6 +87,47 @@ class ExternalSessionStorage(
             "gear",
             "mixture_status",
             "timing_status",
+            "regime_id",
+            "mp48_age_ms",
+            "obd_age_ms",
+            "obd_fast_age_ms",
+            "obd_slow_age_ms",
+            "gps_age_ms",
+            "k_map_interp",
+            "k_curve_interp",
+            "k_applied",
+            "cutoff_active",
+            "p_rif_press_diff_0",
+            "p_tempo_ritorno_benzina",
+            "p_anti_stallo_0",
+            "p_anti_stallo_1",
+            "p_anti_stallo_2",
+            "p_anti_stallo_3",
+            "p_anti_stallo_4",
+            "p_giri_per_k",
+            "p_extra_inj_0",
+            "p_temp_rid_cambio",
+            "p_giri_min_cambio",
+            "gas_ref_cell",
+            "gas_ref_n",
+            "gas_ref_petrol_ms",
+            "gas_ref_o2_v",
+            "gas_ref_stft_pct",
+            "gas_ref_ltft_pct",
+            "gas_ref_torque_nm",
+            "gas_ref_rpm_std",
+            "equiv_effective",
+            "k_deviation_pct",
+            "k_off_flag",
+            "o2_est_v",
+            "o2_state_est",
+            "stft_est_pct",
+            "ltft_est_pct",
+            "load_est_pct",
+            "tps_est_pct",
+            "speed_est_kmh",
+            "torque_est_nm",
+            "virtual_obd_conf",
         ).joinToString(",")
 
         val README_CONTENT: String = """
@@ -96,12 +137,15 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
 
 ## 1. Estrutura de pastas
 - `/storage/emulated/0/Download/Omegas/<sessao>/`
-  - `telemetria.csv` — série temporal alinhada no mesmo relógio (`wall_ms` + `elapsed_ms`), juntando MP48 + OBD + métricas derivadas.
+  - `telemetria.csv` — linha do tempo unificada (1 linha por tick, mesmo relógio `wall_ms` + `elapsed_ms`), juntando MP48 + OBD + configuração vigente (`regime_id`, `p_*`, `k_*`) + idades (`*_age_ms`) + referência de gasolina (`gas_ref_*`) + OBD virtual (`*_est`).
   - `events.jsonl` — eventos detectados em tempo real (1 JSON por linha), com janela de 5 s antes e 5 s depois.
-  - `session_summary.json` — resumo da viagem: consumos, custos, estatísticas, eventos e sugestões.
+  - `regimes.json` — regimes de configuração e comparação estatística entre eles.
+  - `drivers.json` — ranking dos fatores que mais afetam cada desfecho em condições comparáveis.
+  - `session_summary.json` — resumo da viagem: consumos, custos, confiabilidade/alinhamento, holdout do OBD virtual, eventos e sugestões.
   - `README_SESSOES.md` — este documento.
 - `/storage/emulated/0/Download/Omegas/mudancas/changelog.jsonl` — histórico de alterações lidas nos parâmetros da central.
-- `/storage/emulated/0/Download/Omegas/aprendizado/gasoline_baseline.json` — linha de base da gasolina aprendida por Welford (células `rpm × MAP`).
+- `/storage/emulated/0/Download/Omegas/modelos/` — estados persistidos dos modelos online (RLS + holdout + Page-Hinkley, Welford de gasolina, regimes de correlação cruzada).
+- `/storage/emulated/0/Download/Omegas/aprendizado/gasoline_baseline.json` — cópia da linha de base da gasolina aprendida por Welford.
 - `/storage/emulated/0/Omegas/importado_android_data/` — cópia única (não destrutiva) do que existia em `Android/data/<pacote>/files/`.
 - `/storage/emulated/0/Estudo do GNV/omegas_inbox/<sessao>/` — pacote copiado ao tocar em "Pedir análise ao Antigravity" (sem rede).
 
@@ -147,6 +191,8 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
     private var csvWriter: BufferedWriter? = null
     private var eventsFile: File? = null
     private var summaryFile: File? = null
+    private var regimesFile: File? = null
+    private var driversFile: File? = null
     private var mediaStoreMode = false
 
     fun hasAllFilesAccess(): Boolean =
@@ -175,6 +221,8 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
     fun mudancasDir(): File = File(effectiveRoot(), "mudancas").apply { mkdirs() }
 
     fun aprendizadoDir(): File = File(effectiveRoot(), "aprendizado").apply { mkdirs() }
+
+    fun modelosDir(): File = File(effectiveRoot(), "modelos").apply { mkdirs() }
 
     fun storageStatusJson(): JSONObject = JSONObject()
         .put("allFilesAccess", hasAllFilesAccess())
@@ -261,6 +309,8 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
         }
         eventsFile = File(dir, "events.jsonl")
         summaryFile = File(dir, "session_summary.json")
+        regimesFile = File(dir, "regimes.json")
+        driversFile = File(dir, "drivers.json")
         runCatching {
             File(root, "README_SESSOES.md").writeText(README_CONTENT, Charsets.UTF_8)
             File(dir, "README_SESSOES.md").writeText(README_CONTENT, Charsets.UTF_8)
@@ -272,7 +322,19 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
     }
 
     @Synchronized
-    fun appendTelemetryRow(frame: DiagnosticoFrame, m: DerivedMetrics) {
+    fun appendTelemetryRow(
+        frame: DiagnosticoFrame,
+        m: DerivedMetrics,
+        regimeId: String = "reg_sem_leitura",
+        ages: SourceAges = SourceAges(),
+        ecuParams: EcuReadOnlyParams = EcuReadOnlyParams(),
+        kMapInterp: Double? = null,
+        kCurveInterp: Double? = null,
+        kApplied: Double? = null,
+        cutoffActive: Boolean = false,
+        gasRef: GasolineLineReference? = null,
+        vObd: VirtualObdEstimate = VirtualObdEstimate(),
+    ) {
         val w = csvWriter ?: return
         val row = listOf(
             frame.wallMs.toString(),
@@ -328,6 +390,47 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
             m.gear?.toString() ?: "",
             csvStr(m.mixtureStatus),
             csvStr(m.timingStatus),
+            csvStr(regimeId),
+            ages.mp48AgeMs?.toString() ?: "",
+            ages.obdAgeMs?.toString() ?: "",
+            ages.obdFastAgeMs?.toString() ?: "",
+            ages.obdSlowAgeMs?.toString() ?: "",
+            ages.gpsAgeMs?.toString() ?: "",
+            fmtOpt(kMapInterp, 2),
+            fmtOpt(kCurveInterp, 4),
+            fmtOpt(kApplied, 4),
+            if (cutoffActive) "1" else "0",
+            ecuParams.rifPressDiff0Mbar?.let { fmt(it / 1000.0, 2) } ?: "",
+            ecuParams.tempoRitornoBenzinaS?.toString() ?: "",
+            ecuParams.antiStallo?.getOrNull(0)?.toString() ?: "",
+            ecuParams.antiStallo?.getOrNull(1)?.toString() ?: "",
+            ecuParams.antiStallo?.getOrNull(2)?.toString() ?: "",
+            ecuParams.antiStallo?.getOrNull(3)?.toString() ?: "",
+            ecuParams.antiStallo?.getOrNull(4)?.toString() ?: "",
+            csvStr(ecuParams.rpmBins?.joinToString("|") ?: ""),
+            ecuParams.extraInj0?.toString() ?: "",
+            ecuParams.tempRidCambioC?.toString() ?: "",
+            ecuParams.giriMinCambio?.toString() ?: "",
+            csvStr(gasRef?.cellKey ?: ""),
+            gasRef?.n?.toString() ?: "",
+            fmtOpt(gasRef?.petrolRefMs, 3),
+            fmtOpt(gasRef?.o2RefV, 3),
+            fmtOpt(gasRef?.stftRefPct, 2),
+            fmtOpt(gasRef?.ltftRefPct, 2),
+            fmtOpt(gasRef?.torqueRefNm, 2),
+            fmtOpt(gasRef?.rpmStdRef, 1),
+            fmtOpt(gasRef?.equivEffective, 3),
+            fmtOpt(gasRef?.kDeviationPct, 2),
+            gasRef?.let { if (it.kOffFlag) "1" else "0" } ?: "",
+            fmtOpt(vObd.o2EstV, 3),
+            csvStr(vObd.o2StateEst ?: ""),
+            fmtOpt(vObd.stftEstPct, 2),
+            fmtOpt(vObd.ltftEstPct, 2),
+            fmtOpt(vObd.loadEstPct, 1),
+            fmtOpt(vObd.tpsEstPct, 1),
+            fmtOpt(vObd.speedEstKmh, 1),
+            fmtOpt(vObd.torqueEstNm, 2),
+            fmtOpt(vObd.confidence, 3),
         ).joinToString(",")
         runCatching {
             w.write(row)
@@ -350,8 +453,25 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
 
     @Synchronized
     fun writeSummary(summary: JSONObject) {
-        val f = summaryFile ?: return
-        val text = summary.toString(2)
+        writeAtomicJsonFile(summaryFile, summary)
+        if (mediaStoreMode && activeSessionId.isNotBlank()) {
+            publishSessionToMediaStore(activeSessionId)
+        }
+    }
+
+    @Synchronized
+    fun writeRegimes(regimes: JSONObject) {
+        writeAtomicJsonFile(regimesFile, regimes)
+    }
+
+    @Synchronized
+    fun writeDrivers(drivers: JSONObject) {
+        writeAtomicJsonFile(driversFile, drivers)
+    }
+
+    private fun writeAtomicJsonFile(target: File?, json: JSONObject) {
+        val f = target ?: return
+        val text = json.toString(2)
         runCatching {
             val tmp = File(f.parentFile, ".${f.name}.tmp")
             tmp.writeText(text, Charsets.UTF_8)
@@ -359,9 +479,6 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
                 tmp.copyTo(f, overwrite = true)
                 tmp.delete()
             }
-        }
-        if (mediaStoreMode && activeSessionId.isNotBlank()) {
-            publishSessionToMediaStore(activeSessionId)
         }
     }
 
@@ -424,6 +541,10 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
                 baseline.copyTo(File(targetDir, "gasoline_baseline.json"), overwrite = true)
                 count++
             }
+            modelosDir().listFiles { f -> f.isFile && f.name.endsWith(".json") }?.forEach { mFile ->
+                mFile.copyTo(File(targetDir, "modelo_${mFile.name}"), overwrite = true)
+                count++
+            }
             JSONObject()
                 .put("ok", true)
                 .put("path", targetDir.absolutePath)
@@ -443,6 +564,8 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
         listOf(
             Triple("telemetria.csv", "text/csv", File(dir, "telemetria.csv")),
             Triple("events.jsonl", "application/json", File(dir, "events.jsonl")),
+            Triple("regimes.json", "application/json", File(dir, "regimes.json")),
+            Triple("drivers.json", "application/json", File(dir, "drivers.json")),
             Triple("session_summary.json", "application/json", File(dir, "session_summary.json")),
         ).forEach { (name, mime, file) ->
             if (file.isFile) {

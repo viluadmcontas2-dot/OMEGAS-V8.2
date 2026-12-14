@@ -4,12 +4,15 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
 
 ## 1. Estrutura de pastas
 - `/storage/emulated/0/Download/Omegas/<sessao>/`
-  - `telemetria.csv` — série temporal alinhada no mesmo relógio (`wall_ms` + `elapsed_ms`), juntando MP48 + OBD + métricas derivadas.
+  - `telemetria.csv` — linha do tempo unificada (1 linha por tick, mesmo relógio `wall_ms` + `elapsed_ms`), juntando MP48 + OBD + configuração vigente (`regime_id`, `p_*`, `k_*`) + idades (`*_age_ms`) + referência de gasolina (`gas_ref_*`) + OBD virtual (`*_est`).
   - `events.jsonl` — eventos detectados em tempo real (1 JSON por linha), com janela de 5 s antes e 5 s depois.
-  - `session_summary.json` — resumo da viagem: consumos, custos, estatísticas, eventos e sugestões.
+  - `regimes.json` — regimes de configuração e comparação estatística entre eles.
+  - `drivers.json` — ranking dos fatores que mais afetam cada desfecho em condições comparáveis.
+  - `session_summary.json` — resumo da viagem: consumos, custos, confiabilidade/alinhamento, holdout do OBD virtual, eventos e sugestões.
   - `README_SESSOES.md` — este documento.
 - `/storage/emulated/0/Download/Omegas/mudancas/changelog.jsonl` — histórico de alterações lidas nos parâmetros da central.
-- `/storage/emulated/0/Download/Omegas/aprendizado/gasoline_baseline.json` — linha de base da gasolina aprendida por Welford (células `rpm × MAP`).
+- `/storage/emulated/0/Download/Omegas/modelos/` — estados persistidos dos modelos online (RLS + holdout + Page-Hinkley, Welford de gasolina, regimes de correlação cruzada).
+- `/storage/emulated/0/Download/Omegas/aprendizado/gasoline_baseline.json` — cópia da linha de base da gasolina aprendida por Welford.
 - `/storage/emulated/0/Omegas/importado_android_data/` — cópia única (não destrutiva) do que existia em `Android/data/<pacote>/files/`.
 - `/storage/emulated/0/Estudo do GNV/omegas_inbox/<sessao>/` — pacote copiado ao tocar em "Pedir análise ao Antigravity" (sem rede).
 
