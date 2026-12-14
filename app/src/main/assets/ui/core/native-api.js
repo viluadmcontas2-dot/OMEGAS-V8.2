@@ -373,6 +373,7 @@
           activeRegimeId: 'reg_sem_leitura',
           reliability: { mp48QualityScore: 0, obdQualityScore: 0, alignment: {} },
           virtualObd: {},
+          equivalenceCorrection: { mapCells: [], curvePoints: [], trendStatus: 'UNICO_REGIME', regimeTrend: [] },
         };
       }
       return invoke(this.native, 'getDiagnosticoSnapshot', [], { ok: false, error: 'Diagnóstico indisponível' });
@@ -381,6 +382,11 @@
       return this.demo
         ? { ok: false, error: 'Disponível somente no aparelho.' }
         : invoke(this.native, 'exportToAntigravityInbox', [], { ok: false, error: 'Falha ao copiar pacote' });
+    }
+    exportEquivalencePatch() {
+      return this.demo
+        ? { ok: false, error: 'Disponível somente no aparelho.' }
+        : invoke(this.native, 'exportEquivalencePatch', [], { ok: false, error: 'Falha ao exportar patch' });
     }
     setDiagnosticoSettings(cfg) {
       return this.demo

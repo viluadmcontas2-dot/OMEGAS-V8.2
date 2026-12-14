@@ -33,6 +33,16 @@ class ExternalSessionStorage(
         const val PUBLIC_IMPORT_ROOT = "Omegas/importado_android_data"
         const val ANTIGRAVITY_INBOX_REL = "Estudo do GNV/omegas_inbox"
 
+        /**
+         * Usa `application/octet-stream` para o MediaStore preservar exatamente a extensão (`.jsonl`, `.csv`, `.md`, `.json`)
+         * e usa modo `"wa"` para anexar em arquivos incrementais sem criar duplicatas `(1).json`.
+         */
+        fun mediaStoreSpec(fileName: String, append: Boolean): Pair<String, String> {
+            val mode = if (append) "wa" else "wt"
+            val mime = if (fileName.endsWith(".csv", ignoreCase = true)) "text/csv" else "application/octet-stream"
+            return mime to mode
+        }
+
         val CSV_HEADER: String = listOf(
             "wall_ms",
             "elapsed_ms",
@@ -194,6 +204,8 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
     private var regimesFile: File? = null
     private var driversFile: File? = null
     private var mediaStoreMode = false
+    private val mediaStoreUris = HashMap<String, Uri>()
+    private val mediaStoreFlushedBytes = HashMap<String, Long>()
 
     fun hasAllFilesAccess(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
@@ -223,6 +235,8 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
     fun aprendizadoDir(): File = File(effectiveRoot(), "aprendizado").apply { mkdirs() }
 
     fun modelosDir(): File = File(effectiveRoot(), "modelos").apply { mkdirs() }
+
+    fun patchesDir(): File = File(effectiveRoot(), "patches").apply { mkdirs() }
 
     fun storageStatusJson(): JSONObject = JSONObject()
         .put("allFilesAccess", hasAllFilesAccess())
@@ -316,7 +330,7 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
             File(dir, "README_SESSOES.md").writeText(README_CONTENT, Charsets.UTF_8)
         }
         if (mediaStoreMode) {
-            publishTextToMediaStore("Download/Omegas", "README_SESSOES.md", "text/markdown", README_CONTENT)
+            publishTextToMediaStore("Download/Omegas", "README_SESSOES.md", README_CONTENT, append = false)
         }
         return dir
     }
@@ -557,48 +571,109 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
         }
     }
 
+    @Synchronized
+    fun exportEquivalencePatch(patchJson: JSONObject, patchMarkdown: String, stamp: String): JSONObject {
+        val mdName = "patch_equivalencia_${stamp}.md"
+        val jsonName = "patch_equivalencia_${stamp}.json"
+        val dir = patchesDir()
+        val mdFile = File(dir, mdName)
+        val jsonFile = File(dir, jsonName)
+        return try {
+            mdFile.writeText(patchMarkdown, Charsets.UTF_8)
+            jsonFile.writeText(patchJson.toString(2), Charsets.UTF_8)
+            if (mediaStoreMode) {
+                publishTextToMediaStore("Download/Omegas/patches", mdName, patchMarkdown, append = false)
+                publishTextToMediaStore("Download/Omegas/patches", jsonName, patchJson.toString(2), append = false)
+            }
+            JSONObject()
+                .put("ok", true)
+                .put("mdPath", mdFile.absolutePath)
+                .put("jsonPath", jsonFile.absolutePath)
+                .put("mdName", mdName)
+                .put("jsonName", jsonName)
+        } catch (e: Exception) {
+            JSONObject().put("ok", false).put("error", e.message ?: "Falha ao exportar patch")
+        }
+    }
+
     private fun publishSessionToMediaStore(sessionId: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         val dir = activeSessionDir ?: return
         val relDir = "Download/Omegas/$sessionId"
-        listOf(
-            Triple("telemetria.csv", "text/csv", File(dir, "telemetria.csv")),
-            Triple("events.jsonl", "application/json", File(dir, "events.jsonl")),
-            Triple("regimes.json", "application/json", File(dir, "regimes.json")),
-            Triple("drivers.json", "application/json", File(dir, "drivers.json")),
-            Triple("session_summary.json", "application/json", File(dir, "session_summary.json")),
-        ).forEach { (name, mime, file) ->
+
+        // Arquivos incrementais: anexa somente o trecho novo em modo "wa" sem jamais criar cópias "(1)"
+        listOf("telemetria.csv", "events.jsonl").forEach { name ->
+            val file = File(dir, name)
+            if (!file.isFile) return@forEach
+            val key = "$relDir|$name"
+            val len = file.length()
+            val sent = mediaStoreFlushedBytes[key] ?: 0L
+            if (len <= sent) return@forEach
+            runCatching {
+                val bytes = java.io.RandomAccessFile(file, "r").use { raf ->
+                    raf.seek(sent)
+                    val buf = ByteArray((len - sent).toInt())
+                    raf.readFully(buf)
+                    buf
+                }
+                if (publishBytesToMediaStore(relDir, name, bytes, append = sent > 0L)) {
+                    mediaStoreFlushedBytes[key] = len
+                }
+            }
+        }
+
+        // Snapshots: sobrescreve sempre o mesmo item existente em modo "wt"
+        listOf("regimes.json", "drivers.json", "session_summary.json").forEach { name ->
+            val file = File(dir, name)
             if (file.isFile) {
                 runCatching {
-                    publishTextToMediaStore(relDir, name, mime, file.readText(Charsets.UTF_8))
+                    publishTextToMediaStore(relDir, name, file.readText(Charsets.UTF_8), append = false)
                 }
             }
         }
     }
 
-    private fun publishTextToMediaStore(relativeDir: String, displayName: String, mimeType: String, content: String) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+    private fun publishTextToMediaStore(relativeDir: String, displayName: String, content: String, append: Boolean): Boolean =
+        publishBytesToMediaStore(relativeDir, displayName, content.toByteArray(Charsets.UTF_8), append)
+
+    private fun publishBytesToMediaStore(relativeDir: String, displayName: String, content: ByteArray, append: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
-        val selection = "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?"
         val relWithSlash = if (relativeDir.endsWith("/")) relativeDir else "$relativeDir/"
-        var existingUri: Uri? = null
-        resolver.query(collection, arrayOf(MediaStore.MediaColumns._ID), selection, arrayOf(relWithSlash, displayName), null)?.use { c ->
-            if (c.moveToFirst()) {
-                val id = c.getLong(0)
-                existingUri = Uri.withAppendedPath(collection, id.toString())
+        val cacheKey = "$relWithSlash|$displayName"
+        val (mimeType, openMode) = mediaStoreSpec(displayName, append)
+
+        var uri = mediaStoreUris[cacheKey]
+        if (uri == null) {
+            val selection = "${MediaStore.MediaColumns.RELATIVE_PATH}=? AND ${MediaStore.MediaColumns.DISPLAY_NAME}=?"
+            resolver.query(collection, arrayOf(MediaStore.MediaColumns._ID), selection, arrayOf(relWithSlash, displayName), null)?.use { c ->
+                if (c.moveToFirst()) {
+                    uri = Uri.withAppendedPath(collection, c.getLong(0).toString())
+                }
             }
+            if (uri == null) {
+                uri = resolver.insert(
+                    collection,
+                    ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, relWithSlash)
+                    },
+                )
+            }
+            if (uri != null) mediaStoreUris[cacheKey] = uri!!
         }
-        val uri = existingUri ?: resolver.insert(
-            collection,
-            ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, relWithSlash)
-            },
-        ) ?: return
-        resolver.openOutputStream(uri, "wt")?.use { out ->
-            out.write(content.toByteArray(Charsets.UTF_8))
+        val targetUri = uri ?: return false
+        return try {
+            resolver.openOutputStream(targetUri, openMode)?.use { out ->
+                out.write(content)
+                out.flush()
+            }
+            true
+        } catch (_: Exception) {
+            mediaStoreUris.remove(cacheKey)
+            false
         }
     }
 

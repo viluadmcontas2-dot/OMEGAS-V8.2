@@ -11,7 +11,8 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
   - `session_summary.json` — resumo da viagem: consumos, custos, confiabilidade/alinhamento, holdout do OBD virtual, eventos e sugestões.
   - `README_SESSOES.md` — este documento.
 - `/storage/emulated/0/Download/Omegas/mudancas/changelog.jsonl` — histórico de alterações lidas nos parâmetros da central.
-- `/storage/emulated/0/Download/Omegas/modelos/` — estados persistidos dos modelos online (RLS + holdout + Page-Hinkley, Welford de gasolina, regimes de correlação cruzada).
+- `/storage/emulated/0/Download/Omegas/modelos/` — estados persistidos dos modelos online (RLS + holdout + Page-Hinkley, Welford de gasolina, gerador de equivalência, regimes de correlação cruzada).
+- `/storage/emulated/0/Download/Omegas/patches/` — patches de equivalência exportados (`patch_equivalencia_<data>.md` e `.json`).
 - `/storage/emulated/0/Download/Omegas/aprendizado/gasoline_baseline.json` — cópia da linha de base da gasolina aprendida por Welford.
 - `/storage/emulated/0/Omegas/importado_android_data/` — cópia única (não destrutiva) do que existia em `Android/data/<pacote>/files/`.
 - `/storage/emulated/0/Estudo do GNV/omegas_inbox/<sessao>/` — pacote copiado ao tocar em "Pedir análise ao Antigravity" (sem rede).

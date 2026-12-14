@@ -36,7 +36,15 @@ class ObdLink(
     @Volatile private var busySince = 0L
     private val wakeLock = Object()
 
+    @Synchronized
     fun start(@Suppress("UNUSED_PARAMETER") force: Boolean = false) {
+        synchronized(GLOBAL_LOCK) {
+            val prev = activeInstance
+            if (prev != null && prev !== this) {
+                prev.close()
+            }
+            activeInstance = this
+        }
         if (thread?.isAlive == true) {
             wakeNow()
             return
@@ -57,12 +65,16 @@ class ObdLink(
         wakeNow()
     }
 
+    @Synchronized
     fun close() {
         stop = true
         runCatching { socket?.close() }
         wakeNow()
         thread?.interrupt()
         thread = null
+        synchronized(GLOBAL_LOCK) {
+            if (activeInstance === this) activeInstance = null
+        }
     }
 
     private fun hasBluetoothPermission(): Boolean =
@@ -113,33 +125,35 @@ class ObdLink(
                         .put("device", dev.name.orEmpty())
                         .put("address", dev.address.orEmpty()),
                 )
-                val s = dev.createRfcommSocketToServiceRecord(SPP)
-                socket = s
-                s.use { link ->
-                    link.connect()
-                    // Vigia silencioso: adaptador mudo por > 4 s com comando aberto fecha o socket e reconecta.
-                    val dog = Thread({
-                        try {
-                            while (!stop && socket === link) {
-                                Thread.sleep(500)
-                                val b = busySince
-                                if (b != 0L && SystemClock.elapsedRealtime() - b > 4000) {
-                                    runCatching { link.close() }
-                                    break
+                synchronized(GLOBAL_SOCKET_LOCK) {
+                    val s = dev.createRfcommSocketToServiceRecord(SPP)
+                    socket = s
+                    s.use { link ->
+                        link.connect()
+                        // Vigia silencioso: adaptador mudo por > 4 s com comando aberto fecha o socket e reconecta.
+                        val dog = Thread({
+                            try {
+                                while (!stop && socket === link) {
+                                    Thread.sleep(500)
+                                    val b = busySince
+                                    if (b != 0L && SystemClock.elapsedRealtime() - b > 4000) {
+                                        runCatching { link.close() }
+                                        break
+                                    }
                                 }
+                            } catch (_: InterruptedException) {
+                                /* encerramento da vigia */
                             }
-                        } catch (_: InterruptedException) {
-                            /* encerramento da vigia */
+                        }, "omegas-obd-dog").also { d -> d.isDaemon = true; d.start() }
+                        try {
+                            poll(link, dev) {
+                                gotValidSample = true
+                                backoffIdx = 0
+                            }
+                        } finally {
+                            busySince = 0L
+                            dog.interrupt()
                         }
-                    }, "omegas-obd-dog").also { d -> d.isDaemon = true; d.start() }
-                    try {
-                        poll(link, dev) {
-                            gotValidSample = true
-                            backoffIdx = 0
-                        }
-                    } finally {
-                        busySince = 0L
-                        dog.interrupt()
                     }
                 }
             } catch (e: Exception) {
@@ -149,12 +163,16 @@ class ObdLink(
             }
             if (stop) return
             if (gotValidSample) backoffIdx = 0
+            val busyByOther = isBusyOrExternalLockError(err)
+            if (busyByOther && backoffIdx < BUSY_MIN_BACKOFF_IDX) {
+                backoffIdx = BUSY_MIN_BACKOFF_IDX
+            }
             val waitSeconds = BACKOFF_SECONDS[backoffIdx]
             backoffIdx = (backoffIdx + 1).coerceAtMost(BACKOFF_SECONDS.lastIndex)
             sink(
                 "obd_state",
                 JSONObject()
-                    .put("state", "offline")
+                    .put("state", if (busyByOther) "ocupado_backoff" else "offline")
                     .put("error", err)
                     .put("retrySeconds", waitSeconds),
             )
@@ -354,9 +372,26 @@ class ObdLink(
         const val DEFAULT_DEVICE_NAME = "OBDII"
         const val DEFAULT_DEVICE_ADDRESS = "01:23:45:67:89:BA"
         private const val SLOW_EVERY_FAST = 8
+        private const val BUSY_MIN_BACKOFF_IDX = 2 // 4 s mínimo quando adaptador está ocupado (ex.: Termux)
         private val BACKOFF_SECONDS = intArrayOf(1, 2, 4, 8, 16, 30)
         private val SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
         private val FALLBACK_NAME = Regex("obd|elm|vlink|v-link|vgate|veepeak|konnwei", RegexOption.IGNORE_CASE)
+        private val GLOBAL_LOCK = Any()
+        private val GLOBAL_SOCKET_LOCK = Any()
+        @Volatile private var activeInstance: ObdLink? = null
+
+        fun isBusyOrExternalLockError(message: String?): Boolean {
+            if (message.isNullOrBlank()) return false
+            val low = message.lowercase()
+            return low.contains("busy") ||
+                low.contains("in use") ||
+                low.contains("ocupado") ||
+                low.contains("read failed") ||
+                low.contains("refused") ||
+                low.contains("socket might closed") ||
+                low.contains("timeout") ||
+                low.contains("bt socket")
+        }
     }
 }
 

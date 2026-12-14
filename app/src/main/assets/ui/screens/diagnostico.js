@@ -64,6 +64,12 @@
             ? `Pacote copiado (${res.filesCopied || 0} arquivos) para ${res.path || 'Estudo do GNV/omegas_inbox/'}.`
             : (res?.error || 'Não foi possível copiar o pacote.');
           this.refresh(true);
+        } else if (action === 'export-patch') {
+          const res = this.api.exportEquivalencePatch();
+          this.feedback = res && res.ok
+            ? `Patch salvo em ${res.mdPath || 'Download/Omegas/patches/'}.`
+            : (res?.error || 'Não foi possível salvar o patch.');
+          this.refresh(true);
         } else if (action === 'reconnect-obd') {
           this.api.reconnectObd();
           this.feedback = 'Reconexão do adaptador OBD solicitada.';
@@ -130,6 +136,9 @@
       const suggestions = Array.isArray(snap.suggestions) ? snap.suggestions : [];
       const changes = Array.isArray(snap.changes) ? snap.changes : [];
       const drivers = Array.isArray(snap.drivers) ? snap.drivers : [];
+      const eqCorr = snap.equivalenceCorrection || {};
+      const mapCells = Array.isArray(eqCorr.mapCells) ? eqCorr.mapCells : [];
+      const curvePoints = Array.isArray(eqCorr.curvePoints) ? eqCorr.curvePoints : [];
       const rel = snap.reliability || {};
       const align = rel.alignment || {};
       const vObd = snap.virtualObd || {};
@@ -226,6 +235,32 @@
         ? `Lag MP48↔OBD: ${align.estimatedLagMs} ms (r=${num(align.peakCorrelationR, 2)})`
         : 'Lag MP48↔OBD: —';
 
+      const mapTableRows = mapCells.length
+        ? mapCells.slice(0, 18).map(c => `<tr>
+            <td>${esc(c.rpmBin)} rpm · ${num(c.petrolBinMs, 1)} ms</td>
+            <td>${c.currentK != null ? esc(c.currentK) : '—'}</td>
+            <td><b>${c.suggestedK != null ? esc(c.suggestedK) : (c.stepPct != null ? `${num(c.stepPct, 1)}%` : '—')}</b></td>
+            <td>${c.stepPct != null ? `${num(c.stepPct, 1)}%` : '—'}</td>
+            <td>${c.remainingPct != null ? `${num(c.remainingPct, 1)}%` : '—'}</td>
+            <td>${esc(c.nEffective ?? 0)}</td>
+            <td>${esc(c.sufficient ? c.confidence : c.message)}</td>
+          </tr>`).join('')
+        : '<tr><td colspan="7" class="diag-empty">Sem pares gasolina × GNV na mesma célula rpm×MAP ainda.</td></tr>';
+
+      const curveTableRows = curvePoints.length
+        ? curvePoints.slice(0, 18).map(p => `<tr>
+            <td>#${esc((p.pointIndex ?? 0) + 1)} · ${num(p.petrolMs, 2)} ms</td>
+            <td>${p.currentFactor != null ? num(p.currentFactor, 3) : '—'}</td>
+            <td><b>${p.suggestedFactor != null ? num(p.suggestedFactor, 3) : (p.stepPct != null ? `${num(p.stepPct, 1)}%` : '—')}</b></td>
+            <td>${p.stepPct != null ? `${num(p.stepPct, 1)}%` : '—'}</td>
+            <td>${p.remainingPct != null ? `${num(p.remainingPct, 1)}%` : '—'}</td>
+            <td>${esc(p.nEffective ?? 0)}</td>
+            <td>${esc(p.sufficient ? p.confidence : p.message)}</td>
+          </tr>`).join('')
+        : '<tr><td colspan="7" class="diag-empty">Sem pares gasolina × GNV por tempo de injeção ainda.</td></tr>';
+
+      const eqSummaryMeta = `Meta restante: 0% · Atual restante: ${eqCorr.meanAbsRemainingPct != null ? num(eqCorr.meanAbsRemainingPct, 2) + '%' : '—'} · Tendência: ${esc(eqCorr.trendStatus || '—')} · Limite passo ±5%`;
+
       const glossaryHtml = GLOSSARY.map(([term, desc]) =>
         `<div class="diag-glossary-row"><b>${esc(term)}</b><span>${esc(desc)}</span></div>`
       ).join('');
@@ -281,6 +316,33 @@
           </section>
 
           <div class="diag-panels">
+            <section class="diag-card diag-card-wide" aria-label="Correção de equivalência">
+              <header>
+                <div><h3>Correção de equivalência (Mapa K e Curva K)</h3><span>${esc(eqSummaryMeta)}</span></div>
+                <button type="button" class="secondary" data-diag-action="export-patch">Exportar patch (.md + .json)</button>
+              </header>
+              <div class="diag-eq-grid">
+                <div>
+                  <h4 class="diag-subhead">Mapa K (célula RPM × T.inj, colunas GIRI_PER_K)</h4>
+                  <div class="diag-table-wrap">
+                    <table class="diag-table">
+                      <thead><tr><th>Célula</th><th>Atual</th><th>Sugerido</th><th>Passo</th><th>Restante</th><th>n</th><th>Confiança</th></tr></thead>
+                      <tbody>${mapTableRows}</tbody>
+                    </table>
+                  </div>
+                </div>
+                <div>
+                  <h4 class="diag-subhead">Curva K global (30 pontos por T.inj ms)</h4>
+                  <div class="diag-table-wrap">
+                    <table class="diag-table">
+                      <thead><tr><th>Ponto</th><th>Atual</th><th>Sugerido</th><th>Passo</th><th>Restante</th><th>n</th><th>Confiança</th></tr></thead>
+                      <tbody>${curveTableRows}</tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
+
             <section class="diag-card" aria-label="Últimos eventos com causa">
               <header><h3>Últimos eventos com causa</h3><span>Janela 5 s antes / 5 s depois</span></header>
               <ul class="diag-list">${eventsHtml}</ul>

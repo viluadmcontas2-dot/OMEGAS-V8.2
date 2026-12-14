@@ -35,7 +35,6 @@ import com.omegas.prohub.learning.LearningArchiveManager
 import com.omegas.prohub.learning.LearningTemperatureSettings
 import com.omegas.prohub.learning.LearningToleranceSettings
 import com.omegas.prohub.model.HubStatus
-import com.omegas.prohub.obd.ObdBluetoothReader
 import com.omegas.prohub.settings.AppSettings
 import com.omegas.prohub.storage.AppPaths
 import com.omegas.prohub.storage.DataArchiveManager
@@ -188,7 +187,6 @@ class TelemetryForegroundService : Service() {
     private var liveFile: com.omegas.prohub.obd.LiveFile? = null
     private lateinit var eqLearner: com.omegas.prohub.autocal.EquivalenceLearner
     private var obdLink: com.omegas.prohub.obd.ObdLink? = null
-    @Volatile private var obdReader: ObdBluetoothReader? = null
     @Volatile private var obdState = "desconectado"
     @Volatile private var obdError: String? = null
     private val obdSignals = JSONObject()
@@ -522,6 +520,10 @@ class TelemetryForegroundService : Service() {
         if (::diagnostico.isInitialized) diagnostico.exportToAntigravityInbox().toString()
         else JSONObject().put("ok", false).put("error", "Diagnóstico inicializando").toString()
 
+    fun exportEquivalencePatch(): String =
+        if (::diagnostico.isInitialized) diagnostico.exportEquivalencePatch().toString()
+        else JSONObject().put("ok", false).put("error", "Diagnóstico inicializando").toString()
+
     fun updateDiagnosticoSettings(rawJson: String): String = try {
         val o = JSONObject(rawJson)
         if (o.has("priceGasolineBrl")) settings.fuelPriceGasolineBrl = o.optDouble("priceGasolineBrl", settings.fuelPriceGasolineBrl)
@@ -585,9 +587,6 @@ class TelemetryForegroundService : Service() {
 
     @Synchronized fun disconnectObd() {
         obdLink?.close()
-        val reader = obdReader
-        obdReader = null
-        reader?.close()
         obdState = "desconectado"
         obdError = null
         synchronized(obdSignalsLock) {

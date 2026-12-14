@@ -68,6 +68,10 @@ class HubJavascriptBridge(activity: MainActivity) {
         ?: unavailable()
 
     @JavascriptInterface
+    fun exportEquivalencePatch(): String = activity?.serviceOrNull()?.exportEquivalencePatch()
+        ?: unavailable()
+
+    @JavascriptInterface
     fun setDiagnosticoSettings(json: String): String = activity?.serviceOrNull()?.updateDiagnosticoSettings(json)
         ?: unavailable()
 

@@ -41,6 +41,7 @@ class DiagnosticoCoordinator(
     private val baselineMirrorFile: File by lazy { File(storage.aprendizadoDir(), "gasoline_baseline.json") }
     private val virtualObdFile: File by lazy { File(storage.modelosDir(), "virtual_obd_v1.json") }
     private val regimesModelFile: File by lazy { File(storage.modelosDir(), "regimes_v1.json") }
+    private val equivalenceModelFile: File by lazy { File(storage.modelosDir(), "equivalence_generator_v1.json") }
 
     private val baseline: GasolineBaselineStore by lazy {
         GasolineBaselineStore(baselineModelFile).also { store ->
@@ -51,6 +52,7 @@ class DiagnosticoCoordinator(
     }
     private val virtualObd: VirtualObdModel by lazy { VirtualObdModel(virtualObdFile) }
     private val crossCorrelation: CrossCorrelationEngine by lazy { CrossCorrelationEngine(regimesModelFile) }
+    private val equivalenceGenerator: EquivalenceCorrectionGenerator by lazy { EquivalenceCorrectionGenerator(equivalenceModelFile) }
     private val changelog: ParameterChangelogTracker by lazy { ParameterChangelogTracker(storage.mudancasDir()) }
     private val reliability = DataReliabilityMonitor()
     private val suggestionEngine = DiagnosticoSuggestionEngine()
@@ -93,6 +95,7 @@ class DiagnosticoCoordinator(
             runCatching { baseline }
             runCatching { virtualObd }
             runCatching { crossCorrelation }
+            runCatching { equivalenceGenerator }
             runCatching { changelog }
         }
     }
@@ -221,7 +224,7 @@ class DiagnosticoCoordinator(
                 pressureDiffBar = telemetry.pressureDiffBar,
                 waterC = telemetry.waterC,
                 gasC = telemetry.gasC,
-                ecuVoltageV = telemetry.unknownRaw19 / 16.0,
+                ecuVoltageV = telemetry.unknownRaw19.takeIf { it > 0 }?.div(16.0),
                 fuelState = telemetry.fuel.wireName,
                 stateRaw = telemetry.state,
                 fuelByte = telemetry.fuelByte,
@@ -355,6 +358,13 @@ class DiagnosticoCoordinator(
 
     fun exportToAntigravityInbox(): JSONObject = storage.exportToAntigravityInbox()
 
+    fun exportEquivalencePatch(): JSONObject {
+        val report = equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId)
+        val md = equivalenceGenerator.renderPatchMarkdown(report)
+        val stamp = stampFmt.format(Date(System.currentTimeMillis()))
+        return storage.exportEquivalencePatch(report, md, stamp)
+    }
+
     fun snapshotJson(): JSONObject {
         val cfg = buildConfig()
         val obd = synchronized(stateLock) { obdState }
@@ -399,6 +409,7 @@ class DiagnosticoCoordinator(
             .put("changes", JSONArray(effects.map { it.toJson() }))
             .put("drivers", drivers)
             .put("regimes", crossCorrelation.regimesJson())
+            .put("equivalenceCorrection", equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId))
             .put("ecuParams", JSONObject().apply {
                 put("antiStallo", ecuParams.antiStallo?.let { JSONArray(it.toList()) } ?: JSONObject.NULL)
                 put("rifPressDiff0Bar", ecuParams.rifPressDiff0Mbar?.let { it / 1000.0 } ?: JSONObject.NULL)
@@ -430,6 +441,7 @@ class DiagnosticoCoordinator(
         baseline.save(baselineMirrorFile)
         virtualObd.save(virtualObdFile)
         crossCorrelation.save(regimesModelFile)
+        equivalenceGenerator.save(equivalenceModelFile)
         changelog.persist()
     }
 
@@ -546,6 +558,7 @@ class DiagnosticoCoordinator(
 
         // Referência de gasolina aprendida online + avaliação de desvio em cada linha de GNV
         baseline.observe(frame, torqueRealNm)
+        equivalenceGenerator.observeFrame(frame, vObdEst, regimeId)
         val gasRef = baseline.evaluateGnvLine(frame, kApplied, torqueRealNm)
 
         synchronized(stateLock) {
@@ -620,4 +633,5 @@ class DiagnosticoCoordinator(
         .put("suggestions", JSONArray(suggestions.map { it.toJson() }))
         .put("changes", JSONArray(effects.map { it.toJson() }))
         .put("drivers", crossCorrelation.rankDrivers())
+        .put("equivalenceCorrection", equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId))
 }

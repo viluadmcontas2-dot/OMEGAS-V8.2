@@ -237,7 +237,7 @@ data class Mp48Telemetry(
         .put("petrol_ms", petrolMs)
         .put("unknown_raw_19", unknownRaw19)
         .put("dynamic_correction", unknownRaw19)
-        .put("ecu_voltage_v", unknownRaw19 / 16.0)
+        .put("ecu_voltage_v", if (unknownRaw19 > 0) unknownRaw19 / 16.0 else JSONObject.NULL)
         .put("rpm_per_cycle", rpmPerCycle)
         .put("fuel_byte", fuelByte)
         .put("fuel", fuel.wireName)

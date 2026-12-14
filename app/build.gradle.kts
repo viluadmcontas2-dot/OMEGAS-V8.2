@@ -29,11 +29,18 @@ fun releaseBoolean(key: String): Boolean = when (val value = releaseManifest[key
 
 fun buildConfigString(value: String): String = "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
+val gitHeadShort = providers.exec {
+    commandLine("git", "rev-parse", "--short=8", "HEAD")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim() }.orElse("")
+
 val buildCommit = providers.environmentVariable("OMEGAS_SOURCE_SHA")
     .orElse(providers.environmentVariable("GITHUB_SHA"))
-    .orElse("local")
+    .orElse(gitHeadShort)
+    .map { it.ifBlank { "local" }.take(12) }
     .get()
-    .take(12)
+
+val buildCommitShort = buildCommit.take(8)
 
 val targetAbis = providers.gradleProperty("omegasAbis")
     .orElse("arm64-v8a")
@@ -56,7 +63,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = releaseInt("versionCode")
-        versionName = releaseString("versionName")
+        versionName = "${releaseString("versionName")}-$buildCommitShort"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_name", releaseString("appLabel"))
 
