@@ -139,6 +139,7 @@ class TelemetryForegroundService : Service() {
     val advancedParams = com.omegas.prohub.autocal.AdvancedParamsStore()
     lateinit var antiStalloWriter: com.omegas.prohub.autocal.AntiStalloFlagWriter
     lateinit var antiStalloParamsWriter: com.omegas.prohub.autocal.AntiStalloParamsWriter
+    lateinit var kRpmBinsWriter: com.omegas.prohub.autocal.KRpmBinsWriter
     lateinit var voltaGasolinaWriter: com.omegas.prohub.autocal.VoltaGasolinaWriter
     lateinit var autoCalPreferenceWriter: com.omegas.prohub.autocal.AutoCalPreferenceWriter
     lateinit var parameterReader: com.omegas.prohub.autocal.EcuParameterReader
@@ -356,6 +357,20 @@ class TelemetryForegroundService : Service() {
                 advancedParams.markUnknown(session, "ANTI_STALLO", com.omegas.prohub.autocal.AntiStalloParamsCore.ADDRESS, trigger)
             },
         )
+        // Mapa K, 12 bins de RPM (GIRI_PER_K 0x003D): só por toque do dono, prévia + 2º toque + leitura de volta (sem toque único).
+        kRpmBinsWriter = com.omegas.prohub.autocal.KRpmBinsWriter(
+            serial = recordingSerial,
+            record = { type, data -> sessionRecorder.record(type, "k_rpm_bins", data, force = true) },
+            onRead = { session, values, trigger ->
+                advancedParams.replaceVector(session, "GIRI_PER_K", com.omegas.prohub.autocal.KRpmBinsCore.ADDRESS, values, trigger)
+                com.omegas.prohub.calibration.KMapLiveAxes.update(values)
+            },
+            busy = { kWriter.isBusy() || kFactor.isBusy() || bufferProbe.statusJson().let { runCatching { JSONObject(it).optBoolean("busy", false) }.getOrDefault(false) } },
+            onUnknown = { session, trigger ->
+                advancedParams.markUnknown(session, "GIRI_PER_K", com.omegas.prohub.autocal.KRpmBinsCore.ADDRESS, trigger)
+                com.omegas.prohub.calibration.KMapLiveAxes.clear()
+            },
+        )
         // Volta à gasolina por pressão baixa (TEMPO_RITORNO_BENZINA + tabela RIF/COEFF_PRESS_DIFF): só por toque do dono, um toque = ler → gravar → reler.
         voltaGasolinaWriter = com.omegas.prohub.autocal.VoltaGasolinaWriter(
             serial = recordingSerial,
@@ -540,6 +555,7 @@ class TelemetryForegroundService : Service() {
         try { bufferProbe.close() } catch (_: Exception) { /* encerrando */ }
         try { antiStalloWriter.close() } catch (_: Exception) { /* encerrando */ }
         try { antiStalloParamsWriter.close() } catch (_: Exception) { /* encerrando */ }
+        try { kRpmBinsWriter.close() } catch (_: Exception) { /* encerrando */ }
         try { voltaGasolinaWriter.close() } catch (_: Exception) { /* encerrando */ }
         try { autoCalPreferenceWriter.close() } catch (_: Exception) { /* encerrando */ }
         autoReadExecutor.shutdownNow()
@@ -728,6 +744,14 @@ class TelemetryForegroundService : Service() {
     fun confirmAntiStalloValues(token: String): String = antiStalloParamsWriter.confirm(token).toString()
     fun cancelAntiStalloValues(): String = antiStalloParamsWriter.cancel().toString()
     fun antiStalloValuesStatusJson(): String = antiStalloParamsWriter.statusJson()
+    // Mapa K, bins de RPM: ler (nunca escreve) · prévia · 2º toque · cancelar · status.
+    fun readKRpmBins(): String = kRpmBinsWriter.readCurrent().toString()
+    fun prepareKRpmBins(changesJson: String): String = kRpmBinsWriter.prepare(changesJson).toString()
+    fun confirmKRpmBins(token: String): String = kRpmBinsWriter.confirm(token).toString()
+    fun cancelKRpmBins(): String = kRpmBinsWriter.cancel().toString()
+    fun kRpmBinsStatusJson(): String = JSONObject(kRpmBinsWriter.statusJson())
+        .put("rpmBins", org.json.JSONArray(com.omegas.prohub.calibration.KMapLiveAxes.rpmBins().toList()))
+        .put("rpmBinsSource", com.omegas.prohub.calibration.KMapLiveAxes.source()).toString()
     // Volta à gasolina: um toque = ler → gravar → reler; Desfazer é outro toque.
     fun applyVoltaGasolina(json: String): String = voltaGasolinaWriter.apply(json).toString()
     fun readVoltaGasolina(): String = voltaGasolinaWriter.readCurrent().toString()

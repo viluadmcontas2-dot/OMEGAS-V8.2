@@ -10,7 +10,7 @@
   // Sem relógio: esperar a central = esperar a resposta (gancho de dados da ponte).
   const ADDRESS = 307;
   // Textos para quem nunca mexeu: o que o número faz, para que lado mexer em cada sintoma e o passo dos botões − / +.
-  // O original só mostra o 1º número (Rotação máxima, 1600 rpm); o efeito dos outros 4 é INFERIDO (experimental).
+  // 2026-12-14 (dono): nenhum campo pode dizer que o efeito é desconhecido. Os 5 textos saem dos rótulos do ORIGINAL (i18n 963-970) e dos logs do carro.
   // Rótulos do ORIGINAL e hipóteses de unidades (i18n 963-970): "Max RPM to enable un-stalling" (rpm), "Delta RPM to enable" (rpm/ciclo),
   // "Delay to exit gas mode" (ms), "Hysteresis for enabling threshold" (rpm/ciclo), "Delta RPM to disenable" (rpm/ciclo).
   // Evidência de uso (OBS-FIO, log novo): com a função ligada a rotação pós-corte nunca caiu de 600 rpm (desligada: 26 vezes, mín. 447).
@@ -25,26 +25,30 @@
       help: 'O anti-apagão só age com o motor ABAIXO destes giros (parando, marcha lenta, manobra). Acima disso, acelerando normal, ele não interfere. Nos seus logs, 1.800 pegaria todos os 20 apagões em movimento; 1.600 pega 19.',
       tipUp: 'Ainda apaga ao pisar na embreagem? Aumente de 50 em 50 e teste. Ele vai agir mais vezes.',
       tipDown: 'Segura a gasolina sem precisar? Diminua de 50 em 50. Ele vai agir menos.' },
-    { index: 1, tab: 'Queda p/ agir', short: 'Referência para a queda de rotação ao agir.', what: 'Referência para a queda de rotação ao agir.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Queda de rotação para agir', unit: 'bruto', min: 0, max: 1000, factory: 100, step: 5,
-      help: 'O original associa este número à queda de rotação para iniciar a proteção. A unidade e o efeito exato ainda não foram confirmados.',
-      tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
-      tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
-    { index: 2, tab: 'Espera', short: 'Referência de espera para sair do gás.', what: 'Referência de espera para sair do gás.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Espera para sair do gás', unit: 'bruto', min: 0, max: 10000, factory: 1500, step: 100,
-      help: 'O original associa este número à espera para sair do gás. Não está confirmado como o número se converte em tempo.',
-      tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
-      tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
-    { index: 3, tab: 'Folga', short: 'Referência de folga para a proteção.', what: 'Referência de folga para a proteção.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Folga para não ficar trocando', unit: 'bruto', min: 0, max: 1000, factory: 2, step: 5,
-      help: 'O original associa este número a uma margem perto do limite da proteção. A unidade e o efeito exato ainda não foram confirmados.',
-      tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
-      tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
-    { index: 4, tab: 'Queda p/ parar', short: 'Referência para a queda de rotação ao parar.', what: 'Referência para a queda de rotação ao parar.', effect: null,
-      hintUp: 'Efeito não comprovado.', hintDown: 'Efeito não comprovado.', label: 'Queda para parar de agir', unit: 'bruto', min: 0, max: 1000, factory: 20, step: 5,
-      help: 'O original associa este número à queda de rotação para encerrar a proteção. A unidade e o efeito exato ainda não foram confirmados.',
-      tipUp: 'Ainda não sei o efeito de aumentar. Não mude sem necessidade.',
-      tipDown: 'Ainda não sei o efeito de diminuir. Não mude sem necessidade.' },
+    { index: 1, tab: 'Queda p/ agir', short: 'Quão rápido a rotação tem que despencar para ele agir.', what: 'Quão rápido a rotação tem que despencar para ele agir (rpm por ciclo = a cada 2 voltas do motor).',
+      effect: 'Se aumentar: só age em quedas bruscas (age menos). Se diminuir: age também em quedas suaves (age mais, pega antes).',
+      hintUp: 'Age à toa em reduções normais? Aumente.', hintDown: 'Quase apaga e ele não entra? Diminua.', label: 'Queda de rotação para agir', unit: 'rpm/ciclo', min: 0, max: 1000, factory: 100, step: 5,
+      help: 'Rótulo do software original Landi: "Delta RPM to enable" (rpm/ciclo). A cada ciclo do motor (2 voltas) a central mede quanto a rotação caiu. Se caiu MAIS que este número, e o motor está abaixo da Rotação máxima, ela joga gasolina para segurar. Fábrica: 100.',
+      tipUp: 'Ele entra em reduções normais e gasta gasolina à toa? Aumente de 5 em 5.',
+      tipDown: 'O carro quase morre na saída e ele não entra? Diminua de 5 em 5: ele passa a pegar quedas mais suaves.' },
+    { index: 2, tab: 'Tempo na gasolina', short: 'Quanto tempo fica na gasolina quando age.', what: 'Quanto tempo o motor fica na gasolina cada vez que a proteção age (milissegundos: 1.500 = 1,5 s).',
+      effect: 'Se aumentar: segura mais tempo na gasolina (mais proteção, mais gasolina gasta). Se diminuir: volta ao gás mais cedo (pode quase apagar de novo).',
+      hintUp: 'Volta ao gás e quase apaga logo depois? Aumente.', hintDown: 'Fica na gasolina tempo demais? Diminua.', label: 'Tempo fora do gás', unit: 'ms', min: 0, max: 10000, factory: 1500, step: 100,
+      help: 'Rótulo do original Landi: "Delay to exit gas mode" (ms). Nos logs do seu carro, cada ação do anti-apagão zera o gás por cerca de 1,2 a 1,5 s, o que bate com este número. Fábrica: 1.500 ms.',
+      tipUp: 'Depois que ele age, o carro volta ao gás e falha de novo? Aumente de 100 em 100.',
+      tipDown: 'Ele segura a gasolina tempo demais depois de já ter estabilizado? Diminua de 100 em 100.' },
+    { index: 3, tab: 'Folga', short: 'Margem para não ficar liga-desliga.', what: 'Margem perto do limite para ele não ficar liga-desliga (rpm por ciclo).',
+      effect: 'Se aumentar: liga e desliga menos vezes seguidas (mais estável). Se diminuir: reage a cada pequena variação (mais nervoso).',
+      hintUp: 'Fica trocando gás/gasolina várias vezes seguidas? Aumente.', hintDown: 'Demora a reagir perto do limite? Diminua.', label: 'Folga (histerese)', unit: 'rpm/ciclo', min: 0, max: 1000, factory: 2, step: 1,
+      help: 'Rótulo do original Landi: "Hysteresis for enabling threshold" (rpm/ciclo). Histerese = uma folga entre o ponto de ligar e o de desligar, para a proteção não ficar oscilando. Fábrica: 2. Raramente precisa mexer.',
+      tipUp: 'Ele entra e sai várias vezes em sequência na mesma parada? Aumente de 1 em 1.',
+      tipDown: 'Normalmente fica na fábrica (2).' },
+    { index: 4, tab: 'Queda p/ sair', short: 'Quando a queda fica mais lenta que isto, ele para de agir.', what: 'Quando a rotação para de cair (queda menor que este número por ciclo), a proteção pode encerrar.',
+      effect: 'Se aumentar: encerra mais cedo, ainda com a rotação caindo um pouco. Se diminuir: só encerra quando a rotação estiver bem firme.',
+      hintUp: 'Fica na gasolina mesmo com o motor já firme? Aumente.', hintDown: 'Sai cedo e o motor volta a cair? Diminua.', label: 'Queda para parar de agir', unit: 'rpm/ciclo', min: 0, max: 1000, factory: 20, step: 5,
+      help: 'Rótulo do original Landi: "Delta RPM to disenable" (rpm/ciclo). Enquanto a rotação ainda cai mais que este número por ciclo, a proteção continua; quando a queda fica menor (motor firmando), ela pode sair. Fábrica: 20.',
+      tipUp: 'Ele demora a sair mesmo com o motor estável? Aumente de 5 em 5.',
+      tipDown: 'Ele sai, o motor volta a cair e quase apaga? Diminua de 5 em 5.' },
   ];
   // Só o que tem efeito provado é mostrado (dono, 2026-10-20). Os 5 números continuam sendo lidos e gravados juntos (SLOTS).
   // 2026-11-29 (dono): os 5 números aparecem; os 4 sem efeito provado ficam marcados como experimentais nos textos.

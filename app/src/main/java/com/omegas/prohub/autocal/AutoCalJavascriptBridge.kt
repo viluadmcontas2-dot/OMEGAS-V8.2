@@ -298,6 +298,25 @@ class AutoCalJavascriptBridge(activity: MainActivity) {
     @JavascriptInterface
     fun getAntiStalloValuesStatus(): String = activityRef.get()?.serviceOrNull()?.antiStalloValuesStatusJson() ?: unavailable()
 
+    /** Mapa K, 12 bins de RPM (GIRI_PER_K): leitura direta. Nunca escreve. */
+    @JavascriptInterface
+    fun readKRpmBins(): String = activityRef.get()?.serviceOrNull()?.readKRpmBins() ?: unavailable()
+
+    /** 1º toque: {"índice": rpm}. Valida o vetor inteiro (crescente, folga de 100 rpm), lê a central e monta a prévia; NÃO grava. */
+    @JavascriptInterface
+    fun prepareKRpmBins(changesJson: String): String =
+        activityRef.get()?.serviceOrNull()?.prepareKRpmBins(changesJson) ?: unavailable()
+
+    /** 2º toque do dono: só grava com o token da prévia; um 14 3D 00 por bin mudado, ACK + leitura de volta. */
+    @JavascriptInterface
+    fun confirmKRpmBins(token: String): String = activityRef.get()?.serviceOrNull()?.confirmKRpmBins(token) ?: unavailable()
+
+    @JavascriptInterface
+    fun cancelKRpmBins(): String = activityRef.get()?.serviceOrNull()?.cancelKRpmBins() ?: unavailable()
+
+    @JavascriptInterface
+    fun getKRpmBinsStatus(): String = activityRef.get()?.serviceOrNull()?.kRpmBinsStatusJson() ?: unavailable()
+
     @JavascriptInterface
     fun getBufferWriteProbeStatus(): String =
         activityRef.get()?.serviceOrNull()?.bufferWriteProbeStatusJson() ?: unavailable()
