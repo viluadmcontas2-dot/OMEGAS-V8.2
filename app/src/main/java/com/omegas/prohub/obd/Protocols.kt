@@ -12,7 +12,7 @@ internal enum class ObdPid(val code: Int, val field: String, val bytes: Int = 1)
 }
 
 internal object ObdProtocol {
-    val adapterSetup = listOf("ATE0", "ATL0", "ATS1", "ATH0", "ATSP0")
+    val adapterSetup = listOf("ATE0", "ATL0", "ATS0", "ATH0", "ATSP0")
     // One 32-PID support page at a time. Never assume later pages are available.
     val discoveryCommands = linkedMapOf(0 to "0100", 0x20 to "0120", 0x40 to "0140")
     private val hex = Regex("[0-9A-F]+")

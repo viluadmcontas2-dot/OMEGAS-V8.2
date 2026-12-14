@@ -20,9 +20,7 @@ object EcuSomenteLeitura {
         return false
     }
 
-    /** Comando OBD vetado: Mode 22 (UDS) e Mode 09 (inclui o VIN). */
-    fun comandoObdVetado(comando: String): Boolean {
-        val c = comando.trim().uppercase()
-        return c.startsWith("22") || c.startsWith("09")
-    }
+    /** Comando OBD vetado: apenas AT init, Modo 01 (1 PID) e Modo 03 são liberados. */
+    fun comandoObdVetado(comando: String): Boolean =
+        !com.omegas.prohub.obd.ObdCommandGuard.isAllowed(comando)
 }

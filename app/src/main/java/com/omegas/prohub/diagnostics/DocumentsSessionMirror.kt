@@ -156,6 +156,9 @@ class DocumentsSessionMirror(private val context: Context) {
                 val folder = cursor.getString(pathCol).orEmpty().removePrefix("$LEGACY_DOWNLOAD_ROOT/").trimEnd('/')
                 val name = cursor.getString(nameCol).orEmpty()
                 if (name.isEmpty() || name.startsWith(".")) continue
+                // Preserva sessões públicas do diagnóstico e histórico de mudanças/aprendizado (nunca apagar de Download/Omegas).
+                if (!name.endsWith(".zip", ignoreCase = true)) continue
+                if (folder.startsWith("sessao_") || folder.startsWith("mudancas") || folder.startsWith("aprendizado")) continue
                 val relative = if (folder.isEmpty()) name else "$folder/$name"
                 val ok = archive.importVerified(relative, cursor.getLong(sizeCol)) { resolver.openInputStream(uri) }
                 if (ok && resolver.delete(uri, null, null) > 0) moved += 1

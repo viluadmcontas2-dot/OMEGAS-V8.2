@@ -49,8 +49,41 @@ class HubJavascriptBridge(activity: MainActivity) {
     }
 
     @JavascriptInterface
+    fun reconnectObd(): String {
+        val service = activity?.serviceOrNull() ?: return unavailable()
+        service.reconnectObd()
+        return JSONObject().put("ok", true).toString()
+    }
+
+    @JavascriptInterface
     fun getObdStatus(): String = activity?.serviceOrNull()?.obdStatus()?.toString()
         ?: JSONObject().put("state", "indisponível").put("signals", JSONObject()).toString()
+
+    @JavascriptInterface
+    fun getDiagnosticoSnapshot(): String = activity?.serviceOrNull()?.diagnosticoSnapshotJson()
+        ?: unavailable()
+
+    @JavascriptInterface
+    fun exportToAntigravityInbox(): String = activity?.serviceOrNull()?.exportToAntigravityInbox()
+        ?: unavailable()
+
+    @JavascriptInterface
+    fun setDiagnosticoSettings(json: String): String = activity?.serviceOrNull()?.updateDiagnosticoSettings(json)
+        ?: unavailable()
+
+    @JavascriptInterface
+    fun requestAllFilesAccess(): String {
+        val act = activity ?: return unavailable()
+        act.requestAllFilesAccess()
+        return JSONObject().put("ok", true).put("granted", act.hasAllFilesAccess()).toString()
+    }
+
+    @JavascriptInterface
+    fun requestBluetoothPermissions(): String {
+        val act = activity ?: return unavailable()
+        act.requestBluetoothPermissions()
+        return JSONObject().put("ok", true).put("granted", act.hasBluetoothPermissions()).toString()
+    }
 
     fun destroy() {
         mapReadExecutor.shutdownNow()

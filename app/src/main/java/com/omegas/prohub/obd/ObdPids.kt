@@ -55,6 +55,20 @@ internal object ObdPids {
         0x5E to Def("fuelRateLph", 2) { u16(it) / 20.0 },
     )
 
+    /** Fila rápida: rpm, MAP, O2 B1S1, borboleta, pedal D/E, velocidade. */
+    val FAST_PIDS: List<Int> = listOf(0x0C, 0x0B, 0x14, 0x11, 0x49, 0x4A, 0x0D)
+
+    /** Fila lenta (1 a cada ~8 rápidos): carga, água, trims, avanço, ar, tensão, borboletas, O2 B1S2. */
+    val SLOW_PIDS: List<Int> = listOf(0x04, 0x05, 0x06, 0x07, 0x0E, 0x0F, 0x42, 0x45, 0x47, 0x15)
+
+    /** Trim (%) no segundo byte dos PIDs 0x14 e 0x15 (0xFF = não usado pela ECU). */
+    fun decodeO2Trim(d: IntArray): Double? {
+        if (d.size < 2) return null
+        val b = d[1]
+        if (b == 0xFF) return null
+        return (b - 128) * 100.0 / 128.0
+    }
+
     /** Bytes de dados de PIDs ausentes da tabela (tamanho vem da resposta). */
     fun sizeOf(code: Int): Int? = table[code]?.size
 }

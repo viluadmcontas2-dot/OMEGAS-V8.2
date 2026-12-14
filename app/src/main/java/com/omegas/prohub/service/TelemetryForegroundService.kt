@@ -195,6 +195,8 @@ class TelemetryForegroundService : Service() {
     private val obdSignalsLock = Any()
     private val sessaoDerivados = com.omegas.prohub.derivados.SessaoDerivados()
     private var obdVelocidadeAnterior: Pair<Long, Double>? = null
+    lateinit var diagnostico: com.omegas.prohub.diagnostico.DiagnosticoCoordinator
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -216,18 +218,32 @@ class TelemetryForegroundService : Service() {
         val documentsMirror = DocumentsSessionMirror(this)
         sessionRecorder = SessionRecorder(paths, settings, documentsMirror)
         sessionRecorder.recoverDocumentsMirrorAsync()
+        diagnostico = com.omegas.prohub.diagnostico.DiagnosticoCoordinator(this, settings, paths)
         // OBD só leitura, cruzado com o MP48 no mesmo relógio (laboratório de evidências).
         liveFile = com.omegas.prohub.obd.LiveFile(this).also { lf ->
-            obdLink = com.omegas.prohub.obd.ObdLink(this) { kind, j ->
+            obdLink = com.omegas.prohub.obd.ObdLink(
+                context = this,
+                deviceNameProvider = { settings.obdDeviceName },
+                deviceAddressProvider = { settings.obdDeviceAddress },
+            ) { kind, j ->
                 lf.put(kind, j)
                 sessionRecorder.recordMm(kind, j.toString())
+                diagnostico.onObdEvent(kind, j)
                 if (kind == "obd" && j.has("value") && j.has("name")) {
                     val n = j.optString("name").let { if (it == "speedKmh") "speed" else it }
                     synchronized(obdSignalsLock) {
                         obdSignals.put(n, JSONObject().put("value", j.optDouble("value")).put("pid", j.optString("pid")).put("monoNs", j.optLong("monoNs")))
+                        if (j.has("trimName") && j.has("trimValue") && !j.isNull("trimValue")) {
+                            obdSignals.put(j.optString("trimName"), JSONObject().put("value", j.optDouble("trimValue")).put("pid", j.optString("pid")).put("monoNs", j.optLong("monoNs")))
+                        }
                     }
                 } else if (kind == "obd_state") {
-                    obdState = if (j.optString("state") == "online") "conectado" else "desconectado"
+                    obdState = when (j.optString("state")) {
+                        "online" -> "conectado"
+                        "conectando" -> "conectando"
+                        "sem_permissao" -> "sem_permissao"
+                        else -> "desconectado"
+                    }
                     obdError = j.optString("error").takeIf { it.isNotBlank() }
                     if (obdState != "conectado") synchronized(obdSignalsLock) { obdSignals.keys().asSequence().toList().forEach(obdSignals::remove) }
                 }
@@ -286,7 +302,12 @@ class TelemetryForegroundService : Service() {
                     }
                 }
             },
-            onMapRead = { payload -> sessionRecorder.record("k_read_map", "map_k", payload.put("trigger", readTrigger), force = true) },
+            onMapRead = { payload ->
+                sessionRecorder.record("k_read_map", "map_k", payload.put("trigger", readTrigger), force = true)
+                extractKMapGrid(payload)?.let { grid ->
+                    diagnostico.updateKMapReadOnly(grid, com.omegas.prohub.calibration.KMapLiveAxes.rpmBins())
+                }
+            },
             onConfirmedBatch = { payload ->
                 sessionRecorder.record("k_batch_confirmed", "map_k", JSONObject(payload.toString()).put("origin", "APP_UI_MANUAL"), force = true)
                 sessionRecorder.record("k_map_state", "map_k", kWriter.cachedMapJson().put("origin", "APP_UI_MANUAL").put("afterAdjustmentId", payload.optString("adjustmentId")), force = true)
@@ -351,6 +372,7 @@ class TelemetryForegroundService : Service() {
             record = { type, data -> sessionRecorder.record(type, "anti_stallo_params", data, force = true) },
             onRead = { session, values, trigger ->
                 advancedParams.replaceVector(session, "ANTI_STALLO", com.omegas.prohub.autocal.AntiStalloParamsCore.ADDRESS, values, trigger)
+                diagnostico.onParametersRead(advancedParams.json(session))
             },
             busy = { kWriter.isBusy() || kFactor.isBusy() || bufferProbe.statusJson().let { runCatching { JSONObject(it).optBoolean("busy", false) }.getOrDefault(false) } },
             onUnknown = { session, trigger ->
@@ -364,6 +386,7 @@ class TelemetryForegroundService : Service() {
             onRead = { session, values, trigger ->
                 advancedParams.replaceVector(session, "GIRI_PER_K", com.omegas.prohub.autocal.KRpmBinsCore.ADDRESS, values, trigger)
                 com.omegas.prohub.calibration.KMapLiveAxes.update(values)
+                diagnostico.onParametersRead(advancedParams.json(session))
             },
             busy = { kWriter.isBusy() || kFactor.isBusy() || bufferProbe.statusJson().let { runCatching { JSONObject(it).optBoolean("busy", false) }.getOrDefault(false) } },
             onUnknown = { session, trigger ->
@@ -375,7 +398,10 @@ class TelemetryForegroundService : Service() {
         voltaGasolinaWriter = com.omegas.prohub.autocal.VoltaGasolinaWriter(
             serial = recordingSerial,
             record = { type, data -> sessionRecorder.record(type, "volta_gasolina", data, force = true) },
-            onRead = { session, name, address, values, trigger -> advancedParams.replaceVector(session, name, address, values, trigger) },
+            onRead = { session, name, address, values, trigger ->
+                advancedParams.replaceVector(session, name, address, values, trigger)
+                diagnostico.onParametersRead(advancedParams.json(session))
+            },
             busy = { kWriter.isBusy() || kFactor.isBusy() || bufferProbe.statusJson().let { runCatching { JSONObject(it).optBoolean("busy", false) }.getOrDefault(false) } },
             onUnknown = { session, name, address, trigger -> advancedParams.markUnknown(session, name, address, trigger) },
         )
@@ -466,35 +492,79 @@ class TelemetryForegroundService : Service() {
             .filter { it.type != BluetoothDevice.DEVICE_TYPE_LE }.sortedBy { it.address }
     }
 
+    fun ensureObdStarted() {
+        if (stopping) return
+        if (Build.VERSION.SDK_INT < 31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
+            obdLink?.start()
+            obdLink?.wakeNow()
+        }
+    }
+
+    fun reconnectObd() {
+        if (stopping) return
+        obdLink?.reconnectNow()
+    }
+
+    fun onAllFilesAccessGranted() {
+        if (::diagnostico.isInitialized) {
+            diagnostico.onAllFilesAccessGranted()
+        }
+    }
+
+    fun diagnosticoSnapshotJson(): String =
+        if (::diagnostico.isInitialized) diagnostico.snapshotJson().toString()
+        else JSONObject().put("ok", false).put("error", "Diagnóstico inicializando").toString()
+
+    fun exportToAntigravityInbox(): String =
+        if (::diagnostico.isInitialized) diagnostico.exportToAntigravityInbox().toString()
+        else JSONObject().put("ok", false).put("error", "Diagnóstico inicializando").toString()
+
+    fun updateDiagnosticoSettings(rawJson: String): String = try {
+        val o = JSONObject(rawJson)
+        if (o.has("priceGasolineBrl")) settings.fuelPriceGasolineBrl = o.optDouble("priceGasolineBrl", settings.fuelPriceGasolineBrl)
+        if (o.has("priceGnvBrl")) settings.fuelPriceGnvBrl = o.optDouble("priceGnvBrl", settings.fuelPriceGnvBrl)
+        if (o.has("afrGasoline")) settings.afrGasoline = o.optDouble("afrGasoline", settings.afrGasoline)
+        if (o.has("gnvInjectorFlowM3PerHourAt1Ms")) settings.gnvInjectorFlowM3PerHourAt1Ms = o.optDouble("gnvInjectorFlowM3PerHourAt1Ms", settings.gnvInjectorFlowM3PerHourAt1Ms)
+        var reconnect = false
+        if (o.has("obdDeviceName")) {
+            val nextName = o.optString("obdDeviceName").trim()
+            if (nextName.isNotEmpty() && nextName != settings.obdDeviceName) {
+                settings.obdDeviceName = nextName
+                reconnect = true
+            }
+        }
+        if (o.has("obdDeviceAddress")) {
+            val nextAddr = o.optString("obdDeviceAddress").trim()
+            if (nextAddr != settings.obdDeviceAddress) {
+                settings.obdDeviceAddress = nextAddr
+                reconnect = true
+            }
+        }
+        if (reconnect) obdLink?.reconnectNow()
+        JSONObject().put("ok", true).put("config", diagnostico.buildConfig().toJson())
+            .put("obdDeviceName", settings.obdDeviceName)
+            .put("obdDeviceAddress", settings.obdDeviceAddress)
+            .toString()
+    } catch (e: Exception) {
+        JSONObject().put("ok", false).put("error", e.message ?: "Configuração inválida").toString()
+    }
+
+    private fun extractKMapGrid(mapJson: JSONObject): Array<IntArray>? {
+        val rows = mapJson.optJSONArray("rows") ?: return null
+        if (rows.length() < 12) return null
+        return Array(12) { r ->
+            val arr = rows.optJSONArray(r) ?: return null
+            IntArray(12) { c -> arr.optInt(c, 100) }
+        }
+    }
+
     @Synchronized fun connectObd(id: String): Boolean {
         if (stopping || (Build.VERSION.SDK_INT >= 31 &&
             checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)) return false
-        if (true) { obdLink?.start(force = true); return true }
-        obdReader?.close()
-        val reader = ObdBluetoothReader(this,
-            state = { next, error ->
-                obdState = next
-                obdError = error
-                if (next != "conectado") synchronized(obdSignalsLock) {
-                    obdSignals.keys().asSequence().toList().forEach(obdSignals::remove)
-                }
-                if (next == "conectado" && !sessionRecorder.statusObject().optBoolean("recording")) {
-                    sessionRecorder.start("obd_bluetooth", JSONObject().put("source", "OBD_BLUETOOTH"))
-                }
-                sessionRecorder.record("obd_link", "obd_bluetooth",
-                    JSONObject().put("state", next).put("error", error ?: JSONObject.NULL), force = true)
-            },
-            sample = { event ->
-                val signal = event.optString("signal")
-                if (signal.isNotBlank()) synchronized(obdSignalsLock) {
-                    obdSignals.put(signal, JSONObject().put("value", event.optDouble("value"))
-                        .put("pid", event.optString("pid")).put("monoNs", event.optLong("monoNs")))
-                }
-                sessionRecorder.record("obd_sample", "obd_bluetooth", event)
-            },
-        )
-        obdReader = reader
-        return reader.start(id)
+        if (id.isNotBlank()) settings.obdDeviceAddress = id
+        obdLink?.start(force = true)
+        obdLink?.reconnectNow()
+        return true
     }
 
     @Synchronized fun disconnectObd() {
@@ -535,6 +605,7 @@ class TelemetryForegroundService : Service() {
 
     override fun onDestroy() {
         runCatching { obdLink?.close(); liveFile?.close() }
+        if (::diagnostico.isInitialized) runCatching { diagnostico.close() }
         if (stopping) return
         stopping = true
         try { disconnectObd() } catch (_: Exception) { /* encerrando */ }
@@ -1357,6 +1428,7 @@ class TelemetryForegroundService : Service() {
                                 force = true,
                             )
                             advancedParams.update(ticket.session, parameters)
+                            diagnostico.onParametersRead(parameters, extractKMapGrid(kWriter.cachedMapJson()))
                         }
                     } catch (error: Exception) {
                         log.add("WARN", "AUTO-READ", "Leitura de parâmetros falhou: ${error.message}")
@@ -1409,7 +1481,10 @@ class TelemetryForegroundService : Service() {
         val aoVivo = root.optJSONObject("live")
         if (aoVivo != null) {
             try {
-                aoVivo.put("painel", sessaoDerivados.atualizar(com.omegas.prohub.derivados.telemetriaDoLive(aoVivo), painelObd()))
+                val mp48Tel = com.omegas.prohub.derivados.telemetriaDoLive(aoVivo)
+                aoVivo.put("painel", sessaoDerivados.atualizar(mp48Tel, painelObd()))
+                val gpsSpd = gps.json().optDouble("speedKmh", Double.NaN).takeIf { it.isFinite() && it >= 0.0 }
+                diagnostico.onMp48Frame(mp48Tel, gpsSpd)
             } catch (_: Exception) { /* a conta não pode derrubar o quadro */ }
         }
         val accepted = telemetryStore.updateFromEngineEvent(root) ?: return

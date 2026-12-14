@@ -83,10 +83,11 @@ class PrivateSessionArchive(root: File) {
         var failed = 0
         var lastError = ""
         legacyRoot.walkTopDown()
-            .filter { it.isFile && !it.name.startsWith(".") }
+            .filter { it.isFile && !it.name.startsWith(".") && it.name.endsWith(".zip", ignoreCase = true) }
             .sortedBy { it.path }
             .forEach { file ->
                 val relative = file.relativeTo(legacyRoot).invariantSeparatorsPath
+                if (relative.startsWith("sessao_") || relative.startsWith("mudancas/") || relative.startsWith("aprendizado/")) return@forEach
                 val ok = importVerified(relative, file.length()) { FileInputStream(file) }
                 if (ok && file.delete()) moved += 1
                 else { failed += 1; lastError = "Não consegui mover $relative" }

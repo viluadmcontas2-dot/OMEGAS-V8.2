@@ -115,9 +115,27 @@ class AppSettings(context: Context) {
     var obdManualFuel: String
         get() = prefs.getString("obdManualFuel", "") ?: ""
         set(value) = prefs.edit().putString("obdManualFuel", value.uppercase()).apply()
+    var obdDeviceName: String
+        get() = prefs.getString("obdDeviceName", "OBDII")?.ifBlank { "OBDII" } ?: "OBDII"
+        set(value) = prefs.edit().putString("obdDeviceName", value.trim().ifBlank { "OBDII" }).apply()
     var obdDeviceAddress: String
-        get() = prefs.getString("obdDeviceAddress", "") ?: ""
-        set(value) = prefs.edit().putString("obdDeviceAddress", value.trim()).apply()
+        get() = prefs.getString("obdDeviceAddress", "01:23:45:67:89:BA")?.ifBlank { "01:23:45:67:89:BA" } ?: "01:23:45:67:89:BA"
+        set(value) = prefs.edit().putString("obdDeviceAddress", value.trim().ifBlank { "01:23:45:67:89:BA" }).apply()
+    var fuelPriceGasolineBrl: Double
+        get() = getDouble("fuelPriceGasolineBrl", 6.20)
+        set(value) = putDouble("fuelPriceGasolineBrl", value.coerceIn(0.5, 50.0))
+    var fuelPriceGnvBrl: Double
+        get() = getDouble("fuelPriceGnvBrl", 4.60)
+        set(value) = putDouble("fuelPriceGnvBrl", value.coerceIn(0.5, 50.0))
+    var afrGasoline: Double
+        get() = getDouble("afrGasoline", 14.7)
+        set(value) = putDouble("afrGasoline", value.coerceIn(8.0, 22.0))
+    var gnvInjectorFlowM3PerHourAt1Ms: Double
+        get() = getDouble("gnvInjectorFlowM3PerHourAt1Ms", 0.0)
+        set(value) = putDouble("gnvInjectorFlowM3PerHourAt1Ms", value.coerceIn(0.0, 20.0))
+    var androidDataMigratedV1: Boolean
+        get() = prefs.getBoolean("androidDataMigratedV1", false)
+        set(value) = prefs.edit().putBoolean("androidDataMigratedV1", value).apply()
     var obdAutoConnect: Boolean
         get() = prefs.getBoolean("obdAutoConnect", false)
         set(value) = prefs.edit().putBoolean("obdAutoConnect", value).apply()
@@ -189,7 +207,13 @@ class AppSettings(context: Context) {
         .put("deviceName", deviceName)
         .put("obdMode", obdMode)
         .put("obdManualFuel", obdManualFuel)
+        .put("obdDeviceName", obdDeviceName)
         .put("obdDeviceAddress", obdDeviceAddress)
+        .put("fuelPriceGasolineBrl", fuelPriceGasolineBrl)
+        .put("fuelPriceGnvBrl", fuelPriceGnvBrl)
+        .put("afrGasoline", afrGasoline)
+        .put("gnvInjectorFlowM3PerHourAt1Ms", gnvInjectorFlowM3PerHourAt1Ms)
+        .put("androidDataMigratedV1", androidDataMigratedV1)
         .put("obdAutoConnect", obdAutoConnect)
         .put("obdPollIntervalMs", obdPollIntervalMs)
         .put("obdMinimumCoolantC", obdMinimumCoolantC)

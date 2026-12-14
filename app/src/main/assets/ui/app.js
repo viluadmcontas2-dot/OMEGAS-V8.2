@@ -50,6 +50,7 @@
     curve: ['AJUSTE GLOBAL', 'Ajuste global'],
     autocal: ['AUTO-CAL', 'AutoCal'],
     refino: ['REFINO', 'Refino'],
+    diagnostico: ['DIAGNÓSTICO', 'Diagnóstico'],
     sessions: ['SESSÕES', 'Sessões'],
     tools: ['SISTEMA', 'Ferramentas'],
   };
@@ -125,6 +126,7 @@
     if (instances[route]) return instances[route];
     if (route === 'map' && ui.MapScreen) instances.map = new ui.MapScreen(store, api, router);
     if (route === 'curve' && ui.CurveScreen) instances.curve = new ui.CurveScreen(store, api);
+    if (route === 'diagnostico' && ui.DiagnosticoScreen) instances.diagnostico = new ui.DiagnosticoScreen(store, api);
     return instances[route] || null;
   }
 
@@ -253,17 +255,26 @@
         previousTelemetrySignature = signature;
         store.patch({ telemetry, presentRevision: Number(envelope.revision || 0) });
         const state = store.get();
+    if (route === 'diagnostico') {
+      ensureScreen('diagnostico')?.refresh?.();
+    }
         if (route === 'map') renderLightLiveContext(state, route);
       } else if (envelope.ok === false && previousTelemetrySignature !== 'ponte-fora') {
         // Ponte/serviço fora: o último quadro não pode ficar na tela como se fosse vivo (com idade "40 ms" congelada).
         previousTelemetrySignature = 'ponte-fora';
         store.patch({ telemetry: {} });
         const state = store.get();
+    if (route === 'diagnostico') {
+      ensureScreen('diagnostico')?.refresh?.();
+    }
         if (route === 'map') renderLightLiveContext(state, route);
       }
     }
 
     const state = store.get();
+    if (route === 'diagnostico') {
+      ensureScreen('diagnostico')?.refresh?.();
+    }
     if (instances.map && (state.map?.state === 'writing' || state.map?.state === 'reading' || instances.map.curveImport)) instances.map.poll();
     if (instances.curve && (instances.curve.reading || instances.curve.writing)) instances.curve.poll();
   }
@@ -288,6 +299,9 @@
       store.patch({ status, demo: api.isDemo() });
     }
     const state = store.get();
+    if (route === 'diagnostico') {
+      ensureScreen('diagnostico')?.refresh?.();
+    }
   }
 
   function toolsEditing() {
@@ -302,6 +316,9 @@
   /** Único pump de ScienceSnapshot; rebuild pesado acontece fora da WebView no Android. */
   function refreshContext() {
     const state = store.get();
+    if (route === 'diagnostico') {
+      ensureScreen('diagnostico')?.refresh?.();
+    }
     const route = state.route;
     const patch = {};
     // Só Ferramentas lê a ciência (cartão Aprendizado); Mapa K e Curva K não precisam dela (poda, 2026-10-13).
@@ -360,8 +377,8 @@
   let toolsSessionsKey = '';
   /** Relistar gravações no próximo contexto (entrar na aba, omegas-refresh). */
   let toolsSessionsStale = true;
-  const ROUTE_CLASS = { map: 'MapScreen', curve: 'CurveScreen', refino: 'RefinoScreen', tools: 'AdvancedPanel', sessions: 'Drawers' };
-  const ROUTE_HOST = { map: '[data-screen="map"]', curve: '[data-screen="curve"]', refino: '#refinoScreenHost', tools: '#toolAdvanced', sessions: '#sessionsScreen' };
+  const ROUTE_CLASS = { map: 'MapScreen', curve: 'CurveScreen', refino: 'RefinoScreen', diagnostico: 'DiagnosticoScreen', tools: 'AdvancedPanel', sessions: 'Drawers' };
+  const ROUTE_HOST = { map: '[data-screen="map"]', curve: '[data-screen="curve"]', refino: '#refinoScreenHost', diagnostico: '#diagnosticoScreenHost', tools: '#toolAdvanced', sessions: '#sessionsScreen' };
   /**
    * Todos os scripts já estão carregados (index.html). Se a parte desta aba não existe ou falha ao abrir, a aba mostra um
    * cartão com a retentativa por TOQUE (nunca tela vazia, nunca repetição automática).
@@ -424,6 +441,11 @@
     }
     if (route === 'refino') {
       afterPaint(() => root.OmegasApp?.refino?.refresh?.(true));
+      return;
+    }
+    if (route === 'diagnostico') {
+      ensureScreen('diagnostico')?.onEnter?.();
+      afterPaint(() => ensureScreen('diagnostico')?.refresh?.());
       return;
     }
     if (route === 'tools' || route === 'sessions') {
@@ -497,6 +519,7 @@
         if (route === 'map') instances.map?.poll();
         if (route === 'curve') instances.curve?.poll();
         if (route === 'autocal') root.OmegasApp?.autoCalCockpit?.refresh?.();
+        if (route === 'diagnostico') ensureScreen('diagnostico')?.refresh?.();
       });
     });
   }

@@ -139,7 +139,8 @@ internal class ObdBluetoothReader(
         val input = link.inputStream
         val output = link.outputStream
         fun exchange(command: String): String = timed(link) {
-            output.write((command + "\r").toByteArray(Charsets.US_ASCII))
+            val safeCmd = ObdCommandGuard.requireAllowed(command)
+            output.write((safeCmd + "\r").toByteArray(Charsets.US_ASCII))
             output.flush()
             val response = StringBuilder()
             while (response.length < 8192 && !Thread.currentThread().isInterrupted && !closed) {

@@ -207,6 +207,8 @@ class MainActivity : AppCompatActivity() {
         requestNotificationPermission()
         startHubService()
         requestLegacyStoragePermission()
+        maybePromptBluetoothPermissions()
+        maybePromptAllFilesAccess()
         configureWebView()
         aplicarFonteDoSistema()
         webView.post { maybePromptBatteryOptimization() }
@@ -224,7 +226,10 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         activityResumed = true
         refreshWebUi()
-        serviceOrNull()?.let { if (it.overlayReady()) it.overlay.setAppForeground(true) }
+        serviceOrNull()?.let {
+            if (it.overlayReady()) it.overlay.setAppForeground(true)
+            if (hasAllFilesAccess()) it.onAllFilesAccessGranted()
+        }
     }
 
     override fun onPause() {
@@ -248,6 +253,88 @@ class MainActivity : AppCompatActivity() {
         if (!route.matches(Regex("[a-z]{2,24}")) || !::webView.isInitialized) return
         intent.removeExtra(com.omegas.prohub.service.NotificationController.EXTRA_ROUTE)
         webView.evaluateJavascript("window.OmegasApp&&OmegasApp.router&&OmegasApp.router.navigate('$route')", null)
+    }
+
+    private val bluetoothPermissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        val connectGranted = Build.VERSION.SDK_INT < 31 ||
+            grants[Manifest.permission.BLUETOOTH_CONNECT] == true ||
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (connectGranted) {
+            serviceOrNull()?.ensureObdStarted()
+        } else {
+            toast("Permissão Bluetooth (conectar/buscar) negada; o app seguirá apenas com a central MP48")
+        }
+        refreshWebUi()
+    }
+
+    fun hasBluetoothPermissions(): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return true
+        return checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
+
+    fun requestBluetoothPermissions() = runOnUiThread {
+        if (Build.VERSION.SDK_INT < 31) {
+            serviceOrNull()?.ensureObdStarted()
+            return@runOnUiThread
+        }
+        if (hasBluetoothPermissions()) {
+            serviceOrNull()?.ensureObdStarted()
+            return@runOnUiThread
+        }
+        bluetoothPermissionsLauncher.launch(
+            arrayOf(
+                Manifest.permission.BLUETOOTH_CONNECT,
+                Manifest.permission.BLUETOOTH_SCAN,
+            ),
+        )
+    }
+
+    private fun maybePromptBluetoothPermissions() {
+        if (Build.VERSION.SDK_INT < 31 || hasBluetoothPermissions()) return
+        val prefs = getSharedPreferences("diag_permissions_v1", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("bt_prompted", false)) return
+        prefs.edit().putBoolean("bt_prompted", true).apply()
+        requestBluetoothPermissions()
+    }
+
+    fun hasAllFilesAccess(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.R || android.os.Environment.isExternalStorageManager()
+
+    fun requestAllFilesAccess() = runOnUiThread {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return@runOnUiThread
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:$packageName"),
+                ),
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            } catch (_: Exception) {
+                openAppSettings()
+            }
+        }
+    }
+
+    private fun maybePromptAllFilesAccess() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || hasAllFilesAccess() || isFinishing || isDestroyed) return
+        val prefs = getSharedPreferences("diag_permissions_v1", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("all_files_prompted", false)) return
+        prefs.edit().putBoolean("all_files_prompted", true).apply()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Salvar sessões fora do app")
+            .setMessage(
+                "Para que suas sessões, eventos e aprendizado na gasolina nunca se percam mesmo se o aplicativo for desinstalado, " +
+                    "autorize o acesso a todos os arquivos. Os dados ficam salvos em Download/Omegas/.",
+            )
+            .setPositiveButton("Autorizar agora") { _, _ -> requestAllFilesAccess() }
+            .setNegativeButton("Depois", null)
+            .show()
     }
 
     private val obdPermission = registerForActivityResult(

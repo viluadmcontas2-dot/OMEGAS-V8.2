@@ -354,6 +354,41 @@
     equivalence() { return this.demo ? { rows: [] } : invoke(this.native, 'getEquivalence', [], { rows: [] }); }
     obdStatus() { return this.demo ? { state: 'desconectado', signals: {} } : invoke(this.native, 'getObdStatus', [], { state: 'indisponível', signals: {} }); }
     toggleObd() { return this.demo ? false : invoke(this.native, 'toggleObd', [], false); }
+    reconnectObd() { return this.demo ? { ok: true, demo: true } : invoke(this.native, 'reconnectObd', [], { ok: false }); }
+    diagnosticoSnapshot() {
+      if (this.demo) {
+        return {
+          ok: true, readOnly: true, demo: true,
+          storage: { allFilesAccess: true, publicPath: '/storage/emulated/0/Download/Omegas', activeSessionId: 'demo' },
+          config: { priceGasolineBrl: 6.2, priceGnvBrl: 4.6, afrGasoline: 14.7 },
+          obd: { connected: false, state: 'desconectado', deviceName: 'OBDII', protocol: '', supportedPids: [], dtcCodes: [] },
+          live: { hasMp48: false, fuelState: '—', rpm: null, mapBar: null, petrolMs: null, gasMs: null },
+          metrics: { mixtureStatus: 'DESCONHECIDO', mixtureLabel: '—', gnvMethod: 'indisponivel', timingStatus: 'DESCONHECIDO' },
+          trip: { distanceKm: 0, totalSeconds: 0 },
+          baseline: { cellCount: 0, totalObservations: 0 },
+          events: [],
+          suggestions: [],
+          changes: [],
+        };
+      }
+      return invoke(this.native, 'getDiagnosticoSnapshot', [], { ok: false, error: 'Diagnóstico indisponível' });
+    }
+    exportToAntigravityInbox() {
+      return this.demo
+        ? { ok: false, error: 'Disponível somente no aparelho.' }
+        : invoke(this.native, 'exportToAntigravityInbox', [], { ok: false, error: 'Falha ao copiar pacote' });
+    }
+    setDiagnosticoSettings(cfg) {
+      return this.demo
+        ? { ok: true, config: cfg, demo: true }
+        : invoke(this.native, 'setDiagnosticoSettings', [JSON.stringify(cfg || {})], { ok: false });
+    }
+    requestAllFilesAccess() {
+      return this.demo ? { ok: true } : invoke(this.native, 'requestAllFilesAccess', [], { ok: false });
+    }
+    requestBluetoothPermissions() {
+      return this.demo ? { ok: true } : invoke(this.native, 'requestBluetoothPermissions', [], { ok: false });
+    }
 
     exportData() { return this.demo ? false : invoke(this.native, 'exportData', [], false); }
     /** Contagens de uso (abas e toques) para o log da sessão; só no aparelho, nunca em rede (core/usage-meter.js). */
