@@ -33,7 +33,7 @@ test('RED de campo: conectado e com AutoCal vivo, cache vazio não bloqueia leit
   try {
     const button = app.page.locator('#toolAdvanced [data-adv-switch]');
     assert.equal(await button.isDisabled(), false, 'o toque deve iniciar leitura ao vivo, mesmo sem snapshot inicial');
-    await T.tap(app.page, '[data-adv-switch]');
+    await T.tap(app.page, '[data-adv-switch] .sw-track');
     await T.pump(app.page, 5);
     await T.pump(app.page, 10);
     const frames = await T.frames(app.page);
@@ -51,7 +51,7 @@ test('sem cache mas com bit já ligado: lê ao vivo, não produz segunda escrita
   const app = await connectedWithMissingSnapshot();
   try {
     await app.page.evaluate(() => window.__bench.seed('29 FA 00 23', [0x20, 0, 0, 0]));
-    await T.tap(app.page, '[data-adv-switch]');
+    await T.tap(app.page, '[data-adv-switch] .sw-track');
     await T.pump(app.page, 5);
     const frames = await T.frames(app.page);
     assert.deepEqual(T.writesOf(frames.log), []);
@@ -65,14 +65,14 @@ test('sem resposta na primeira leitura: não escreve, exibe falha e permite tent
   const app = await connectedWithMissingSnapshot();
   try {
     await app.page.evaluate(() => window.__bench.setFault('noReadReply', true));
-    await T.tap(app.page, '[data-adv-switch]');
+    await T.tap(app.page, '[data-adv-switch] .sw-track');
     await T.pump(app.page, 5);
     assert.deepEqual(T.writesOf((await T.frames(app.page)).log), []);
     // Sem janela: a falha e o que fazer ficam na linha do cartão; o próximo toque já tenta de novo.
     assert.match(await app.page.locator('#toolAdvanced [data-card="anti"] .tile-line').innerText(), /não consegui falar com a central/i);
     assert.equal(await app.page.locator('#toolsLayer:not([hidden]) .tool-layer-card').count(), 0);
     await app.page.evaluate(() => window.__bench.setFault('noReadReply', false));
-    await T.tap(app.page, '[data-adv-switch]');           // de novo: um toque resolve, sem botão "tentar de novo" separado
+    await T.tap(app.page, '[data-adv-switch] .sw-track');           // de novo: um toque resolve, sem botão "tentar de novo" separado
     await T.pump(app.page, 10);
     assert.equal(T.writesOf((await T.frames(app.page)).log).length, 1);
   } finally { await app.context.close(); }

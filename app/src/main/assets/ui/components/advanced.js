@@ -160,10 +160,13 @@
       if (box) { const input = box.querySelector('input'); if (input && !input.disabled && event.target !== input) input.focus(); return; }
       const stepBtn = event.target.closest('[data-adv-step]');
       if (stepBtn && !stepBtn.disabled) { this.stepField(stepBtn.dataset.advStep); return; }
-      // A ação principal também responde ao toque no título e na descrição. Um toque = a ordem (sem prévia nem janela).
+      // Cartão e descrição NÃO são botões: só o interruptor age (anti-apagão). Um toque no interruptor = a ordem (sem prévia nem janela).
       const t = event.target.closest('button');
       if (!t || t.disabled) return;
       if (t.matches('[data-adv-switch]')) {
+        // Anti-apagão: SÓ o interruptor (a trilha) liga/desliga. Toque no cartão, no texto ou na borda da pílula não faz nada.
+        // Teclado/acessibilidade (clique sem toque, detail 0) continua valendo.
+        if (event.detail !== 0 && !event.target.closest('.sw-track')) return;
         const entry = this.param('FLAG_CONF3');
         if (this.reason('flag')) return;
         if (['preparing', 'writing'].includes(this.vals.view().phase)) return;   // os 5 números estão gravando: o toque espera a vez

@@ -127,7 +127,7 @@ async function antiSwitch(page, viewport, state) {
   await inside(page, '#toolAdvanced [data-adv-switch]', viewport, `${where} interruptor`);
   assert.equal(await sw.isDisabled(), state === 'desconectada', `${where}: interruptor só some sem a central`);
   if (state === 'desconectada') return;
-  await tapCalls(page, '#toolAdvanced [data-adv-switch]', 'OmegasAutoCal.applyAntiStalloFlag', `${where} ligar anti-apagão`);
+  await tapCalls(page, '#toolAdvanced [data-adv-switch] .sw-track', 'OmegasAutoCal.applyAntiStalloFlag', `${where} ligar anti-apagão`);
   await T.pump(page, 4);
   await noVisibleLayer(page, `${where} ligar`);
   await notStuck(page, `${where} ligar`);
@@ -248,7 +248,7 @@ test('"já está ligado" aparece na linha do cartão, sem janela nem 2º toque',
     await T.route(app, 'tools');
     await page.evaluate(() => { window.__bench.seed('29 FA 00 23', [0x20, 0, 0, 0]); window.__bench.params = {}; window.__bench.advRead = false; });
     await T.pump(page, 3);
-    await tapCalls(page, '#toolAdvanced [data-adv-switch]', 'OmegasAutoCal.applyAntiStalloFlag', 'conferir e ligar');
+    await tapCalls(page, '#toolAdvanced [data-adv-switch] .sw-track', 'OmegasAutoCal.applyAntiStalloFlag', 'conferir e ligar');
     await T.pump(page, 4);
     await noVisibleLayer(page, '"já está"');
     assert.match(await text(page, '#toolAdvanced [data-card="anti"] .tile-line'), /já está ligado/i);

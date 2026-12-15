@@ -24,17 +24,21 @@ test('somente o toque no interruptor do anti-apagão chama a ação', () => {
     host: { querySelector: () => button },
   };
   const card = {};
-  const tap = targetButton => AdvancedPanel.prototype.onClick.call(panel, {
+  const tap = (targetButton, onTrack = false) => AdvancedPanel.prototype.onClick.call(panel, {
+    detail: 1,
     target: {
       closest(selector) {
         if (selector === 'button') return targetButton;
+        if (selector === '.sw-track') return onTrack ? {} : null;
         return selector === '#toolAdvanced [data-card="anti"]' ? card : null;
       },
     },
   });
   tap(null);
   assert.equal(calls, 0);
-  tap(button);
+  tap(button, false);   // toque no cartão/texto/pílula fora da trilha: nada
+  assert.equal(calls, 0);
+  tap(button, true);    // toque na trilha do interruptor: age
   assert.equal(calls, 1);
 });
 
@@ -62,14 +66,14 @@ test('SEM ATRITO (regra do dono): UM toque liga e UM toque desliga; nenhuma jane
       const bytes = await page.evaluate(() => window.__bench.ecu.get('29 FA 00 23'));
       assert.deepEqual(bytes, [0x10, 0, 0x34, 0x12]);
     }
-    await T.tap(page, '[data-card="anti"] [data-adv-switch]');
+    await T.tap(page, '[data-card="anti"] [data-adv-switch] .sw-track');
     await T.pump(page, 10);
     let bytes = await page.evaluate(() => window.__bench.ecu.get('29 FA 00 23'));
     assert.deepEqual(bytes, [0x30, 0, 0x34, 0x12], 'um toque grava; apenas o bit 0x20 muda');
     assert.match(await card.innerText(), /Desligar anti-apagão/);
     assert.equal(await page.evaluate(() => window.__janelaVista), false, 'nenhuma janela de pergunta ao ligar');
 
-    await T.tap(page, '[data-card="anti"] [data-adv-switch]');
+    await T.tap(page, '[data-card="anti"] [data-adv-switch] .sw-track');
     await T.pump(page, 10);
     bytes = await page.evaluate(() => window.__bench.ecu.get('29 FA 00 23'));
     assert.deepEqual(bytes, [0x10, 0, 0x34, 0x12], 'desligar só apaga 0x20');

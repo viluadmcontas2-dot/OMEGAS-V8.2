@@ -82,7 +82,7 @@ test('tocar em + durante a gravação do interruptor espera a primeira terminar 
         b[estado] = () => { const r = status(); const s = JSON.parse(r); if (s.state === 'DONE' && !s.__contado) { window.__emAndamento = Math.max(0, window.__emAndamento - 1); } return r; };
       }
     });
-    await T.tap(page, '[data-adv-switch]');
+    await T.tap(page, '[data-adv-switch] .sw-track');
     await T.tap(page, '[data-adv-open="valores"]').catch(() => {});
     const mais = '[data-field="0"] [data-adv-step="0:1"]:not([disabled])';
     if (await page.locator(mais).count()) await T.tap(page, mais);

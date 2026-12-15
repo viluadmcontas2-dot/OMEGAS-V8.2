@@ -12,3 +12,7 @@
 
 ## Etapa 3 — em andamento (agy)
 - Gerador de correção de equivalência: mapa K por rpm×MAP e curva K por petrol_ms (±5%), correção restante, patch em markdown.
+
+## 8.3.1-ia (versionCode 804)
+- Anti-apagão: só o interruptor (trilha do switch) liga/desliga; toque no cartão, no texto ou na pílula fora da trilha não faz nada (teclado/acessibilidade seguem valendo). Área de toque da trilha ampliada.
+- Bins de RPM do mapa K (GIRI_PER_K 0x003D) já editáveis desde 95e2d0ca (Conferir → Gravar, 12 bins, crescente, gap mínimo 100 rpm, 500-8000 rpm); sem mudança nesta versão.

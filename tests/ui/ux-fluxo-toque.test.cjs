@@ -49,7 +49,7 @@ for (const [nome, vp] of Object.entries(VPS)) {
 
       // ---- anti-apagão: SEM ATRITO, um toque liga (sem janela de pergunta)
       await U.clearLog(page);
-      await T.tap(page, '[data-adv-switch]'); await T.pump(page, 10);
+      await T.tap(page, '[data-adv-switch] .sw-track'); await T.pump(page, 10);
       assert.equal(await U.camada(page), 0, 'nenhuma janela de pergunta');
       assert.deepEqual(await U.ecuWrites(page), [U.LIGAR], 'quadro exato, uma vez');
       assert.deepEqual(await U.flag3(page), [0x20, 0, 0, 0]);
@@ -118,7 +118,7 @@ test('falha honesta: a central não aceita o anti-apagão e o texto diz o que ho
   try {
     await U.abrirMotor(app);
     await page.evaluate(() => window.__bench.setFault('nak'));
-    await T.tap(page, '[data-adv-switch]'); await T.pump(page, 10);
+    await T.tap(page, '[data-adv-switch] .sw-track'); await T.pump(page, 10);
     // Sem janela: o que houve e o que fazer aparecem na linha do próprio cartão.
     await page.waitForSelector('[data-card="anti"] .tile-line[data-level="warn"]');
     const msg = await U.text(page, '[data-card="anti"] .tile-line');
@@ -149,7 +149,7 @@ test('mutação: trocar a chamada única por "só preparar" faz a prova "um toqu
   try {
     await U.abrirMotor(app);
     await U.clearLog(app.page);
-    await T.tap(app.page, '[data-adv-switch]'); await T.pump(app.page, 10);
+    await T.tap(app.page, '[data-adv-switch] .sw-track'); await T.pump(app.page, 10);
     assert.deepEqual(await U.ecuWrites(app.page), [], 'o mutante não grava em um toque: a prova real (UM toque = 1 quadro) falharia');
   } finally { await app.context.close(); require('node:fs').rmSync(dir, { recursive: true, force: true }); }
 });
@@ -173,7 +173,7 @@ test('sem central e sem leitura: o interruptor está desligado, nada sai e o mot
   try {
     await U.abrirMotor(app);
     assert.equal(await page.locator('[data-adv-switch]').isDisabled(), true);
-    await T.tap(page, '[data-adv-switch]', { allowDisabled: true }); await T.pump(page, 3);
+    await T.tap(page, '[data-adv-switch] .sw-track', { allowDisabled: true }); await T.pump(page, 3);
     assert.deepEqual((await T.frames(page)).log, [], 'nenhum quadro, de nenhum tipo');
     assert.match(await U.text(page, '[data-card="anti"] .tile-line'), /Conecte a central|Aguardando a central|Só funciona/);
     assert.equal(await U.camada(page), 0);
@@ -187,7 +187,7 @@ test('falhas honestas: silêncio, ACK sem aplicar e leitura diferente nunca vira
     try {
       await U.abrirMotor(app);
       await page.evaluate(f => window.__bench.setFault(f), falha);
-      await T.tap(page, '[data-adv-switch]'); await T.pump(page, 10);
+      await T.tap(page, '[data-adv-switch] .sw-track'); await T.pump(page, 10);
       await page.waitForSelector('[data-card="anti"] .tile-line[data-level="warn"]');
       const msg = await U.text(page, '[data-card="anti"] .tile-line');
       assert.match(msg, re, falha);

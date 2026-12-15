@@ -131,7 +131,7 @@ for (const [name, viewport] of Object.entries({
         assert.ok(rect && rect.width > 0 && rect.height > 0, 'comando de ligar não está visível');
         assert.equal(await button.isDisabled(), !usb, 'sem a central não pode gravar');
         if (usb) {
-          await T.tap(page, '[data-adv-switch]');
+          await T.tap(page, '[data-adv-switch] .sw-track');
           await T.pump(page, 10);
           const frames = await T.frames(page);
           assert.equal(T.writesOf(frames.log).length, 1, 'sem atrito: um toque no interruptor grava (sem janela de pergunta)');
@@ -194,7 +194,7 @@ test('sem param_snapshot, Ferramentas usa a central conectada no primeiro toque 
     assert.match(await page.locator('[data-card="anti"]').innerText(), /Anti-apagão/);
     assert.match(await page.locator('#toolAdvanced [data-adv-switch]').innerText(), /—|Desligado/, 'estado real ou desconhecido, nunca inventado');
     await page.evaluate(() => window.__bench.ecu.clearLog());
-    await T.tap(page, '[data-adv-switch]');
+    await T.tap(page, '[data-adv-switch] .sw-track');
     await T.pump(page, 10);
     assert.equal(await page.locator('#toolsLayer [data-adv-confirm]').count(), 0, 'sem janela de pergunta');
     const all = await T.frames(page);
@@ -215,7 +215,7 @@ test('sem param_snapshot, central com anti-apagão já ligado identifica estado 
     });
     await T.pump(page, 3);
     assert.equal(await page.locator('#toolAdvanced [data-adv-switch]').isDisabled(), false);
-    await T.tap(page, '[data-adv-switch]');
+    await T.tap(page, '[data-adv-switch] .sw-track');
     await T.pump(page, 5);
     assert.deepEqual(T.writesOf((await T.frames(page)).log), [], 'consultar nunca desliga a função existente');
     assert.match(await page.locator('[data-card="anti"]').innerText(), /Ligado/);

@@ -72,10 +72,10 @@ async function percorrerFerramentasESessoes(app) {
     await T.tap(page, '[data-adv-back]'); await T.pump(page, 2);
   }
   // interruptor: um toque liga (sem janela); erro; Desfazer
-  await T.tap(page, '[data-adv-switch]'); await T.pump(page, 10);
+  await T.tap(page, '[data-adv-switch] .sw-track'); await T.pump(page, 10);
   await colher('anti-apagão: pronto');
   await page.evaluate(() => window.__bench.setFault('nak'));
-  await T.tap(page, '[data-adv-switch]'); await T.pump(page, 10);
+  await T.tap(page, '[data-adv-switch] .sw-track'); await T.pump(page, 10);
   await colher('anti-apagão: central não aceitou');
   await page.evaluate(() => window.__bench.setFault('nak', false));
   // valores: erro de digitação, botões − / +, dicas, gravado
