@@ -128,7 +128,7 @@ test('nível: no campo o byte SOBE com o consumo (255 = vazio; abastecer volta a
   assert.equal(model.read({ ...withLevel(143), ageMs: 5000 }).levelState, 'unknown', 'quadro velho não mostra o último nível');
 });
 
-test('a pílula e a lâmpada seguem o quadro: nível por bolinhas, "No gás" no GNV, "Na gasolina" na gasolina, "Sem central" sem quadro', () => {
+test('a pílula e a lâmpada seguem o quadro: nível por bolinhas, "No gás" no GNV, "Na gasolina" na gasolina, "Sem sinal" sem quadro', () => {
   const { component, cells } = mount();
   component.render({ telemetry: withLevel(125) });
   assert.equal(cells.level.dataset.state, 'half');
