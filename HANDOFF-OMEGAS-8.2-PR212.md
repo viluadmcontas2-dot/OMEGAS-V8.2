@@ -8,30 +8,34 @@ Atualizado: 2026-12-17
 - Branch: `codex/omegas-82-autocal-guiado`
 - PR: [#212](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/pull/212), draft/aberto
 - Base: `feat/diario-store-hardened`, SHA `7024dd975b1953c7c259a2c923a690ef9b3ea222`
-- Barra: fonte de combustível “No gás”/“Na gasolina”; sem quadro “Sem sinal”.
-- Responsividade: teste contempla 6 destinos principais, incluindo Visão geral, e 17 combinações de tela/fonte.
-- Limpeza conservadora de CSS removeu 63 regras sem referência, reduzindo aproximadamente 4,2 KB; ferramenta oficial agora relata zero seletores/regras mortos.
-- Geradores oficiais de grafo e cobertura rodam em checkout temporário completo. Últimos arquivos gerados no head anterior passaram em `grafo_producao.py --check`, `cobertura_re.py --check` e `cobertura_html.py --check`.
+- Último head com alterações de UI/teste observadas: `1278fdf501db3423f56255824b08346afc4d32c1`
 
-## Escopo entregue
+## Entregue nesta branch
 
-- AutoCal guiado por cobertura de zonas e MAP útil, com opção de fixar zona.
-- Limpeza seletiva de pontos/zonas com confirmação única e validação de sessão/leitura antes da API nativa em lote.
-- Preferências concentram ajustes e ações avançadas; Sessões permanece acessível por Ferramentas.
-- Barra compacta de tensão, MAP, injeção, RPM, temperatura, pressão absoluta e diferencial do gás; visão geral com amostras ao vivo.
-- Anti-apagão só alterna pelo interruptor; estado textual separado.
-- Layout projetado e automatizado para resoluções paisagem/retrato. Sem ECU física conectada.
+- AutoCal com guia visual de zonas Gasolina/GNV ausentes, MAP útil e zona fixável.
+- Limpeza seletiva de pontos/zonas, confirmação única e revalidação da sessão/leitura antes de enviar à API nativa em lote.
+- Ações frequentes e avançadas agrupadas em Preferências; Sessões acessível por Ferramentas; navegação responsiva com Visão geral.
+- Barra compacta para tensão, MAP, injeção, RPM, temperatura, pressão absoluta e diferencial do gás. Fonte ativa identificada como “No gás”/“Na gasolina”; ausência de quadro como “Sem sinal”.
+- Visão geral com gráfico das amostras ao vivo da visita.
+- Anti-apagão muda somente pelo interruptor e apresenta estado separado.
+- Removidas 63 regras CSS sem referência (cerca de 4,2 KB). A poda local reportou zero regras mortas.
+- Testes responsivos atualizados para seis destinos e para a navegação das telas Refino/Curva K dentro de Ajustes/Mapas.
+- Documentos de grafo e cobertura regenerados pelos scripts do projeto; verificações locais de grafo, cobertura, HTML de cobertura e poda CSS passaram no checkout temporário do head `1278fdf`.
 
-## Verificação e pendências
+## Estado da CI na última observação
 
-- Run [50135525466](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/actions/runs/50135525466), SHA `9a8c2e36`: Python, grafo, Kotlin/JVM e Android lint passaram. JS apontou um contrato que ainda listava cinco abas sem `overview` e 63 seletores CSS mortos; array de rotas foi corrigido, CSS podado com script oficial, e o relatório local ficou em zero. O último ajuste de rótulos da barra e dos testes ocorreu depois desse run.
-- Novo ciclo completo ainda precisa confirmar o head que contém as correções de rótulos, teste responsivo e CSS.
-- Não há revisão independente confirmada no head atual (VVM-16 está associado a SHA anterior).
-- APK, leitura/gravação real, USB e uso em veículo não foram validados.
-- Nenhuma branch antiga foi excluída. O conector GitHub usado não expõe exclusão de refs; o inventário conhecido preserva branch de PR aberto, evidência/arquivo e histórico exclusivo sem descarte seguro comprovado.
+- No run [50141311997](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/actions/runs/50141311997), grafo e contratos Python passaram; Kotlin/JVM e JavaScript/navegador ainda estavam em execução.
+- No run duplicado [50141301974](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/actions/runs/50141301974), grafo e Python passaram, Kotlin/JVM passou; Android lint e JavaScript/navegador estavam em execução quando a checagem foi interrompida.
+- Android lint falhou no run `50141311997` por resolução de dependências Maven/Groovy/Kotlin (`Could not resolve ...`), sem erro de lint reportado. O run duplicado ainda não tinha resultado final observado.
+- Portanto, CI completa do head `1278fdf` não está confirmada como verde. Não continuar verificações nesta etapa.
 
-## Próximas etapas
+## Revisão e limites
 
-1. Acompanhar CI no head final e resolver falhas confirmadas.
-2. Fazer self-audit do diff e atualizar esta evidência com o run final.
-3. Manter o PR draft até CI e revisão independente atualizada passarem. Não declarar limpeza de branches ou validação em ECU sem prova.
+- Não há revisão independente confirmada no head final; VVM-16 se refere a SHA anterior.
+- APK, leitura/gravação em ECU real, USB e uso em veículo não foram validados.
+- Nenhuma branch antiga foi removida. O conector usado não oferece exclusão de refs; o inventário anterior preservou branches de arquivo/evidência, PR aberto e histórico exclusivo sem descarte comprovadamente seguro.
+- O PR permanece draft e não foi mesclado.
+
+## Próximo responsável
+
+Retomar somente quando solicitado: conferir o resultado final do run duplicado e, se necessário, repetir o lint após falha de dependências. Em seguida, atualizar este handoff com os checks finais e revisão independente. Não marcar a CI como verde sem verificar cada job.
