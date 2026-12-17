@@ -875,6 +875,7 @@
         const action = event.currentTarget?.dataset?.action;
         if (action) this.runOperational(action);
       });
+      try { this.bindPreferences(); } catch (error) { console.warn('[OMEGAS AutoCal] Preferências indisponíveis', error); }
       this.panel?.querySelectorAll('[data-autocal-action]').forEach(button => {
         button.addEventListener('click', () => {
           button.closest('.autocal-reset-menu')?.removeAttribute('open');
@@ -883,10 +884,9 @@
             this.guide?.confirmReset(action, button);
             return;
           }
-          this.prepare(button.dataset.autocalAction);
+          this.prepare(action);
         });
       });
-      try { this.bindPreferences(); } catch (error) { console.warn('[OMEGAS AutoCal] Preferências indisponíveis', error); }
       this.panel?.querySelector('[data-autocal-sessions]')?.addEventListener('click', event => {
         this.sessionDrawerOpen = !this.sessionDrawerOpen;
         const drawer = document.getElementById('autocalSessionDrawer');

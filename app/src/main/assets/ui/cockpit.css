@@ -135,3 +135,5 @@
 #app .autocal-pref-action-row button.danger-primary{border-color:#81515a;background:#351a22;color:#ffdce0}
 #app .autocal-pref-action-row button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
 @media(max-width:860px){#app .autocal-pref-operations{padding:10px}#app .autocal-pref-action-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#app .autocal-pref-action-row button{padding:6px;font-size:12px}}
+
+#app #autocalPrefMenu>summary{border-color:var(--line);color:#eaf7ff;background:var(--surface-2)}

@@ -199,6 +199,7 @@
     "tests/ui/todas-as-telas-no-arranque.test.cjs"
    ],
    "ui": [
+    "app/src/main/assets/ui/components/coverage-guide.js",
     "app/src/main/assets/ui/core/autocal-api.js",
     "app/src/main/assets/ui/core/balance-runner.js",
     "app/src/main/assets/ui/core/manual-automatch-advice.js",
@@ -381,6 +382,11 @@
   [
    "aba:agora",
    "ui:app/src/main/assets/ui/components/live-bar.js",
+   "exibe"
+  ],
+  [
+   "aba:autocal",
+   "ui:app/src/main/assets/ui/components/coverage-guide.js",
    "exibe"
   ],
   [
@@ -5057,7 +5063,7 @@
  "contagem_arestas": {
   "chama": 118,
   "cobre": 684,
-  "exibe": 39,
+  "exibe": 40,
   "sustenta": 80,
   "usa": 14
  },
@@ -5067,7 +5073,7 @@
   "kt": 8,
   "ponte": 119,
   "teste": 426,
-  "ui": 38
+  "ui": 39
  },
  "desconhecido_sem_uso": [
   "EV-ANTIAPAGAO-011",
@@ -5202,6 +5208,7 @@
     "OmegasV7.synchronizeFromEcu"
    ],
    "ui_de_aba_sem_ponte": [
+    "components/coverage-guide.js",
     "components/live-bar.js",
     "core/advanced-flags-data.js",
     "core/cartoes-motor.js",
@@ -8409,6 +8416,10 @@
   },
   "ui:app/src/main/assets/ui/components/advanced.js": {
    "rotulo": "components/advanced.js",
+   "tipo": "ui"
+  },
+  "ui:app/src/main/assets/ui/components/coverage-guide.js": {
+   "rotulo": "components/coverage-guide.js",
    "tipo": "ui"
   },
   "ui:app/src/main/assets/ui/components/drawers.js": {
