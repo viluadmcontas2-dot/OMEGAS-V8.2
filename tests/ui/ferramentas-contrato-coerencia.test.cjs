@@ -108,10 +108,11 @@ async function motorPage(page, viewport, state, { depois = false } = {}) {
     const sel = `#toolAdvanced [data-card="${id}"]`;
     assert.equal(await page.locator(sel).count(), 1, `${where}: cartão ${id} sumiu`);
     await inside(page, sel, viewport, `${where} cartão ${id}`);
-    const stateText = (await text(page, `${sel} ${id === 'anti' ? '.sw-caption b' : '.tile-state'}`)).trim();
+    const stateText = (await text(page, `${sel} ${id === 'anti' ? '.anti-state' : '.tile-state'}`)).trim();
     assert.ok(stateText.length > 0, `${where}: ${id} sem estado escrito`);
     if (depois) continue;
-    if (state !== 'com dados') assert.equal(stateText, '—', `${where}: ${id} sem leitura precisa mostrar "—", nunca inventar`);
+    if (id === 'anti') assert.match(stateText, state === 'com dados' ? /^(Ligado|Desligado)$/ : /^Não lido$/, `${where}: estado escrito do anti-apagão`);
+    else if (state !== 'com dados') assert.equal(stateText, '—', `${where}: ${id} sem leitura precisa mostrar "—", nunca inventar`);
     else assert.notEqual(stateText, '—', `${where}: ${id} com dados deveria mostrar o valor lido`);
   }
   const line = await text(page, '#toolAdvanced [data-card="anti"] .tile-line');
@@ -131,7 +132,7 @@ async function antiSwitch(page, viewport, state) {
   await T.pump(page, 4);
   await noVisibleLayer(page, `${where} ligar`);
   await notStuck(page, `${where} ligar`);
-  assert.equal((await text(page, '#toolAdvanced [data-card="anti"] .sw-caption b')).trim(), 'Ligado', `${where}: não ficou Ligado após a leitura de volta`);
+  assert.equal((await text(page, '#toolAdvanced [data-card="anti"] .anti-state')).trim(), 'Ligado', `${where}: não ficou Ligado após a leitura de volta`);
   assert.match(await text(page, '#toolAdvanced [data-card="anti"] .tile-line'), /Pronto.*conferido/, `${where}: sucesso sem dizer que conferiu`);
   await tapCalls(page, '#toolAdvanced [data-adv-undo-flag]', 'OmegasAutoCal.applyAntiStalloFlag', `${where} Desfazer`);
   await T.pump(page, 4);
