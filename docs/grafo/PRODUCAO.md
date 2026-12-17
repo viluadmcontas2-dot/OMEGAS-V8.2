@@ -3,7 +3,7 @@
 Gerado por `python3 -B tools/grafo_producao.py` (determinístico, sem LLM). Não editar à mão. Dados: `docs/grafo/producao.json`.
 O grafo de PESQUISA (ProgBase/evidências) é outro: `tools/grafo_conhecimento.py`. Ligação por heurística de texto (nome citado).
 
-Nós: aba 9, ev 98, kt 8, ponte 119, teste 426, ui 39. Arestas: chama 118, cobre 684, exibe 40, sustenta 80, usa 14.
+Nós: aba 9, ev 98, kt 8, ponte 119, teste 426, ui 39. Arestas: chama 118, cobre 685, exibe 40, sustenta 80, usa 14.
 
 ## (a) Por aba
 
@@ -14,8 +14,8 @@ Nós: aba 9, ev 98, kt 8, ponte 119, teste 426, ui 39. Arestas: chama 118, cobre
 | Curva K (`curve`) | Curva K: edição, suavização, conversão em mapa, gravação com leitura de volta. | 2 | 3 | 18 | 0 |
 | AutoCal (`autocal`) | AutoCal: calibração automática, pontos por zona, apagar fora da curva. | 6 | 27 | 54 | 4 |
 | Ajuste GNV (`refino`) | Ajuste GNV (rota "refino"): referência de gasolina, recomendações do refino. | 2 | 2 | 16 | 0 |
-| Sessões (`sessions`) | Sessões gravadas, exportação em ZIP, resumo. | 1 | 9 | 13 | 0 |
-| Ferramentas (`tools`) | Ferramentas: cartões do motor, bits da ECU, anti-apagão, marcha lenta. | 7 | 24 | 34 | 16 |
+| Sessões (`sessions`) | Sessões gravadas, exportação em ZIP, resumo. | 1 | 9 | 14 | 0 |
+| Ferramentas (`tools`) | Ferramentas: cartões do motor, bits da ECU, anti-apagão, marcha lenta. | 7 | 24 | 35 | 16 |
 | Diagnóstico (`-`) | Sem aba própria: estados na barra e cartões de Ferramentas. | 0 | 0 | 0 | 0 |
 
 Pontes e evidências por aba (amostra):
