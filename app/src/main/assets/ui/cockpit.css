@@ -16,10 +16,10 @@
 #app .tool-tile,#app .inspector-panel,#app .sess-card,#app .curve-surface,#app .map-surface{background:linear-gradient(125deg,#0d2130,#071521);border:1px solid #315368;border-radius:13px}
 #app button:focus-visible,#pointReview button:focus-visible{outline:2px solid var(--ice);outline-offset:-3px}
 #toolAdvanced [data-card=anti]{cursor:default}
-#toolAdvanced .anti-control{display:flex;align-items:center;gap:12px;margin-top:auto}
+#toolAdvanced .anti-control{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto}
 #toolAdvanced button[data-adv-switch]{flex:none;align-self:center;border:none;background:none;padding:0;margin:0;min-height:44px;width:fit-content}
 #toolAdvanced [data-adv-switch]:not([aria-checked]) .sw-track i{left:50%;transform:translateX(-50%)}
-.anti-state{font-weight:750;font-size:16px}
+.anti-state{flex:0 0 auto;font-weight:750;font-size:16px;line-height:1.2;white-space:nowrap}
 [data-state=on] .anti-state{color:var(--ok)}
 #app .overview.active{display:grid;grid-template-columns:2fr 1fr;gap:2vw;align-items:stretch;overflow:auto}
 .overview article,.overview aside{min-width:0;display:flex;flex-direction:column;gap:12px;padding:2vw;border:1px solid var(--line);border-radius:15px;background:linear-gradient(135deg,#0c202f,#06121e)}
@@ -73,8 +73,9 @@
 #autocalScreenHost #coverageGuide:not(:empty)+header .autocal-focus-metrics{display:flex;min-height:0}
 #autocalScreenHost .autocal-focus-automatch{display:flex;gap:5px;padding:0;align-items:center;min-height:0}
 #autocalScreenHost #autocalAutoMatchCount{font-size:15px}
-#autocalScreenHost .autocal-chart-legend{margin-right:170px;overflow-x:auto;justify-content:flex-start;flex-wrap:nowrap!important}
-#autocalScreenHost .ao-key{flex:none}
+#autocalScreenHost .autocal-chart-legend{margin-right:0;overflow:visible;justify-content:flex-start;flex-wrap:wrap!important}
+#autocalScreenHost .ao-key{flex:0 1 auto;min-width:0;white-space:normal}
+#autocalScreenHost .autocal-chart-legend .ao-key-count{flex:1 1 100%;min-width:0;margin-left:0;white-space:normal;overflow-wrap:anywhere}
 #autocalScreenHost .autocal-chart-inspector{overflow:auto}
 #pointReview{width:min(900px,96vw);max-height:94vh;padding:16px;color:white;background:#091825;border:1px solid #38718d;border-radius:16px;overflow:auto}
 #pointReview::backdrop{background:#01070dd9}
@@ -115,7 +116,7 @@
  #app #autocalScreenHost .autocal-focus-actions>button,#app #autocalScreenHost .autocal-reset-menu>summary{min-width:0;min-height:40px!important;height:40px!important;padding:0 5px;font-size:12px}
  #app #autocalScreenHost .autocal-focus-actions>button{flex:1 1 80px!important}
  #app #autocalScreenHost .autocal-action-note{display:none}
- #app #autocalScreenHost .autocal-chart-legend{flex-wrap:nowrap!important;overflow-x:auto!important;padding:0}
+ #app #autocalScreenHost .autocal-chart-legend{flex-wrap:wrap!important;overflow:visible!important;padding:0}
  #app .screen-host{overflow:auto}
  #app .screen[data-screen=autocal].active{overflow:auto}
 }
