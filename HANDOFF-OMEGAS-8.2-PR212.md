@@ -8,8 +8,9 @@ Updated: 2026-12-17
 - Active branch: `codex/omegas-82-autocal-guiado`
 - PR: [#212](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/pull/212), still draft/open
 - Base: `feat/diario-store-hardened` at `7024dd975b1953c7c259a2c923a690ef9b3ea222`
-- Head at handoff: `4bfdfb2f14cba6e8d6509cfef0abd58e06cd1048`
-- Latest CI: [run 49980296335](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/actions/runs/49980296335), running when recorded.
+- Feature head before the handoff commit: `4bfdfb2f14cba6e8d6509cfef0abd58e06cd1048`
+- Handoff commit: `8e3e42383a83b39aafca6400ac90c25e797a066a`
+- Current CI snapshot: [run 49980545529](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/actions/runs/49980545529) completed; Python, Kotlin/JVM, Android lint and graph passed. Browser suite failed on a 45-second timeout in `tests/ui/e2e-curva-k-geometria.test.cjs`.
 
 ## Implemented in this branch
 
@@ -24,14 +25,14 @@ Updated: 2026-12-17
 ## Verification and review
 
 - Earlier CI runs found legacy contracts tied to the previous popover, route order and copy. Those were updated to describe the new Preferences and `overview` navigation.
-- In the CI immediately before this handoff, Python contracts, Kotlin/JVM, Android lint and graph checks passed; browser checks were being reconciled. Confirm the latest run before review or merge.
+- Run 49980545529 passed Python contracts, Kotlin/JVM, Android lint and graph checks; its browser suite timed out on `e2e-curva-k-geometria.test.cjs`. Determine whether this is transient by rerunning the failed job; if it repeats, inspect the browser test environment and timing.
 - Independent review VVM-15 found the invalid leading slash in the compact “Desmarcar” selector; fixed in commit `e0b4d309590bbd0fb84bb4109e5ab4b1b1beab11`. Its other test findings were also updated.
-- Independent review VVM-16 is still pending and its brief is pinned to the earlier commit `e0b4d309`; it does not certify the current head. Re-review current head `4bfdfb2` after CI.
+- Independent review VVM-16 is still pending and its brief is pinned to the earlier commit `e0b4d309`; it does not certify the current head. Re-review the final branch head after the browser timeout is resolved.
 - No APK, live ECU read/write, USB behavior or vehicle use has been verified.
 
 ## Next steps
 
-1. Finish and inspect CI run 49980296335 on head `4bfdfb2`; fix any remaining product or test failure, then rerun.
+1. Rerun the browser job for CI 49980545529; resolve the 45-second geometry-test timeout or record it as an environment flake, then rerun the full current head.
 2. Re-review the exact final head, including the strengthened chart zone-label assertion.
 3. Update the PR description with final CI/review results. Keep draft until those checks are green.
 4. Check for any outstanding UX, interaction or responsive issue from screenshots/artifacts before considering merge.
