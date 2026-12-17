@@ -52,7 +52,7 @@ class AutoCalResetSafetyGateTest(unittest.TestCase):
             self.assertIn(f"AutoCalNativeActionManager.Action.{action}", bridge)
             self.assertIn(mode, protocol)
             self.assertIn(manager_route, manager)
-        self.assertIn("this.guide?.confirmReset(action, button)", ui)\n        self.assertIn("confirmReset(action, button)", ui)
+        self.assertIn("this.guide?.confirmReset(action, button)", ui)
         self.assertIn("prepare: action => invoke('prepareNativeAction'", api)
         self.assertIn("execute: preparationId => invoke('executeNativeAction'", api)
         self.assertIn("val result = actionManager.execute(preparationId)", bridge)
