@@ -163,7 +163,12 @@ test('sem leitura anterior (regra do dono): o modelo e o desenho não têm GasPo
 test('desenho: rótulos #n/d, curvas, limites, banda e curva K presentes', () => {
   const model = build(snapshot, { fuel: 'gas', live: { mapBar: 0.894, petrolMs: 12.2 } });
   const main = O.renderMain(model, 700, 420);
-  for (const zone of model.zones) assert.ok(main.includes('>' + zone.label + '<'), 'rótulo ' + zone.label);
+  for (const zone of model.zones) {
+    const marker = '<text class="ao-zone-label" data-zone-label="' + zone.zone + '"';
+    const start = main.indexOf(marker);
+    const end = main.indexOf('</text>', start) + '</text>'.length;
+    assert.ok(start >= 0 && end > start && main.slice(start, end).includes('>Z' + (zone.zone + 1) + '  ' + zone.label + '</text>'), 'rótulo composto ' + zone.label);
+  }
   assert.match(main, /data-series="petrol-curve"/);
   assert.match(main, /data-series="gas-curve"/);
   assert.match(main, /data-limit="min"/);

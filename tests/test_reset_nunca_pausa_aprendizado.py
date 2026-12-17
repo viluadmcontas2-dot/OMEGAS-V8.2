@@ -58,9 +58,9 @@ class ResetNuncaPausaAprendizado(unittest.TestCase):
                 rf"{name}\(\s*AutoCalProtocol\.manualAction\(AutoCalProtocol\.ManualActionMode\.{name}\)",
             )
         # (dono, 2026-10-11: texto para leigo): "Reaprender … (apaga o atual)".
-        self.assertRegex(COCKPIT, r'data-autocal-action="RESET_GAS">Reaprender GNV <')
-        self.assertRegex(COCKPIT, r'data-autocal-action="RESET_PETROL">Reaprender gasolina <')
-        self.assertIn("this.prepare(button.dataset.autocalAction);", COCKPIT)
+        self.assertRegex(COCKPIT, r'data-autocal-action="RESET_GAS">Reaprender GNV</button>')
+        self.assertRegex(COCKPIT, r'data-autocal-action="RESET_PETROL">Reaprender gasolina</button>')
+        self.assertIn("this.guide?.confirmReset(action, button);", COCKPIT)
         # Curva K tem caminho próprio (30 escritas em MUL_ACT), nunca o 0x24.
         self.assertRegex(MANAGER, r"RESET_K_FACTOR\(\s*byteArrayOf\(\)")
 

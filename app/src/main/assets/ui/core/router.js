@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const ns = root.OmegasUi = root.OmegasUi || {};
-  const ROUTES = ['autocal', 'refino', 'map', 'curve', 'sessions', 'tools'];
+  const ROUTES = ['overview', 'autocal', 'refino', 'map', 'curve', 'sessions', 'tools'];
   const STORAGE_KEY = 'omegas-v8-route';
 
   // Todos os scripts entram no index.html, em ordem de dependência (como a AutoCal). O router só navega.

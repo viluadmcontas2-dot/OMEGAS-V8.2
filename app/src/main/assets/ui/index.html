@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles-calibration-obd.css">
   <link rel="stylesheet" href="styles-ux-leigo.css">
   <link rel="stylesheet" href="styles-responsivo.css">
+  <link rel="stylesheet" href="cockpit.css">
   <script>
     // Adaptação multi-resolução: o layout é desenhado e testado a partir de ~800x480 CSS px. Em celular (altura útil < 480) usa uma
     // densidade proporcional (>= 0,72) em vez de espremer; o contêiner raiz compensa a largura/altura e ocupa a tela inteira.
@@ -28,6 +29,7 @@
       window.addEventListener('load', function () {
         var link = document.querySelector('link[href="styles-responsivo.css"]');
         if (link && link.parentNode) link.parentNode.appendChild(link);
+      document.head.appendChild(document.querySelector('link[href="cockpit.css"]'));
       });
     })();
   </script>
@@ -41,10 +43,11 @@
       </div>
 
       <nav class="side-nav" aria-label="Áreas do aplicativo">
-        <button type="button" data-route="autocal" class="active"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 14a8 8 0 1 1 16 0"/><path d="m12 14 4-5M5 17h14"/><circle cx="12" cy="14" r="1"/></svg><span>AutoCal</span></button>
+        <button type="button" data-route="overview"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg><span>Visão geral</span></button>
+        <button type="button" data-route="autocal" class="active"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 14a8 8 0 1 1 16 0"/><path d="m12 14 4-5M5 17h14"/><circle cx="12" cy="14" r="1"/></svg><span data-start="Ajustes">AutoCal</span></button>
         <button type="button" data-route="refino"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/><path d="M8 4v6m7-1v6m-5-1v6"/></svg><span>Refino</span></button>
-        <button type="button" data-route="map"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 15h16M9 4v16m6-16v16"/></svg><span>Ajuste local</span></button>
-        <button type="button" data-route="curve"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16M7 16l4-5 4 2 5-7"/><circle cx="11" cy="11" r="1"/><circle cx="15" cy="13" r="1"/></svg><span>Ajuste global</span></button>
+        <button type="button" data-route="map"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 15h16M9 4v16m6-16v16"/></svg><span data-start="Mapas">Mapa K</span></button>
+        <button type="button" data-route="curve"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16M7 16l4-5 4 2 5-7"/><circle cx="11" cy="11" r="1"/><circle cx="15" cy="13" r="1"/></svg><span>Curva K</span></button>
         <button type="button" data-route="tools"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 7a4 4 0 0 0-5 5l-5 5a1.5 1.5 0 0 0 2 2l5-5a4 4 0 0 0 5-5l-2 2-2-2 2-2Z"/></svg><span>Ferramentas</span></button>
       </nav>
 
@@ -58,17 +61,25 @@
       <header id="liveBar" class="workspace-head live-bar" aria-label="Leituras ao vivo da central" aria-live="off">
         <div class="live-cell" data-live="voltage" data-state="unknown" title="Tensão da central. Só aparece no GNV. Acima de 14,1 V o GNV desliga."><b>—</b><em>V</em></div>
         <div class="live-cell" data-live="map" title="MAP: a pressão do ar na entrada do motor, em bar. Sobe quando você acelera."><small>MAP</small><b>—</b><em>bar</em></div>
-        <div class="live-cell" data-live="petrol" title="T.inj: quanto tempo a injeção da gasolina fica aberta, em milissegundos. É a referência para o gás igualar."><small>T.inj</small><b>—</b><em>ms</em></div>
+        <div class="live-cell" data-live="petrol" title="T.inj: quanto tempo a injeção da gasolina fica aberta, em milissegundos. É a referência para o gás igualar."><small>Inj.</small><b>—</b><em>ms</em></div>
         <div class="live-cell" data-live="rpm" title="RPM: giros do motor por minuto."><small>RPM</small><b>—</b></div>
-        <div class="live-cell" data-live="gasDiff" title="PRESS. dif.: pressão do gás menos a do ar na entrada. É a leitura que decide a volta à gasolina."><small>PRESS. dif.</small><b>—</b><em>bar</em></div>
-        <div class="live-cell" data-live="gasAbs" title="PRESS.: pressão do gás medida pela central. Não é a pressão do cilindro."><small>PRESS.</small><b>—</b><em>bar</em></div>
-        <div class="live-cell" data-live="gasTemp" title="TEMP.: temperatura do gás."><small>TEMP.</small><b>—</b><em>°C</em></div>
+        <div class="live-cell" data-live="gasDiff" title="PRESS. dif.: pressão do gás menos a do ar na entrada. É a leitura que decide a volta à gasolina."><small>ΔP</small><b>—</b><em>bar</em></div>
+        <div class="live-cell" data-live="gasAbs" title="PRESS.: pressão do gás medida pela central. Não é a pressão do cilindro."><small>P. gás</small><b>—</b><em>bar</em></div>
+        <div class="live-cell" data-live="gasTemp" title="TEMP.: temperatura do gás."><small>T. gás</small><b>—</b><em>°C</em></div>
         <div class="live-cell live-level" data-live="level" data-state="unknown" role="img" aria-label="Nível do gás" title="Nível do gás: reserva (vermelha), ¼, ½, ¾ e cheio. Escala provisória."><small>Nível</small><i></i><i></i><i></i><i></i><i></i><b>—</b></div>
-        <div class="live-cell live-source" data-live="source" data-state="none"><i aria-hidden="true"></i><b>Sem central</b></div>
+        <div class="live-cell live-source" data-live="source" data-state="none"><i aria-hidden="true"></i><b>Sem sinal</b></div>
         <button type="button" id="liveVerify" class="live-verify" data-phase="idle" hidden aria-live="polite"><i aria-hidden="true"></i><span></span></button>
       </header>
 
       <main class="screen-host">
+        <section class="screen overview" data-screen="overview" aria-label="Visão geral">
+          <article><h2>Visão geral</h2><p id="liveCaption">Aguardando leituras</p>
+          <div><canvas id="loadTrace" aria-label="Pressão de admissão por rotação nesta visita"></canvas></div></article>
+          <aside><h3>Motor em tempo real</h3><p>O ponto claro mostra a leitura atual. O rastro mostra por onde o motor passou nesta tela.</p>
+          <button class="primary" data-route="map">Abrir Mapa K</button>
+          <button class="secondary" data-route="autocal">Ver zonas do AutoCal</button>
+          <button class="secondary" data-route="sessions">Sessões</button></aside>
+        </section>
         <section class="screen map-screen" data-screen="map" aria-labelledby="mapTitle">
           <div class="page-intro action-intro">
             <div><small>AJUSTE LOCAL</small><h2 id="mapTitle">Mapa K</h2><p>Corrija regiões específicas sem misturar tendência global.</p></div>
@@ -180,6 +191,7 @@
   <script src="core/manual-automatch-advice.js" defer></script>
   <script src="screens/autocal-original.js" defer></script>
   <script src="core/autocal-preferencias.js" defer></script>
+  <script src="components/coverage-guide.js" defer></script>
   <script src="screens/autocal-cockpit.js" defer></script>
   <script src="core/advanced-flags-data.js" defer></script>
   <script src="core/advanced-flags.js" defer></script>

@@ -60,7 +60,8 @@ for (const [nome, vp] of Object.entries(VPS)) {
         await T.route(app, rota);
         await T.pump(page, 12, { data: true });
         assert.equal(await page.evaluate(() => document.querySelector('.screen.active')?.dataset.screen), rota, `aba ${rotulo} ativa`);
-        assert.equal(await page.locator(`.side-nav button[data-route="${rota}"]`).getAttribute('aria-current'), 'page');
+        const currentNav = page.locator(`.side-nav button[data-route="${rota}"]`);
+        assert.equal(await currentNav.getAttribute('aria-current'), 'page', `aria-current em ${rotulo} (rota ${rota}; state=${await page.evaluate(() => window.OmegasApp.store.get().route)}; class=${await currentNav.getAttribute('class')})`);
         assert.match(await page.locator('#liveBar [data-live="rpm"] b').innerText(), /^8\d\d$/, 'barra do topo com o dado da central emulada');
         layout[rota] = await page.evaluate(medir);
         if ((nome === '800x480' || nome === '1024x600') && rota === 'curve') {

@@ -26,7 +26,7 @@ HOJE = {
 SEEDS = {  # arquivo (relativo a UI) -> abas; o que não consta vai para "base" (transversal)
     'screens/map.js': ['map'], 'map-editor.js': ['map'], 'core/curve-to-map.js': ['map'], 'core/map-fix.js': ['map'], 'core/stall-region.js': ['map'],
     'screens/curve.js': ['curve'], 'core/curve-smoothing.js': ['curve'],
-    'screens/autocal-original.js': ['autocal'], 'screens/autocal-cockpit.js': ['autocal'], 'core/autocal-api.js': ['autocal'],
+    'screens/autocal-original.js': ['autocal'], 'screens/autocal-cockpit.js': ['autocal'], 'components/coverage-guide.js': ['autocal'], 'core/autocal-api.js': ['autocal'],
     'core/balance-runner.js': ['autocal'], 'core/manual-automatch-advice.js': ['autocal'],
     'screens/refino.js': ['refino'], 'core/gasoline-reference.js': ['refino'],
     'components/drawers.js': ['sessions', 'tools'], 'components/advanced.js': ['tools'], 'core/advanced-flags.js': ['tools'],

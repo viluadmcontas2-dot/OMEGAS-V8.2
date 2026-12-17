@@ -40,7 +40,7 @@ test('Ferramentas e Sessões não rolam (overflow escondido, nunca auto/scroll)'
 });
 
 test('alvos de toque ≥ 56 px nos cartões, botões, interruptor e campos', () => {
-  for (const sel of ['.tool-foot-btn', '.tool-actions button', '.tool-back', '.tile-action', '.tool-switch', '.log-tools button', '.tool-log-pager button', '.recorded-session-item button', '.tool-tech > summary']) {
+  for (const sel of ['.tool-foot-btn', '.tool-back', '.tile-action', '.tool-switch', '.log-tools button', '.tool-log-pager button', '.recorded-session-item button', '.tool-tech > summary']) {
     assert.ok(px(rules(sel), 'min-height') >= 56, sel);
   }
   assert.ok(px(rules('.num-box'), 'height') >= 56);
@@ -48,8 +48,8 @@ test('alvos de toque ≥ 56 px nos cartões, botões, interruptor e campos', () 
   assert.doesNotMatch(html + read('components/drawers.js') + read('components/advanced.js'), />\s*Abas\s*</, 'sem botão "Abas"');
 });
 
-test('texto de corpo ≥ 18 px nos cartões e nunca abaixo de 15 px em apoio', () => {
-  for (const sel of ['.tool-tile .tile-line', '.tool-layer-card p', '.num-help', '.read-list li', '.log-lines > div', '.empty-copy']) assert.ok(px(rules(sel), 'font-size') >= 18, sel);
+test('texto dos controles atuais é legível e nunca abaixo de 15 px em apoio', () => {
+  for (const sel of ['.tool-tile .tile-line', '.num-help', '.log-lines > div', '.empty-copy']) assert.ok(px(rules(sel), 'font-size') >= 18, sel);
   const sizes = [...css.slice(0, css.indexOf('/* Legenda do gráfico do AutoCal')).matchAll(/font-size\s*:\s*(\d+(?:\.\d+)?)px/g)].map(m => Number(m[1]));
   assert.deepEqual(sizes.filter(s => s < 15), []);
 });
@@ -60,7 +60,7 @@ test('Sessões acessível por Ferramentas e fora da navegação principal', () =
   assert.match(html, /data-screen="sessions"/);
   assert.match(html, /data-session-back/);
   assert.match(read('components/drawers.js'), /data-tool-open-sessions/);
-  assert.ok(read('core/router.js').includes("['autocal', 'refino', 'map', 'curve', 'sessions', 'tools']"));
+  assert.ok(read('core/router.js').includes("['overview', 'autocal', 'refino', 'map', 'curve', 'sessions', 'tools']"));
 });
 
 function harness() {

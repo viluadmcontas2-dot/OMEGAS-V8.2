@@ -1471,21 +1471,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.autocal-focus-actions .autocal-primary-action {
+  min-width: 0;
+}
 .autocal-focus-actions .autocal-primary-action,
-.autocal-reacquire-action,
 .autocal-reset-menu > summary {
   min-height: 50px;
   padding: 0 12px;
   font-size: 12px;
-}
-.autocal-focus-actions .autocal-primary-action {
-  min-width: 0;
-}
-.autocal-reacquire-action {
-  border-color: rgba(226,178,76,.32);
-  color: #f7e7b7;
-  background: rgba(104,78,26,.24);
-  font-weight: 800;
 }
 .autocal-reset-menu {
   position: relative;
@@ -1504,44 +1497,6 @@
   text-align: center;
 }
 .autocal-reset-menu > summary::-webkit-details-marker { display: none; }
-.autocal-reset-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 40;
-  display: grid;
-  gap: 8px;
-  width: min(320px, calc(100vw - 230px));
-  padding: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(255,105,115,.26);
-  border-radius: 12px;
-  background: rgba(9,14,22,.98);
-  box-shadow: 0 18px 42px rgba(0,0,0,.45);
-}
-.autocal-reset-popover button {
-  min-height: 48px;
-  border-color: rgba(255,105,115,.24);
-  color: #f3c8cc;
-}
-.autocal-reset-group {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 7px;
-  min-width: 0;
-}
-.autocal-reset-group > small {
-  color: #9fb0c0;
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: .11em;
-}
-.autocal-reset-popover p {
-  margin: 1px 1px 0;
-  color: #a99ca4;
-  font-size: 10px;
-  line-height: 1.4;
-}
 
 .autocal-reference-card {
   position: relative;
@@ -2033,13 +1988,9 @@
 .app-shell.autocal-focus .autocal-focus-actions > button[hidden],
 .app-shell.autocal-focus .refino-action-bar > button[hidden] { display: none; }
 .app-shell.autocal-focus .autocal-reset-menu > summary { height: 100%; }
-.app-shell.autocal-focus .autocal-reset-popover { top: auto; bottom: calc(100% + 6px); left: 0; right: auto; }
 
 .app-shell.autocal-focus .autocal-secondary-details { display: none; }
 
-/* Ponto tocado (dono, 2026-10-11): "Reaprender este ponto" sempre à vista, sem corte. Os botões do rodapé quebram em
-   duas linhas ("Reaprender GNV" / "(apaga o atual)") para sobrar largura; o inspetor fica numa linha só (nowrap):
-   texto à esquerda, botões à direita, nunca empurrados para uma segunda linha escondida. */
 .app-shell.autocal-focus .autocal-focus-actions > button {
   min-width: 128px;
   max-width: 190px;
@@ -2048,7 +1999,6 @@
   line-height: 1.12;
 }
 .app-shell.autocal-focus .autocal-reset-menu > summary { padding: 0 14px; }
-.autocal-action-note { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; opacity: .86; }
 .app-shell.autocal-focus .autocal-chart-inspector {
   display: flex;
   flex-wrap: nowrap;
@@ -2075,8 +2025,6 @@
   background: none;
 }
 .app-shell.autocal-focus .autocal-chart-inspector.has-batch .autocal-point-copy span { display: none; }
-/* Texto do menu "Ações avançadas" legível (antes 10 px). */
-.app-shell.autocal-focus .autocal-reset-popover p { color: #c9bdc4; font-size: 14px; line-height: 1.35; }
 .app-shell.autocal-focus .autocal-point-batch button[data-autocal-clear-point-selection] { width: 84px; }
 .app-shell.autocal-focus .autocal-point-actions button,
 .app-shell.autocal-focus .autocal-point-batch button {

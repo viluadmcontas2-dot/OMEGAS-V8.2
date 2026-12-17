@@ -382,8 +382,8 @@
       const xValues = physicalVector(snapshot, gas ? 'PETR_INJ_TBUF_GAS' : 'PETR_INJ_TBUF');
       const yValues = physicalVector(snapshot, gas ? 'MNFLD_PRESS_BUF_GAS' : 'MNFLD_PRESS_BUF');
       const counters = vector(snapshot, gas ? 'NUM_BUF_UPD_GAS' : 'NUM_BUF_UPD_PETR');
-      const calibration = vector(snapshot, 'CALIBRATION_VAL_1');
-      const petrolLow = finite(vector(snapshot, 'VECT_AUTOCAL_U8_1')[0]);
+      const calibration = vectorOrNull(snapshot, 'CALIBRATION_VAL_1');
+      const petrolLow = finite(vectorOrNull(snapshot, 'VECT_AUTOCAL_U8_1')[0]);
       const petrolNormal = finite(calibration[2]);
       const gasLow = finite(calibration[5]);
       const gasNormal = finite(calibration[8]);
@@ -673,6 +673,7 @@
       this.selectedBandIndex = null;
       this.inject();
       this.bind();
+      if (this.panel && typeof document.createElement === 'function') this.guide = ns.CoverageGuide?.mount(this, AutoCalUxModel);
       this.unsubscribeStatus = this.scheduler.addHook('status', () => {
         if (this.store.get().route === 'autocal') this.refreshWatched();
         else this.lowRpmTick();
@@ -705,7 +706,8 @@
         panel.className = 'autocal-route-panel';
         panel.innerHTML = `
           <section class="autocal-cockpit" aria-label="AutoCal">
-            <header class="autocal-focus-toolbar" aria-label="AutoCal · Gasolina e GNV">
+            <div id="coverageGuide"></div>
+          <header class="autocal-focus-toolbar" aria-label="AutoCal · Gasolina e GNV">
               <div class="autocal-focus-title">
                 <div class="autocal-title-line">
                   <h3>AutoCal · Gasolina e GNV</h3>
@@ -749,7 +751,7 @@
                   <span class="ao-key"><svg viewBox="0 0 26 14" aria-hidden="true"><path class="ao-g-limit-min" d="M0 4 H26"/><path class="ao-g-limit-max" d="M0 10 H26"/></svg><b>Limites da pressão</b></span>
                   <span id="autocalReferenceCount" class="ao-key-count">0 pontos da central</span>
                 </div>
-                <aside id="autocalChartInspector" class="autocal-chart-inspector"><b>Toque em um ponto</b><span>Toque numa bolinha para reaprender só aquele ponto.</span></aside>
+                <aside id="autocalChartInspector" class="autocal-chart-inspector"><b>Toque em um ponto</b><span>Toque para ver as medições ou marcar pontos.</span></aside>
               </div>
             </section>
 
@@ -760,22 +762,9 @@
               <!-- Texto para leigo (dono, 2026-10-11): o botão diz que apaga o que já foi aprendido. -->
               <!-- AutoMatch manual (dono, 2026-10-17): a central faz os 3 dela; depois, com mais aprendizado nas médias (quadradinhos), o dono manda aplicar de novo. Um toque, ACK + leitura de volta da curva. -->
               <button type="button" id="autocalManualAutoMatch" class="autocal-reacquire-action" data-autocal-action="MANUAL_AUTOMATCH" hidden>AutoMatch manual <span class="autocal-action-note">(aplica as médias)</span></button>
-              <button type="button" class="autocal-reacquire-action" data-autocal-action="RESET_GAS">Reaprender GNV <span class="autocal-action-note">(apaga o atual)</span></button>
-              <button type="button" class="autocal-reacquire-action" data-autocal-action="RESET_PETROL">Reaprender gasolina <span class="autocal-action-note">(apaga o atual)</span></button>
               <details class="autocal-reset-menu autocal-pref-menu" id="autocalPrefMenu">
                 <summary>Preferências</summary>
                 <div class="autocal-pref-popover" data-pref-body aria-label="Preferências AutoCal"></div>
-              </details>
-              <details class="autocal-reset-menu">
-                <summary>Ações avançadas</summary>
-                <div class="autocal-reset-popover" aria-label="Ações avançadas AutoCal">
-                  <section class="autocal-reset-group" data-reset-scope="advanced">
-                    <small>CONTROLE MANUAL</small>
-                    <button type="button" data-autocal-action="RESET_K_FACTOR">Curva K toda em 1,0</button>
-                    <button type="button" data-autocal-action="RESET_ALL" class="danger-primary">Recomeçar tudo</button>
-                    <p>A central faz os ajustes automáticos sozinha. Curva K toda em 1,0: volta a curva ao neutro. Recomeçar tudo: apaga o que a central aprendeu. Nenhum destes botões pausa o aprendizado.</p>
-                  </section>
-                </div>
               </details>
             </div>
 
@@ -861,6 +850,24 @@
       const P = window.OmegasUi?.AutoCalPrefs; const menu = this.panel?.querySelector('#autocalPrefMenu');
       if (!P || !menu) return;
       P.mount(menu);
+      const body = menu.querySelector('[data-pref-body]');
+      if (body && !body.querySelector('[data-pref-operations]')) {
+        body.insertAdjacentHTML('beforeend', `
+          <section class="autocal-pref-operations" data-pref-operations aria-label="Ações do AutoCal">
+            <h3>Aprendizado</h3>
+            <p>Escolha o que a central vai aprender de novo. Cada ação pede confirmação.</p>
+            <div class="autocal-pref-action-row">
+              <button type="button" data-autocal-action="RESET_GAS">Reaprender GNV</button>
+              <button type="button" data-autocal-action="RESET_PETROL">Reaprender gasolina</button>
+            </div>
+            <h3>Ações avançadas</h3>
+            <p>A central faz os ajustes automáticos. Use estas opções para uma correção manual.</p>
+            <div class="autocal-pref-action-row">
+              <button type="button" data-autocal-action="RESET_K_FACTOR">Definir Curva K em 1,0</button>
+              <button type="button" data-autocal-action="RESET_ALL" class="danger-primary">Recomeçar tudo</button>
+            </div>
+          </section>`);
+      }
     }
 
     bind() {
@@ -868,13 +875,18 @@
         const action = event.currentTarget?.dataset?.action;
         if (action) this.runOperational(action);
       });
+      try { this.bindPreferences(); } catch (error) { console.warn('[OMEGAS AutoCal] Preferências indisponíveis', error); }
       this.panel?.querySelectorAll('[data-autocal-action]').forEach(button => {
         button.addEventListener('click', () => {
           button.closest('.autocal-reset-menu')?.removeAttribute('open');
-          this.prepare(button.dataset.autocalAction);
+          const action = button.dataset.autocalAction;
+          if (action.startsWith('RESET_')) {
+            this.guide?.confirmReset(action, button);
+            return;
+          }
+          this.prepare(action);
         });
       });
-      try { this.bindPreferences(); } catch (error) { console.warn('[OMEGAS AutoCal] Preferências indisponíveis', error); }
       this.panel?.querySelector('[data-autocal-sessions]')?.addEventListener('click', event => {
         this.sessionDrawerOpen = !this.sessionDrawerOpen;
         const drawer = document.getElementById('autocalSessionDrawer');
@@ -896,10 +908,7 @@
         if (point) this.inspectReferencePoint(Number(point.dataset.autocalRefIndex));
         const reacquire = event.target.closest('[data-autocal-reacquire-point]');
         if (reacquire) {
-          this.requestPointReacquisition(
-            reacquire.dataset.autocalReacquireFuel,
-            Number(reacquire.dataset.autocalReacquireIndex),
-          );
+          this.guide?.review([reacquire.dataset.autocalReacquireFuel + ':' + reacquire.dataset.autocalReacquireIndex]);
         }
         const togglePoint = event.target.closest('[data-autocal-toggle-point-selection]');
         if (togglePoint) {
@@ -909,8 +918,8 @@
           );
         }
         const zoneBtn = event.target.closest('[data-autocal-zone-reacquire]');
-        if (zoneBtn) this.requestZoneReacquisition(zoneBtn.dataset.autocalZoneFuel, Number(zoneBtn.dataset.autocalZoneReacquire));
-        if (event.target.closest('[data-autocal-reacquire-selected]')) this.requestSelectedPointReacquisition();
+        if (zoneBtn) this.guide?.review([], {fuel:zoneBtn.dataset.autocalZoneFuel, i:Number(zoneBtn.dataset.autocalZoneReacquire)});
+        if (event.target.closest('[data-autocal-reacquire-selected]')) this.guide?.review([...this.selectedAcquiredPoints]);
         if (event.target.closest('[data-autocal-clear-point-selection]')) this.clearAcquiredPointSelection();
         const exportButton = event.target.closest('[data-autocal-export-session]');
         if (exportButton?.dataset?.sessionId) this.api?.exportSession?.(exportButton.dataset.sessionId);
@@ -927,6 +936,7 @@
           if (!this.active || this.store.get().route !== 'autocal' || !this.snapshot) return;
           this.chartRenderKey = null;
           this.renderReferenceChart(this.snapshot);
+          this.guide?.update();
         }));
       }
     }
@@ -971,6 +981,7 @@
 
     refresh() {
       if (!this.api?.available?.()) {
+        this.guide?.reset();
         this.renderUnavailable();
         return;
       }
@@ -1052,8 +1063,8 @@
         this.selectedReferenceIndex = null;
         this.selectedAcquiredPoint = null;
       }
-      if (selectionTransition.clear) this.selectedAcquiredPoints?.clear?.();
-      if (selectionTransition.restore.length) {
+      if (selectionTransition.clear || referenceTransition.sessionChanged) this.selectedAcquiredPoints?.clear?.();
+      if (!referenceTransition.sessionChanged && selectionTransition.restore.length) {
         this.selectedAcquiredPoints = new Set(selectionTransition.restore);
       }
       this.pendingPointReacquisitionKeys = new Set(selectionTransition.pending);
@@ -1266,6 +1277,7 @@
       }
 
       this.renderReferenceChart(snapshot);
+      this.guide?.update();
       this.paintClearState();
       this.renderBands(snapshot);
       this.renderEvents(events);
@@ -1441,6 +1453,7 @@
       this.renderLiveNarrative();
       const live = AutoCalUxModel.livePoint(telemetry);
       this.renderZoneCursor(live);
+      this.guide?.update();
       const scale = this.chartScale;
       const parts = this.liveParts();
       const layer = parts.layer;
@@ -2001,8 +2014,8 @@
       // e tudo continua numa linha, sem nada cortado (trava sem rolagem, estado "ponto tocado").
       const batchActions = selectedCount > 0
         ? '<div class="autocal-point-batch" data-count="' + selectedCount + '">' +
-          '<button type="button" data-autocal-reacquire-selected>Reaprender ' + selectedCount + ' marcado' + (selectedCount === 1 ? '' : 's') + '</button>' +
-          '<button type="button" class="secondary" data-autocal-clear-point-selection>Limpar</button></div>'
+          '<button type="button" data-autocal-reacquire-selected>Revisar ' + selectedCount + ' marcado' + (selectedCount === 1 ? '' : 's') + '</button>' +
+          '<button type="button" class="secondary" data-autocal-clear-point-selection>Desmarcar</button></div>'
         : '';
       const singleAction = selectedCount > 0 ? '' :
         '<button type="button" class="autocal-point-reacquire" data-autocal-reacquire-point ' +

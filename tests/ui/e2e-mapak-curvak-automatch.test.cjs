@@ -105,6 +105,7 @@ for (const [nome, vp] of Object.entries(VPS)) {
 async function cenarioSuavizar(app, shot) {
   const { page } = app;
   await page.evaluate(f => window.__bench.seedCurve(f), CURVA_SERRILHADA);
+  await T.route(app, 'map');
   await T.route(app, 'curve');
   await T.pump(page, 12, { data: true });
   await page.waitForSelector('#curveChart .curve-point');

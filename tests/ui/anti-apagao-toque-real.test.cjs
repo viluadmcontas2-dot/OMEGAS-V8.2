@@ -13,7 +13,11 @@ test.after(async () => { if (browser) await browser.close(); });
 
 test('somente o toque no interruptor do anti-apagão chama a ação', () => {
   let calls = 0;
-  const button = { matches: selector => selector === '[data-adv-switch]' };
+  const button = {
+    matches: selector => selector === '[data-adv-switch]',
+    hasAttribute: name => name === 'aria-checked',
+    getAttribute: name => name === 'aria-checked' ? 'false' : null,
+  };
   const panel = {
     render() {},
     param: () => null,
@@ -21,6 +25,7 @@ test('somente o toque no interruptor do anti-apagão chama a ação', () => {
     usb: () => true,
     vals: { view: () => ({ phase: 'idle' }), cancel() {} },
     flag: { tapSwitch() { calls += 1; } },
+    A: { wordsOf: () => [0x10], ANTI_MASK: 0x20 },
     host: { querySelector: () => button },
   };
   const card = {};

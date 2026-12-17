@@ -46,6 +46,7 @@
   }
 
   const routeMeta = {
+    overview: ['MOTOR', 'Visão geral'],
     map: ['AJUSTE LOCAL', 'Ajuste local'],
     curve: ['AJUSTE GLOBAL', 'Ajuste global'],
     autocal: ['AUTO-CAL', 'AutoCal'],
@@ -128,9 +129,49 @@
     return instances[route] || null;
   }
 
+  const trace = [];
+  let lastFrame;
+  function drawOverview(state) {
+    const canvas = byId('loadTrace');
+    if (!canvas || !canvas.clientWidth || !canvas.clientHeight) return;
+    const t = state.telemetry || {}, v = liveFrom(state);
+    const rpm = finite(v.rpm), map = finite(v.load_bar ?? v.map_bar ?? v.mapBar);
+    const age = finite(t.telemetryAgeMs ?? t.ageMs);
+    const valid = state.status?.usbConnected === true && t.valid === true && age !== null && age >= 0 && age <= 2500 && rpm !== null && rpm >= 0 && map !== null && map >= 0;
+    if (!valid) trace.length = 0;
+    else if (!trace.length || t !== lastFrame) {
+      trace.push([rpm,map]);
+      if (trace.length > 150) trace.shift();
+    }
+    lastFrame = t;
+    setText('liveCaption', valid ? 'MAP ' + map.toFixed(2).replace('.',',') + ' bar · ' + Math.round(rpm) + ' RPM' : 'Aguardando leituras da central');
+    const w = canvas.clientWidth, h = canvas.clientHeight, scale = Math.min(2,root.devicePixelRatio || 1);
+    canvas.width = Math.round(w*scale); canvas.height = Math.round(h*scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale,scale);
+    const xmax = Math.max(6000,...trace.map(a=>Math.ceil(a[0]/1000)*1000));
+    const ymax = Math.max(1.2,...trace.map(a=>Math.ceil(a[1]*2)/2));
+    const x = r=>44+(w-78)*r/xmax, y = p=>h-29-(h-44)*p/ymax;
+    ctx.font='12px sans-serif'; ctx.fillStyle='#bcd4ea'; ctx.strokeStyle='#244259';
+    for (let i=0;i<=4;i++) {
+      const a=x(xmax*i/4), b=y(ymax*i/4);
+      ctx.beginPath(); ctx.moveTo(44,b); ctx.lineTo(w-34,b); ctx.moveTo(a,15); ctx.lineTo(a,h-29); ctx.stroke();
+      ctx.fillText((ymax*i/4).toFixed(2).replace('.',','),4,b+4);
+      ctx.fillText(i===4?'RPM':String(xmax*i/4),a-10,h-7);
+    }
+    trace.forEach(([r,p],i)=>{
+      const last=i===trace.length-1;
+      ctx.fillStyle=last?'#ecffff':'#00c9ff80';
+      ctx.beginPath(); ctx.arc(x(r),y(p),last?6:3,0,Math.PI*2); ctx.fill();
+    });
+  }
+
   function renderShell(state) {
     if (state.route !== renderedRoute) {
       renderedRoute = state.route;
+      document.getElementById('app').dataset.area = ({autocal:'settings',refino:'settings',map:'maps',curve:'maps',tools:'tools',sessions:'tools'})[state.route] || 'overview';
+      if (state.route !== 'autocal') root.OmegasApp?.autoCalCockpit?.guide?.reset();
+      trace.length = 0;
       const meta = routeMeta[state.route] || routeMeta.autocal;
       document.getElementById('app')?.classList.toggle('autocal-focus', state.route === 'autocal' || state.route === 'refino');
       setText('routeEyebrow', meta[0]);
@@ -147,6 +188,7 @@
       });
     }
 
+    if (state.route === 'overview') drawOverview(state);
     const status = state.status || {};
     // Combustível só com leitura recente da ECU (o status chega a cada 1 s em todas as abas): sem cabo ou sem quadro novo
     // há mais de 2,5 s mostra "—", nunca o último. O quadro rápido só vale nas abas que o recebem.

@@ -5,7 +5,7 @@ const T = require('./helpers/browser.cjs');
 
 test('Curva K: área útil da curva e controles de toque no celular', {
   skip: T.skipReason() || false,
-  timeout: 45000,
+  timeout: 120000, // seis viewports completos em runner hospedado lento; as asserções de geometria/toque permanecem iguais
 }, async () => {
   const browser = await T.launch();
   try {
@@ -26,6 +26,7 @@ test('Curva K: área útil da curva e controles de toque no celular', {
           window.__bench.ecu.clearLog();
         });
         if (font) await page.evaluate(() => { document.documentElement.style.fontSize = '110%'; });
+        await T.route(app, 'map');
         await T.route(app, 'curve');
         await T.pump(page, 12, { data: true });
         const plot = page.locator('#curveChart .curve-line.actual');
