@@ -11,7 +11,7 @@ const T = require('./helpers/browser.cjs');
 function runBridgeFailure(appSource, { incompletePanel = false } = {}) {
   const tasks = [];
   const host = { innerHTML: '', addEventListener() {}, contains() { return false; }, querySelector() { return null; }, dataset: {} };
-  const nodes = { toolAdvanced: host };
+  const nodes = { app: { dataset: {}, classList: { toggle() {} } }, toolAdvanced: host };
   const element = id => nodes[id] || null;
   class Store {
     constructor(initial) { this.state = initial; this.subscribers = []; }
@@ -192,7 +192,7 @@ test('sem param_snapshot, Ferramentas usa a central conectada no primeiro toque 
     assert.equal(await page.locator('#toolAdvanced [data-adv-switch]').isDisabled(), false,
       'USB conectado não pode depender do param_snapshot geral para ler FLAG_CONF3');
     assert.match(await page.locator('[data-card="anti"]').innerText(), /Anti-apagão/);
-    assert.match(await page.locator('#toolAdvanced [data-adv-switch]').innerText(), /—|Desligado/, 'estado real ou desconhecido, nunca inventado');
+    assert.match(await page.locator('[data-card="anti"] .anti-state').innerText(), /Não lido|Desligado/, 'o indicador separado mostra estado real ou desconhecido, nunca inventado');
     await page.evaluate(() => window.__bench.ecu.clearLog());
     await T.tap(page, '[data-adv-switch]');
     await T.pump(page, 10);
