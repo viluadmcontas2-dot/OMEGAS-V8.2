@@ -176,17 +176,18 @@
       document.getElementById('app')?.classList.toggle('autocal-focus', state.route === 'autocal' || state.route === 'refino');
       setText('routeEyebrow', meta[0]);
       setText('routeTitle', meta[1]);
-      routeButtons.forEach(button => {
-        const active = button.dataset.route === (state.route);
-        button.classList.toggle('active', active);
-        button.setAttribute('aria-current', active ? 'page' : 'false');
-      });
       screenNodes.forEach(screen => {
         const active = screen.dataset.screen === state.route;
         screen.classList.toggle('active', active);
         screen.setAttribute('aria-hidden', active ? 'false' : 'true');
       });
     }
+
+    routeButtons.forEach(button => {
+      const active = button.dataset.route === state.route;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-current', active ? 'page' : 'false');
+    });
 
     if (state.route === 'overview') drawOverview(state);
     const status = state.status || {};
