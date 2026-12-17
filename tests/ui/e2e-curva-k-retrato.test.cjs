@@ -15,6 +15,7 @@ test('Curva K em retrato: selecionar, preparar e limpar sem gravar', {
       window.__bench.seedCurve(Array(30).fill(1));
       window.__bench.ecu.clearLog();
     });
+    await T.route(app, 'map');
     await T.route(app, 'curve');
     await T.pump(page, 12, { data: true });
     assert.deepEqual(await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]), [360, 800, 3]);
