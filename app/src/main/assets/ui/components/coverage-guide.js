@@ -118,16 +118,16 @@
       dialog.innerHTML = '<header><h2>Pontos e zonas</h2><button class="secondary" data-close>Voltar</button></header>' +
         '<p>Marque pontos ou toque em Z1–Z4 para selecionar os pontos medidos da zona. A limpeza afeta só os marcados.</p>' +
         '<div class="groups"></div><p class="summary" role="status"></p>' +
-        '<footer><button class="secondary" data-clear>Desmarcar tudo</button><button class="primary" data-next>Revisar limpeza</button></footer>';
+        '<footer><button class="secondary" data-clear>Desmarcar tudo</button><button class="primary" data-next>Marque pontos</button></footer>';
       const summary = dialog.querySelector('.summary');
       const next = dialog.querySelector('[data-next]');
       const groups = dialog.querySelector('.groups');
       const cancel = dialog.querySelector('[data-clear]');
-      let confirming = false;
       const chosen = () => list.filter(p=>selected.has(key(p)));
       function paint() {
         const count = chosen().length;
         next.disabled = !count || !start.valid || !start.comparable;
+        next.textContent = count ? 'Limpar ' + count + (count === 1 ? ' ponto' : ' pontos') : 'Marque pontos';
         summary.textContent = !start.comparable ? 'Aguarde a atualização das medições da central.' : !list.length ? 'Ainda não há pontos medidos para revisar.' :
           count ? chosen().map(p => p.fuelLabel + ' Z' + p.zone + ' · P' + p.point).join('  /  ') : 'Nenhum ponto marcado';
         groups.querySelectorAll('[data-point]').forEach(b=>b.setAttribute('aria-pressed',String(selected.has(b.dataset.point))));
@@ -169,27 +169,16 @@
         groups.append(col);
       }
       cancel.onclick = () => {
-        if (!confirming) selected.clear();
-        confirming = false;
-        groups.hidden = false;
-        cancel.textContent = 'Desmarcar tudo';
-        next.textContent = 'Revisar limpeza';
+        selected.clear();
         paint();
       };
       dialog.querySelector('[data-close]').onclick = () => dialog.close();
       next.onclick = () => {
         const targets = chosen();
         if (!targets.length) return;
-        if (!confirming) {
-          confirming = true;
-          groups.hidden = true;
-          paint();
-          summary.prepend('A central vai apagar as medições destes pontos para reaprender. ');
-          cancel.textContent = 'Editar seleção';
-          next.textContent = 'Confirmar limpeza (' + targets.length + ')';
-          cancel.focus();
-          return;
-        }
+        const description = targets.map(p => fuels[p.fuel] + ' Z' + p.zone + ' · P' + p.point).join(', ');
+        if (!confirm('Limpar ' + targets.length + (targets.length === 1 ? ' ponto' : ' pontos') +
+          ' da central e permitir que sejam aprendidos de novo?\n\n' + description)) return;
         app.refresh();
         if (!dialog.open) return;
         const current = context();

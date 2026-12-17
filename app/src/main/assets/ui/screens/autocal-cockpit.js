@@ -762,22 +762,9 @@
               <!-- Texto para leigo (dono, 2026-10-11): o botão diz que apaga o que já foi aprendido. -->
               <!-- AutoMatch manual (dono, 2026-10-17): a central faz os 3 dela; depois, com mais aprendizado nas médias (quadradinhos), o dono manda aplicar de novo. Um toque, ACK + leitura de volta da curva. -->
               <button type="button" id="autocalManualAutoMatch" class="autocal-reacquire-action" data-autocal-action="MANUAL_AUTOMATCH" hidden>AutoMatch manual <span class="autocal-action-note">(aplica as médias)</span></button>
-              <button type="button" class="autocal-reacquire-action" data-autocal-action="RESET_GAS">Reaprender GNV <span class="autocal-action-note">(apaga o atual)</span></button>
-              <button type="button" class="autocal-reacquire-action" data-autocal-action="RESET_PETROL">Reaprender gasolina <span class="autocal-action-note">(apaga o atual)</span></button>
               <details class="autocal-reset-menu autocal-pref-menu" id="autocalPrefMenu">
                 <summary>Preferências</summary>
                 <div class="autocal-pref-popover" data-pref-body aria-label="Preferências AutoCal"></div>
-              </details>
-              <details class="autocal-reset-menu">
-                <summary>Ações avançadas</summary>
-                <div class="autocal-reset-popover" aria-label="Ações avançadas AutoCal">
-                  <section class="autocal-reset-group" data-reset-scope="advanced">
-                    <small>CONTROLE MANUAL</small>
-                    <button type="button" data-autocal-action="RESET_K_FACTOR">Curva K toda em 1,0</button>
-                    <button type="button" data-autocal-action="RESET_ALL" class="danger-primary">Recomeçar tudo</button>
-                    <p>A central faz os ajustes automáticos sozinha. Curva K toda em 1,0: volta a curva ao neutro. Recomeçar tudo: apaga o que a central aprendeu. Nenhum destes botões pausa o aprendizado.</p>
-                  </section>
-                </div>
               </details>
             </div>
 
@@ -863,6 +850,24 @@
       const P = window.OmegasUi?.AutoCalPrefs; const menu = this.panel?.querySelector('#autocalPrefMenu');
       if (!P || !menu) return;
       P.mount(menu);
+      const body = menu.querySelector('[data-pref-body]');
+      if (body && !body.querySelector('[data-pref-operations]')) {
+        body.insertAdjacentHTML('beforeend', `
+          <section class="autocal-pref-operations" data-pref-operations aria-label="Ações do AutoCal">
+            <h3>Aprendizado</h3>
+            <p>Escolha o que a central vai aprender de novo. Cada ação pede confirmação.</p>
+            <div class="autocal-pref-action-row">
+              <button type="button" data-autocal-action="RESET_GAS">Reaprender GNV</button>
+              <button type="button" data-autocal-action="RESET_PETROL">Reaprender gasolina</button>
+            </div>
+            <h3>Ações avançadas</h3>
+            <p>A central faz os ajustes automáticos. Use estas opções para uma correção manual.</p>
+            <div class="autocal-pref-action-row">
+              <button type="button" data-autocal-action="RESET_K_FACTOR">Definir Curva K em 1,0</button>
+              <button type="button" data-autocal-action="RESET_ALL" class="danger-primary">Recomeçar tudo</button>
+            </div>
+          </section>`);
+      }
     }
 
     bind() {
