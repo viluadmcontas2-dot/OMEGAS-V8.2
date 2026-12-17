@@ -39,22 +39,25 @@ class CleanUiContract(unittest.TestCase):
         self.assertIn('styles-calibration-obd.css', self.html)
         self.assertIn("refinementStyle.href = 'styles-refine.css'", self.app)
 
-    def test_seven_destinations_keep_refino_with_autocal_and_all_screens(self):
+    def test_six_primary_destinations_keep_sessions_inside_tools(self):
         nav = re.search(r'<nav class="side-nav"[^>]*>(.*?)</nav>', self.html, re.S)
         self.assertIsNotNone(nav)
         routes = re.findall(r'data-route="([^"]+)"', nav.group(1))
-        expected = ['overview', 'autocal', 'refino', 'map', 'curve', 'tools', 'sessions']
+        expected = ['overview', 'autocal', 'refino', 'map', 'curve', 'tools']
         self.assertEqual(expected, routes)
         for route in expected:
             self.assertIn(f'data-screen="{route}"', self.html)
+        self.assertIn('data-screen="sessions"', self.html)
         self.assertIn("const ROUTES = ['overview', 'autocal', 'refino', 'map', 'curve', 'sessions', 'tools']", self.router)
+        self.assertIn('data-tool-open-sessions', self.html + (UI / 'components/drawers.js').read_text('utf-8'))
         self.assertEqual(routes.index('autocal') + 1, routes.index('refino'))
+        self.assertNotIn('data-route="sessions"', nav.group(1))
         self.assertNotIn('data-route="dashboard"', self.html)
         self.assertNotIn('data-route="suggestions"', self.html)
         self.assertNotIn('data-route="obd"', self.html)
         self.assertNotIn("predictor-model.js", self.router)
         nav_text = re.sub(r'<[^>]+>', ' ', nav.group(1))
-        for label in ('Visão geral', 'AutoCal', 'Refino', 'Mapa K', 'Curva K', 'Ferramentas', 'Sessões'):
+        for label in ('Visão geral', 'AutoCal', 'Refino', 'Mapa K', 'Curva K', 'Ferramentas'):
             self.assertIn(label, nav_text)
 
     def test_one_store_one_router_one_scheduler(self):
