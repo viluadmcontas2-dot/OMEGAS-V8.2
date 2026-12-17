@@ -59,7 +59,7 @@
       levelState,
       levelText: levelState === 'unknown' ? '—' : '',
       sourceState,
-      sourceText: { none: 'Sem sinal', gas: 'GNV', petrol: 'Gasolina', unknown: '—' }[sourceState],
+      sourceText: { none: 'Sem sinal', gas: 'No gás', petrol: 'Na gasolina', unknown: '—' }[sourceState],
       voltage: volts === null ? '—' : ONE.format(volts),
       voltageState: volts === null ? 'unknown' : volts >= VOLTAGE_ALERT_V ? 'alert' : 'measured',
       map: map === null ? '—' : TWO.format(map),
