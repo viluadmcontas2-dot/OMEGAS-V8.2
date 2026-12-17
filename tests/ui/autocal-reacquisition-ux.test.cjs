@@ -17,7 +17,7 @@ assert.match(cockpit, /data-autocal-action="RESET_PETROL">Reaprender gasolina<\/
 assert.match(cockpit, /<h3>Ações avançadas<\/h3>/,
   'ações avançadas ficam no mesmo painel sob demanda');
 assert.doesNotMatch(cockpit, /<summary>Ações avançadas<\/summary>/);
-assert.doesNotMatch(cockpit, /class="autocal-reacquire-action"/);
+assert.match(cockpit, /id="autocalManualAutoMatch" class="autocal-reacquire-action"/); // estilo exclusivo do AutoMatch manual
 assert.match(cockpit, /data-autocal-action="RESET_K_FACTOR">Definir Curva K em 1,0<\/button>/);
 assert.match(cockpit, /A central faz os ajustes automáticos/,
   'a UX explica que os ajustes automáticos ficam com a central');
