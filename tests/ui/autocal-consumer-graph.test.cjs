@@ -22,7 +22,7 @@ assert.equal(cockpit.includes('requestRead()'), false, 'cockpit deve depender do
 
 const controls = [
   ['data-autocal-toggle', "querySelector('[data-autocal-toggle]')", 'this.runOperational(action)'],
-  ['data-autocal-action', "querySelectorAll('[data-autocal-action]')", 'this.prepare(button.dataset.autocalAction)'],
+  ['data-autocal-action', "querySelectorAll('[data-autocal-action]')", 'button.addEventListener'],
   ['data-autocal-band-index', "closest('[data-autocal-band-index]')", 'inspectBand'],
   ['data-autocal-ref-index', "closest('[data-autocal-ref-index]')", 'inspectReferencePoint'],
 ];
@@ -45,7 +45,7 @@ assert.equal(cockpit.includes('data-curve-view="autocal"'), false, 'subview lega
 assert.equal(cockpit.includes('data-curve-panel="autocal"'), false, 'painel legado não pode voltar');
 
 assert.match(cockpit, /runOperational\(action\)[\s\S]*this\.api\.setAcquisitionEnabled/, 'Start\/Pause precisa usar ação operacional de um toque');
-assert.match(cockpit, /prepare\(action\)[\s\S]*this\.api\.prepare\(action\)/, 'reset nativo precisa passar por prepare');
+assert.ok(cockpit.includes('this.guide?.confirmReset(action, button)'), 'reset nativo precisa passar pela confirmação guiada');\nassert.match(cockpit, /prepare\(action\)[\s\S]*this\.api\.prepare\(action\)/, 'ações manuais restantes precisam passar por prepare');
 assert.match(cockpit, /prepare\(action\)[\s\S]*this\.api\.prepare\(action\)[\s\S]*this\.confirmPrepared\(\)/, 'um toque: preparar já executa (dono, 2026-10-11)');
 assert.match(cockpit, /confirmPrepared\(\)[\s\S]*this\.api\.execute\(prepared\.preparationId\)/, 'executa exatamente a preparação feita no mesmo toque');
 assert.match(actions, /ENABLE_AUTO_CAL[\s\S]*setEnabled\(true\)/, 'iniciar aquisição deve usar ação nativa existente');
