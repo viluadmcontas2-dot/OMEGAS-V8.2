@@ -26,7 +26,7 @@ test('Curva K: área útil da curva e controles de toque no celular', {
           window.__bench.ecu.clearLog();
         });
         if (font) await page.evaluate(() => { document.documentElement.style.fontSize = '110%'; });
-        await T.route(app, 'curve');
+        await T.route(app, 'map');\n        await T.route(app, 'curve');
         await T.pump(page, 12, { data: true });
         const plot = page.locator('#curveChart .curve-line.actual');
         await plot.waitFor({ state: 'attached' });
