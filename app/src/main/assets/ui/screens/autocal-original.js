@@ -298,14 +298,14 @@
       // Fronteira de cada zona acima da primeira + rótulo #n/d encostado à direita, sobre a fronteira.
       const y = p.Y(Math.min(zone.upper, model.axisY.max));
       out.push('<line class="ao-zone-edge" x1="' + p.m.left + '" x2="' + (p.m.left + p.w) + '" y1="' + fixed(y) + '" y2="' + fixed(y) + '"/>');
-      out.push('<text class="ao-zone-label" data-zone-label="' + zone.zone + '" x="' + (p.m.left + p.w - 6) + '" y="' + fixed(y + 18) + '" text-anchor="end">' + esc(zone.label) + '</text>');
+      out.push('<text class="ao-zone-label" data-zone-label="' + zone.zone + '" x="' + (p.m.left + p.w - 6) + '" y="' + fixed(y + 18) + '" text-anchor="end">' + 'Z' + (zone.zone + 1) + '  ' + esc(zone.label) + '</text>');
     }
     // Botão por zona (dono, 2026-10-20): círculo pequeno, verde = GNV, vermelho = gasolina; reaprende os pontos da zona.
     for (const zone of model.zones) {
       const mid = (p.Y(Math.min(zone.upper, model.axisY.max)) + p.Y(Math.max(zone.lower, model.axisY.min))) / 2;
       [['GAS', 'gas', 'GNV', 18], ['PETROL', 'petrol', 'gasolina', 52]].forEach(([fuelKey, cls, name, dx]) => {
         out.push('<g class="ao-zone-btn ' + cls + '" role="button" tabindex="0" data-autocal-zone-reacquire="' + zone.zone + '" data-autocal-zone-fuel="' + fuelKey +
-          '" aria-label="Reaprender ' + name + ' da zona ' + (zone.zone + 1) + '"><title>Reaprender ' + name + ' · zona ' + (zone.zone + 1) + '</title>' +
+          '" aria-label="Revisar ' + name + ' da zona ' + (zone.zone + 1) + '"><title>Revisar ' + name + ' · zona ' + (zone.zone + 1) + '</title>' +
           '<circle class="ao-zone-btn-hit" cx="' + fixed(p.m.left + dx) + '" cy="' + fixed(mid) + '" r="17"/>' +
           '<circle class="ao-zone-btn-dot" cx="' + fixed(p.m.left + dx) + '" cy="' + fixed(mid) + '" r="8"/></g>');
       });

@@ -160,12 +160,15 @@
       if (box) { const input = box.querySelector('input'); if (input && !input.disabled && event.target !== input) input.focus(); return; }
       const stepBtn = event.target.closest('[data-adv-step]');
       if (stepBtn && !stepBtn.disabled) { this.stepField(stepBtn.dataset.advStep); return; }
-      // A ação principal também responde ao toque no título e na descrição. Um toque = a ordem (sem prévia nem janela).
+      // Só o botão do interruptor pode alterar o anti-apagão.
       const t = event.target.closest('button');
       if (!t || t.disabled) return;
       if (t.matches('[data-adv-switch]')) {
         const entry = this.param('FLAG_CONF3');
         if (this.reason('flag')) return;
+        const words = this.A.wordsOf(entry);
+        const current = words ? (words[0] & this.A.ANTI_MASK) !== 0 : null;
+        if (current === null ? t.hasAttribute('aria-checked') : String(current) !== t.getAttribute('aria-checked')) return;
         if (['preparing', 'writing'].includes(this.vals.view().phase)) return;   // os 5 números estão gravando: o toque espera a vez
         this.vals.cancel();
         this.flag.tapSwitch(entry, this.usb());
@@ -395,18 +398,18 @@
       // Todo resultado (ok, "já está ligado", recusa, cabo solto, incerto) vai na linha do próprio cartão: sem janela, sem 2º toque.
       const failed = fv.phase === 'error' && fv.message ? fv.message : '';
       const note = busy ? 'Gravando e conferindo…' : (['idle', 'done'].includes(fv.phase) && fv.message ? fv.message : '');
-      const line = failed || why || note || (card.on === null ? 'Ainda não lido. Toque para conferir e ligar.' : card.line);
-      const shortLine = failed || why || note || (card.on === null ? 'Ainda não lido. Toque para conferir e ligar.' : (card.shortLine || card.line));
+      const line = failed || why || note || (card.on === null ? 'Aguardando leitura do anti-apagão.' : card.line);
+      const shortLine = failed || why || note || (card.on === null ? 'Aguardando leitura do anti-apagão.' : (card.shortLine || card.line));
       const state = card.on === null ? 'unknown' : card.on ? 'on' : 'off';
       const action = card.on === null ? 'Conferir e ligar' : card.on ? 'Desligar anti-apagão' : 'Ligar anti-apagão';
       return `
-        <article class="tool-tile${extra}" data-card="${card.id}" data-item="${card.id}" data-kind="switch" data-state="${state}" data-actionable="${!why && !busy}">
+        <article class="tool-tile${extra}" data-card="${card.id}" data-item="${card.id}" data-kind="switch" data-state="${state}" data-actionable="false">
           <h3>${escapeHtml(card.title)}</h3>
           <p class="tile-line${why && !failed ? ' reason' : ''}"${failed ? ' data-level="warn" role="status"' : ''}><span class="tile-full">${escapeHtml(line)}</span><span class="tile-compact">${escapeHtml(shortLine)}</span></p>
           ${extra && 'effect' in card ? this.effectHtml(card.effect) : ''}
-          <button type="button" class="tool-switch" role="${card.on === null ? 'button' : 'switch'}" ${card.on === null ? '' : 'aria-checked="' + (card.on ? 'true' : 'false') + '"'} aria-label="${escapeHtml(action)}. Estado atual: ${escapeHtml(card.stateText)}" data-adv-switch ${why || busy ? 'disabled' : ''}>
-            <span class="sw-track" aria-hidden="true"><i></i></span><span class="sw-caption"><b>${escapeHtml(card.stateText)}</b><small>${escapeHtml(action)}</small></span>
-          </button>
+          <div class="anti-control"><button type="button" class="tool-switch" role="${card.on === null ? 'button' : 'switch'}" ${card.on === null ? '' : 'aria-checked="' + (card.on ? 'true' : 'false') + '"'} aria-label="${escapeHtml(action)}. Estado atual: ${escapeHtml(card.stateText)}" data-adv-switch ${why || busy ? 'disabled' : ''}>
+            ${card.on === null ? '<b>Conferir e ligar</b>' : '<span class="sw-track" aria-hidden="true"><i></i></span>'}
+          </button><span class="anti-state">${card.on === null ? 'Não lido' : escapeHtml(card.stateText)}</span></div>
           ${fv.undo.available && ['done', 'idle'].includes(fv.phase) ? '<button type="button" class="tile-undo" data-adv-undo-flag>Desfazer</button>' : ''}
         </article>`;
     }
