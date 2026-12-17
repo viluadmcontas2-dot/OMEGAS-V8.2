@@ -883,7 +883,7 @@
             this.guide?.confirmReset(action, button);
             return;
           }
-          this.prepare(action);
+          this.prepare(button.dataset.autocalAction);
         });
       });
       try { this.bindPreferences(); } catch (error) { console.warn('[OMEGAS AutoCal] Preferências indisponíveis', error); }

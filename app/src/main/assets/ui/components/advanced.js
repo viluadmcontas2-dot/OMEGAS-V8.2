@@ -408,7 +408,7 @@
           <p class="tile-line${why && !failed ? ' reason' : ''}"${failed ? ' data-level="warn" role="status"' : ''}><span class="tile-full">${escapeHtml(line)}</span><span class="tile-compact">${escapeHtml(shortLine)}</span></p>
           ${extra && 'effect' in card ? this.effectHtml(card.effect) : ''}
           <div class="anti-control"><button type="button" class="tool-switch" role="${card.on === null ? 'button' : 'switch'}" ${card.on === null ? '' : 'aria-checked="' + (card.on ? 'true' : 'false') + '"'} aria-label="${escapeHtml(action)}. Estado atual: ${escapeHtml(card.stateText)}" data-adv-switch ${why || busy ? 'disabled' : ''}>
-            ${card.on === null ? '<b>Conferir e ligar</b>' : '<span class="sw-track" aria-hidden="true"><i></i></span>'}
+            ${card.on === null ? '<b>Conferir e ligar</b>' : '<span class="sw-track" aria-hidden="true"><i></i></span><span class="sw-caption"><small>' + escapeHtml(action) + '</small></span>'}
           </button><span class="anti-state">${card.on === null ? 'Não lido' : escapeHtml(card.stateText)}</span></div>
           ${fv.undo.available && ['done', 'idle'].includes(fv.phase) ? '<button type="button" class="tile-undo" data-adv-undo-flag>Desfazer</button>' : ''}
         </article>`;
