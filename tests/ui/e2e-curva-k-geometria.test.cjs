@@ -5,7 +5,7 @@ const T = require('./helpers/browser.cjs');
 
 test('Curva K: área útil da curva e controles de toque no celular', {
   skip: T.skipReason() || false,
-  timeout: 45000,
+  timeout: 120000, // seis viewports completos em runner hospedado lento; as asserções de geometria/toque permanecem iguais
 }, async () => {
   const browser = await T.launch();
   try {
