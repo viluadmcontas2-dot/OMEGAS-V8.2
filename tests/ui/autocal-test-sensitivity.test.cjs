@@ -44,7 +44,7 @@ const baselineRun = productContract(baseline);
 assert.equal(baselineRun.status, 0, 'baseline do meta-teste precisa estar verde');
 
 const mutants = [
-  ['route-removed', 'app/src/main/assets/ui/core/router.js', "['autocal', 'refino'", "['refino'"],
+  ['route-removed', 'app/src/main/assets/ui/core/router.js', "['overview', 'autocal', 'refino'", "['overview', 'refino'"],
   ['nav-reordered', 'app/src/main/assets/ui/index.html',
     /(<button type="button" data-route="autocal" class="active">[\s\S]*?<\/button>)\n\s*(<button type="button" data-route="refino">[\s\S]*?<\/button>)/,
     '$2\n        $1'],
