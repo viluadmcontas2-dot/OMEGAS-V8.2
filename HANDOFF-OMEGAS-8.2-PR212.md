@@ -5,35 +5,32 @@ Atualizado: 2026-12-17
 ## Estado
 
 - Repositório: [viluadmcontas2-dot/OMEGAS-V8.2](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2)
-- Branch ativa: `codex/omegas-82-autocal-guiado`
-- PR: [#212](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/pull/212), draft/aberto
+- Branch: `codex/omegas-82-autocal-guiado`
+- PR: [#212](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/pull/212), aberto em draft
 - Base: `feat/diario-store-hardened`, SHA `7024dd975b1953c7c259a2c923a690ef9b3ea222`
-- O último ajuste de contrato está em `db6f049a1bca14308f349ffa30ed6b3b6295fe6e`. Os documentos de produção do grafo foram regenerados no checkout dessa revisão e enviados em `3a4b1c584e76980aba5adf9bb6a2493445ff4694`.
-- `docs/progbase/cobertura.json` e `cobertura.html` foram regenerados pelos scripts oficiais no checkout da branch. O run seguinte confirmou Python e grafo verdes antes do último texto de teste; a validação após esse último ajuste ainda está pendente.
+- Os rótulos da barra agora distinguem fonte ativa (“No gás”, “Na gasolina”) de ausência de quadro (“Sem sinal”). Alteração em `d9e0a66f`/`ae33d4e4`; contrato alinhado em `28343a93`.
+- `docs/grafo/producao.json` e `PRODUCAO.md` foram regenerados pelo script oficial no checkout de `28343a93`; commits de sincronização culminam em `4d09f413`.
+- `docs/progbase/cobertura.json` e `cobertura.html` foram gerados pelos scripts oficiais e ambos passaram a verificação Python no run anterior.
 
-## Entregue no PR
+## Escopo
 
-- AutoCal guiado: zonas Gasolina/GNV pendentes, MAP sugerido e opção de fixar zona.
-- Limpeza seletiva de pontos/zonas com confirmação única e validação da sessão/leitura antes da API nativa em lote.
-- Preferências concentram ajustes e ações avançadas. Sessões fica sob Ferramentas para encurtar o fluxo principal.
-- Barra compacta de telemetria e visão geral com amostras ao vivo.
-- Anti-apagão só alterna pelo interruptor; estado permanece separado do card.
-- Cobertura automatizada responsiva em paisagem/retrato; sem teste em ECU física.
+- AutoCal guiado por cobertura de zonas e MAP útil; permite fixar a próxima zona.
+- Limpeza seletiva de pontos e zonas com confirmação única, validação de sessão/leitura e API nativa em lote.
+- Ajustes frequentes e avançados em Preferências; Sessões acessíveis por Ferramentas sem nova aba principal.
+- Barra superior compacta para tensão, MAP, injeção, RPM, temperatura, pressão absoluta e diferencial do gás; gráfico de visão geral ao vivo.
+- Anti-apagão acionado só pelo interruptor; estado textual independente.
+- Layout automatizado validado em resoluções paisagem/retrato. Sem conexão com ECU física.
 
-## Verificação observada
+## Verificação e pendências
 
-- Run [50132474087](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/actions/runs/50132474087), SHA `36c6ee3`: grafo, Python, Kotlin/JVM e Android lint passaram. JavaScript falhou apenas porque o contrato dizia “Sem central” para ausência de quadro, enquanto a UI corretamente diz “Sem sinal”; corrigido em `db6f049a`.
-- A mesma CI também confirmou o grafo de produção verde depois de rodar o gerador oficial e a cobertura Python verde após sincronizar `docs/progbase/cobertura.json` e `cobertura.html`.
-- Novo run no head que inclui `3a4b1c58` deve confirmar as alterações finais. Manter draft até JS/navegador e todos os jobs passarem.
-
-## Revisão e limites
-
-- Não há revisão independente confirmada no head atual; a revisão VVM-16 se refere a SHA anterior.
-- APK, leitura/gravação real, USB e uso em veículo não foram validados.
-- Nenhuma branch antiga foi excluída. O conector atual não expõe exclusão de refs; o inventário anterior preservou branches de arquivo/evidência, PR aberto e histórico exclusivo sem descarte comprovadamente seguro.
+- Run [50134037623](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/actions/runs/50134037623), SHA `f986a112`: Kotlin/JVM, Android lint, Python e grafo passaram. JS falhou em label de fonte de combustível; foi corrigido na sequência citada acima.
+- O head resultante das alterações e documentos gerados precisa de novo ciclo completo de CI. Manter o draft até os checks ficarem verdes.
+- Não há revisão independente confirmada no head atual (VVM-16 está preso a SHA antigo).
+- Nenhum APK, leitura/gravação real, USB ou uso em veículo foi validado.
+- Nenhuma branch antiga foi apagada: o conector não expõe exclusão de refs e o inventário conhecido inclui refs de arquivo/evidência, PR aberto e histórico exclusivo sem descarte seguro comprovado.
 
 ## Próximas etapas
 
-1. Confirmar CI completa para o head final e corrigir falhas reais.
-2. Fazer self-audit do diff e deixar o handoff com a evidência do run final.
-3. Manter PR draft enquanto CI e revisão independente atualizada estiverem pendentes; não declarar limpeza de branches nem validação com hardware sem evidência.
+1. Acompanhar a CI do head atual e corrigir somente falhas confirmadas.
+2. Atualizar esta evidência para o SHA/run final, fazer self-audit do diff e obter revisão independente.
+3. Manter draft enquanto CI/revisão estiverem pendentes; não declarar limpeza de branches nem validação em hardware sem prova.
