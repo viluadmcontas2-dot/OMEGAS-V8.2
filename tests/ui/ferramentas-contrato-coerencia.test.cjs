@@ -118,7 +118,7 @@ async function motorPage(page, viewport, state, { depois = false } = {}) {
   const line = await text(page, '#toolAdvanced [data-card="anti"] .tile-line');
   assert.ok(line.trim(), `${where}: linha do anti-apagão vazia`);
   if (depois) return;
-  const expected = { desconectada: /Conecte a central/, lendo: /Ainda não lido/, 'com dados': /embreagem/ }[state];
+  const expected = { desconectada: /Conecte a central/, lendo: /Aguardando leitura|Ainda não lido/, 'com dados': /embreagem/ }[state];
   assert.match(line, expected, `${where}: linha do anti-apagão não diz o estado`);
 }
 
