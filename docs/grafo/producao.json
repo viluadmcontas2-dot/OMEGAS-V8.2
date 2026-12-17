@@ -258,6 +258,7 @@
    "testes": [
     "tests/test_autocal_recovery_export_surface.py",
     "tests/test_background_power_overlay_contract.py",
+    "tests/test_clean_ui_contract.py",
     "tests/test_final_storage_and_curve_reset_contract.py",
     "tests/test_governance_contract.py",
     "tests/test_tools_session_retention_contract.py",
@@ -328,6 +329,7 @@
     "tests/test_autocal_recovery_export_surface.py",
     "tests/test_avancado_ecu_emulada.py",
     "tests/test_background_power_overlay_contract.py",
+    "tests/test_clean_ui_contract.py",
     "tests/test_final_storage_and_curve_reset_contract.py",
     "tests/test_governance_contract.py",
     "tests/test_sugestao_antiapagao_carro.py",
@@ -1597,6 +1599,11 @@
   [
    "teste:tests/test_clean_ui_contract.py",
    "ui:app/src/main/assets/ui/app.js",
+   "cobre"
+  ],
+  [
+   "teste:tests/test_clean_ui_contract.py",
+   "ui:app/src/main/assets/ui/components/drawers.js",
    "cobre"
   ],
   [
@@ -5062,7 +5069,7 @@
  ],
  "contagem_arestas": {
   "chama": 118,
-  "cobre": 684,
+  "cobre": 685,
   "exibe": 40,
   "sustenta": 80,
   "usa": 14
