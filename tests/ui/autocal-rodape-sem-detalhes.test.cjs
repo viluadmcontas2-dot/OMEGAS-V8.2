@@ -27,7 +27,7 @@ assert.match(css, /\.app-shell\.autocal-focus \.screen\.autocal-route-screen \{ 
 assert.match(css, /\.app-shell\.autocal-focus \.refino-action-bar \{[\s\S]*?justify-content: flex-start;/);
 assert.doesNotMatch(css, /data-autocal-view|data-refino-view|autocal-details-action/, 'sem vistas de Detalhes');
 assert.match(css, /\.app-shell\.autocal-focus \.autocal-secondary-details \{ display: none; \}/, 'informação secundária fora da tela');
-assert.match(css, /\.autocal-reset-popover \{ top: auto; bottom: calc\(100% \+ 6px\);/, 'Ações avançadas abre para cima, sobre o gráfico');
+assert.match(cockpit, /<h3>Ações avançadas<\\/h3>/, 'ações avançadas ficam em Preferências sob demanda');
 
 // A frase de estado traz o AutoMatch (antes escondido em Detalhes).
 const context = { console, document: { querySelector: () => null, getElementById: () => null }, setTimeout: () => 0 };
