@@ -10,7 +10,7 @@ try { ({ chromium } = require('playwright')); } catch (e) {
 const root = process.env.OMEGAS_UI_TEST_ROOT || path.resolve(__dirname, '../..');
 const { fakeBridge } = require(path.join(root, 'tools/ci/_ponte_falsa.cjs'));
 const appURL = pathToFileURL(path.join(root, 'app/src/main/assets/ui/index.html')).href;
-const routes = ['autocal', 'refino', 'map', 'curve', 'tools'];
+const routes = ['overview', 'autocal', 'refino', 'map', 'curve', 'tools'];
 const matrix = [
   // Device pixels are represented with CSS width/height × DPR; no physical phone is contacted.
   ['720×1180 retrato @2', 360, 590, 2, true],
@@ -32,7 +32,7 @@ const matrix = [
   ['1920×1080', 1920, 1080, 1, false],
 ];
 
-test('cinco abas, leituras ao vivo e ícones decorativos cabem em ' + matrix.length + ' combinações de tela e fonte', {
+test('seis abas, leituras ao vivo e ícones decorativos cabem em ' + matrix.length + ' combinações de tela e fonte', {
   skip: !chromium && 'Playwright não instalado',
   timeout: 120000,
 }, async () => {
