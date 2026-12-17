@@ -137,7 +137,7 @@ async function antiSwitch(page, viewport, state) {
   await tapCalls(page, '#toolAdvanced [data-adv-undo-flag]', 'OmegasAutoCal.applyAntiStalloFlag', `${where} Desfazer`);
   await T.pump(page, 4);
   await notStuck(page, `${where} desfazer`);
-  assert.equal((await text(page, '#toolAdvanced [data-card="anti"] .sw-caption b')).trim(), 'Desligado', `${where}: Desfazer não voltou`);
+  assert.equal((await text(page, '#toolAdvanced [data-card="anti"] .anti-state')).trim(), 'Desligado', `${where}: Desfazer não voltou`);
 }
 
 async function valuesView(page, viewport, state) {
