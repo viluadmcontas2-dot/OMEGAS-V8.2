@@ -5,38 +5,40 @@ Atualizado: 2026-12-17
 ## Estado
 
 - Repositório: [viluadmcontas2-dot/OMEGAS-V8.2](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2)
-- Branch de trabalho: `codex/omegas-82-autocal-guiado`
+- Branch ativa: `codex/omegas-82-autocal-guiado`
 - PR: [#212](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/pull/212), aberto como draft
-- Base mais recente confirmada: `feat/diario-store-hardened`, SHA `7024dd975b1953c7c259a2c923a690ef9b3ea222`
-- Código e documentação revisados nesta continuação até `15916b0e0d4e973be848b979f47b33ba5d64ee64`. O commit de handoff atualiza este registro.
-- A interface GitHub disponível não oferece exclusão de branches; a pasta local não é clone do repositório. Nenhuma branch foi apagada.
+- Base: `feat/diario-store-hardened`, SHA `7024dd975b1953c7c259a2c923a690ef9b3ea222`
+- Último head observado antes deste handoff: `6ee2ff0adc80a466de448f31a398789011b96f3e`
+- A pasta local desta sessão não é clone do projeto. O conector do GitHub atualiza arquivos, mas não oferece terminal de checkout nem exclusão de branches.
 
-## Entregue no PR
+## Escopo implementado no PR
 
-- AutoCal com guia visual das zonas Gasolina/GNV pendentes, faixa MAP útil e opção de fixar zona.
-- Seleção e limpeza de pontos/zonas por combustível ou zona, com resumo da seleção, confirmação única e validação da leitura/sessão antes da API nativa em lote.
-- Preferências reúnem ajustes e ações avançadas; navegação principal enxuta e Sessões continua acessível por Ferramentas.
+- AutoCal orientado por zonas Gasolina/GNV ausentes, MAP recomendado e zona fixável.
+- Seleção e limpeza de pontos/zonas com uma confirmação e validação de sessão/leitura antes da API nativa em lote.
+- Preferências concentram ajustes e ações avançadas; Sessões fica sob Ferramentas para encurtar a navegação principal.
 - Barra compacta de telemetria e visão geral com amostras ao vivo.
-- Estado do anti-apagão separado do interruptor; o cartão não alterna a configuração por toque fora do controle.
-- Testes de navegador cobrem paisagem em diferentes resoluções e retrato; sem central física conectada.
+- Anti-apagão só alterna pelo controle próprio; o card mostra estado separado.
+- Cobertura automatizada de navegação e layout em resoluções paisagem/retrato. Nenhum teste com ECU física.
 
-## Última validação observada
+## Validação do head
 
-Run [50126864048](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/actions/runs/50126864048), no commit `c872fd7a26fa37d3c1a9da642aa73b9656cac088`:
+Runs [50129471494](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/actions/runs/50129471494) e [50129482355](https://github.com/viluadmcontas2-dot/OMEGAS-V8.2/actions/runs/50129482355), no SHA `6ee2ff0`:
 - Kotlin/JVM e Android lint passaram.
-- JavaScript/navegador falhou num contrato que ainda esperava a lista de rotas antiga; corrigido em `27a1b5eefc29d69211319b9ea2ac98315e2d45e8`.
-- Python e verificação do grafo falharam porque `docs/grafo/producao.json` estava desatualizado; JSON e `docs/grafo/PRODUCAO.md` foram regenerados a partir do artefato de CI em `5ce6a4022975f89b4a0b7e9bfc25819590febd30` e `15916b0e0d4e973be848b979f47b33ba5d64ee64`.
-- A CI para as correções acima ainda não apareceu no diagnóstico do PR quando este handoff foi escrito. Confirmar os checks no SHA final antes de declarar concluído.
+- JavaScript/navegador continuava em execução na última consulta.
+- Python e grafo falharam porque `docs/grafo/producao.json` não corresponde à saída atual de `tools/grafo_producao.py`.
+- O teste de rota que falhou no ciclo anterior foi corrigido em `27a1b5eefc29d69211319b9ea2ac98315e2d45e8`.
+- Corrijo o registro anterior: o artefato `omegas-grafo` contém o checkout após a checagem, não a saída regenerada do script. Copiar esse artefato para `docs/grafo` não validou nem sincronizou os documentos. É necessário executar `python3 -B tools/grafo_producao.py` no checkout da branch e enviar os arquivos realmente gerados; depois repetir CI no SHA resultante.
 
 ## Revisão e limites
 
-- Revisão independente anterior identificou e corrigiu falhas; VVM-16 continua vinculada a SHA antigo. Não há aprovação independente confirmada para o SHA atual.
-- Nenhum APK, leitura/gravação real na central, USB ou teste em veículo foi validado.
-- A limpeza de branches antigas não foi executada: além de não haver operação de excluir branch no conector usado, o inventário anterior preservou branches de arquivo/evidência, PR aberto e histórico exclusivo que não eram comprovadamente descartáveis.
+- Não há revisão independente confirmada no head atual; VVM-16 se refere a SHA antigo.
+- APK, leitura/gravação real, USB e uso em veículo não foram validados.
+- Nenhuma branch antiga foi excluída. O conector não oferece a operação e o inventário conhecido inclui branches de arquivo/evidência, PR aberto e histórico exclusivo sem descarte seguro confirmado.
 
-## Próxima etapa
+## Próximas etapas
 
-1. Acompanhar a CI disparada pelas atualizações recentes.
-2. Corrigir somente falhas reais no SHA atual e repetir até os checks ficarem verdes; atualizar este handoff após cada ciclo relevante.
-3. Registrar explicitamente qualquer limite de revisão independente/hardware.
-4. Manter o PR como draft enquanto faltarem CI verde e revisão atualizada.
+1. Abrir o checkout real da branch e executar o gerador do grafo sem `--check`; revisar o diff e enviar apenas as saídas geradas.
+2. Esperar a conclusão de JavaScript/navegador para o SHA atual.
+3. Repetir toda a CI após sincronizar o grafo e resolver somente falhas confirmadas.
+4. Obter revisão independente do SHA final.
+5. Manter o PR draft até CI e revisão atualizadas. Registrar limites de hardware; não declarar branches limpas enquanto a auditoria/exclusão não puder ser feita.
