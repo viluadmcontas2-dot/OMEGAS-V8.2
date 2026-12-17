@@ -67,7 +67,7 @@ assert.equal(cockpit.includes('A aquisição continua habilitada e pode preenche
 assert.equal(cockpit.includes('<summary>Corrigir aquisição</summary>'), false);
 assert.equal(cockpit.includes('<summary>Ações avançadas</summary>'), false);
 assert.equal(cockpit.includes('data-pref-operations'), true);
-assert.equal(cockpit.includes('autocal-reacquire-action'), false);
+assert.equal(cockpit.includes('autocal-reacquire-action'), true); // reservado ao AutoMatch manual, não às ações de reaprendizado
 assert.equal(cockpit.indexOf('data-autocal-toggle') < cockpit.indexOf('data-autocal-action="RESET_GAS"'), true);
 assert.equal(cockpit.indexOf('P.mount(menu)') < cockpit.indexOf('data-pref-operations'), true);
 const bindingStart = cockpit.indexOf('    bind() {');
