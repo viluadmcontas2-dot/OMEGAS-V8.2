@@ -2025,7 +2025,7 @@
   background: none;
 }
 .app-shell.autocal-focus .autocal-chart-inspector.has-batch .autocal-point-copy span { display: none; }
-/.app-shell.autocal-focus .autocal-point-batch button[data-autocal-clear-point-selection] { width: 84px; }
+.app-shell.autocal-focus .autocal-point-batch button[data-autocal-clear-point-selection] { width: 84px; }
 .app-shell.autocal-focus .autocal-point-actions button,
 .app-shell.autocal-focus .autocal-point-batch button {
   flex: 0 0 auto;
