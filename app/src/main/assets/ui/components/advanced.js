@@ -38,6 +38,7 @@
       this.extraIndex = 1;
       this.saveAgain = false;
       this.directReadRequested = false;
+      this.renderedView = '';
       if (!this.host || !this.A || !this.V || !this.M) return;
       // Ponte lida na hora do uso. A chamada sai SEMPRE como `OmegasAutoCal.metodo(...)`: no WebView do Android o método Java só
       // responde quando chamado no próprio objeto injetado (com outro `this` lança "Java bridge method can't be invoked on a
@@ -157,7 +158,13 @@
     onClick(event) {
       // Tocar no lápis, na unidade ou na borda do campo = tocar no campo (o teclado abre aí).
       const box = event.target.closest('.num-box');
-      if (box) { const input = box.querySelector('input'); if (input && !input.disabled && event.target !== input) input.focus(); return; }
+      if (box) {
+        const input = box.querySelector('input');
+        if (input && !input.disabled && event.target !== input) {
+          try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
+        }
+        return;
+      }
       const stepBtn = event.target.closest('[data-adv-step]');
       if (stepBtn && !stepBtn.disabled) { this.stepField(stepBtn.dataset.advStep); return; }
       // Cartão e descrição NÃO são botões: só o interruptor age (anti-apagão). Um toque no interruptor = a ordem (sem prévia nem janela).
@@ -318,6 +325,243 @@
       }
     }
 
+    captureScroll() {
+      const grid = this.host?.querySelector?.('.grp-grid') || null;
+      const screenHost = this.host?.closest?.('.screen-host') || document.querySelector?.('.screen-host') || null;
+      const screen = this.host?.closest?.('.screen') || null;
+      return {
+        gridTop: grid ? grid.scrollTop : null,
+        gridLeft: grid ? grid.scrollLeft : null,
+        hostTop: screenHost ? screenHost.scrollTop : null,
+        hostLeft: screenHost ? screenHost.scrollLeft : null,
+        screenTop: screen ? screen.scrollTop : null,
+        screenLeft: screen ? screen.scrollLeft : null,
+        winX: typeof root.scrollX === 'number' ? root.scrollX : null,
+        winY: typeof root.scrollY === 'number' ? root.scrollY : null,
+      };
+    }
+
+    restoreScroll(saved) {
+      if (!saved) return;
+      const grid = this.host?.querySelector?.('.grp-grid') || null;
+      const screenHost = this.host?.closest?.('.screen-host') || document.querySelector?.('.screen-host') || null;
+      const screen = this.host?.closest?.('.screen') || null;
+      if (grid && saved.gridTop !== null && grid.scrollTop !== saved.gridTop) grid.scrollTop = saved.gridTop;
+      if (grid && saved.gridLeft !== null && grid.scrollLeft !== saved.gridLeft) grid.scrollLeft = saved.gridLeft;
+      if (screenHost && saved.hostTop !== null && screenHost.scrollTop !== saved.hostTop) screenHost.scrollTop = saved.hostTop;
+      if (screenHost && saved.hostLeft !== null && screenHost.scrollLeft !== saved.hostLeft) screenHost.scrollLeft = saved.hostLeft;
+      if (screen && saved.screenTop !== null && screen.scrollTop !== saved.screenTop) screen.scrollTop = saved.screenTop;
+      if (screen && saved.screenLeft !== null && screen.scrollLeft !== saved.screenLeft) screen.scrollLeft = saved.screenLeft;
+      if (typeof root.scrollTo === 'function' && saved.winX !== null && saved.winY !== null) {
+        if (root.scrollX !== saved.winX || root.scrollY !== saved.winY) root.scrollTo(saved.winX, saved.winY);
+      }
+    }
+
+    /** Atualiza a página Anti-apagão in-place sem recriar .grp-grid nem puxar o scroll. */
+    patchValuesView(cards) {
+      const view = this.host?.querySelector?.('.values-view');
+      const grid = view?.querySelector?.('.vv-grid');
+      if (!view || !grid) return false;
+      for (const f of this.V.FIELDS) {
+        if (!grid.querySelector(`[data-field="${f.index}"]`)) return false;
+      }
+      const values = this.valuesNow();
+      const why = this.reason('values');
+      const undo = this.vals.view().undo;
+      const { level, text: displayStatus } = this.valuesStatus();
+      const status = view.querySelector('.vv-status');
+      if (status) {
+        if (status.dataset.level !== level) status.dataset.level = level;
+        if (status.textContent !== displayStatus) status.textContent = displayStatus;
+      }
+
+      const anti = (cards || []).find(c => c.id === 'anti');
+      const antiCard = grid.querySelector('[data-card="anti"]');
+      if (anti && antiCard) {
+        const fv = this.flag.view();
+        const busy = ['preparing', 'writing'].includes(fv.phase);
+        const flagWhy = this.reason('flag');
+        const failed = fv.phase === 'error' && fv.message ? fv.message : '';
+        const note = busy ? 'Gravando e conferindo…' : (['idle', 'done'].includes(fv.phase) && fv.message ? fv.message : '');
+        const line = failed || flagWhy || note || (anti.on === null ? 'Ainda não lido. Toque para conferir e ligar.' : anti.line);
+        const shortLine = failed || flagWhy || note || (anti.on === null ? 'Ainda não lido. Toque para conferir e ligar.' : (anti.shortLine || anti.line));
+        const state = anti.on === null ? 'unknown' : anti.on ? 'on' : 'off';
+        const action = anti.on === null ? 'Conferir e ligar' : anti.on ? 'Desligar anti-apagão' : 'Ligar anti-apagão';
+        antiCard.dataset.state = state;
+        antiCard.dataset.actionable = String(!flagWhy && !busy);
+        const pLine = antiCard.querySelector('.tile-line');
+        if (pLine) {
+          pLine.classList.toggle('reason', !!(flagWhy && !failed));
+          if (failed) { pLine.dataset.level = 'warn'; pLine.setAttribute('role', 'status'); }
+          else { delete pLine.dataset.level; pLine.removeAttribute('role'); }
+          const fullEl = pLine.querySelector('.tile-full');
+          const compactEl = pLine.querySelector('.tile-compact');
+          if (fullEl && fullEl.textContent !== line) fullEl.textContent = line;
+          if (compactEl && compactEl.textContent !== shortLine) compactEl.textContent = shortLine;
+        }
+        const swBtn = antiCard.querySelector('[data-adv-switch]');
+        if (swBtn) {
+          swBtn.setAttribute('role', anti.on === null ? 'button' : 'switch');
+          if (anti.on === null) swBtn.removeAttribute('aria-checked');
+          else swBtn.setAttribute('aria-checked', anti.on ? 'true' : 'false');
+          swBtn.setAttribute('aria-label', `${action}. Estado atual: ${anti.stateText}`);
+          swBtn.disabled = !!(flagWhy || busy);
+          const capB = swBtn.querySelector('.sw-caption b');
+          const capSmall = swBtn.querySelector('.sw-caption small');
+          if (capB && capB.textContent !== anti.stateText) capB.textContent = anti.stateText;
+          if (capSmall && capSmall.textContent !== action) capSmall.textContent = action;
+        }
+        const showUndoFlag = !!(fv.undo.available && ['done', 'idle'].includes(fv.phase));
+        let undoFlagBtn = antiCard.querySelector('[data-adv-undo-flag]');
+        if (showUndoFlag && !undoFlagBtn && typeof document.createElement === 'function') {
+          undoFlagBtn = document.createElement('button');
+          undoFlagBtn.type = 'button';
+          undoFlagBtn.className = 'tile-undo';
+          undoFlagBtn.setAttribute('data-adv-undo-flag', '');
+          undoFlagBtn.textContent = 'Desfazer';
+          antiCard.appendChild(undoFlagBtn);
+        } else if (!showUndoFlag && undoFlagBtn) {
+          undoFlagBtn.remove();
+        }
+      }
+
+      this.V.FIELDS.forEach(f => {
+        const box = grid.querySelector(`[data-field="${f.index}"]`);
+        if (!box) return;
+        const input = box.querySelector('input');
+        if (input) {
+          input.disabled = !!why;
+          if (document.activeElement !== input) {
+            const nextVal = this.drafts[f.index] ?? (values ? this.V.num(values[f.index]) : '');
+            if (input.value !== nextVal) input.value = nextVal;
+          }
+        }
+        box.querySelectorAll('[data-adv-step]').forEach(btn => { btn.disabled = !values; });
+      });
+      this.paintFields();
+
+      const ecuValEl = grid.querySelector('[data-item="queda-ajuste-ecu"] .grp-val');
+      if (ecuValEl) {
+        const nextEcu = this.V.num(this.usb() ? this.V.valuesOf(this.param('ANTI_STALLO'))?.[1] : null);
+        if (ecuValEl.textContent !== nextEcu) ecuValEl.textContent = nextEcu;
+      }
+
+      const sug = this.data.antiStallSuggestion || {};
+      const trip = grid.querySelector('[data-item="viagem"]');
+      if (trip) {
+        const titleB = trip.querySelector('.vv-sug-title b');
+        const nextTitle = Number.isInteger(sug.quedas) ? `${sug.quedas} quedas fortes na viagem` : 'Sua última viagem';
+        if (titleB && titleB.textContent !== nextTitle) titleB.textContent = nextTitle;
+        const whyEl = trip.querySelector('.vv-sug-why');
+        const nextWhy = sug.motivo || 'Ao encerrar uma viagem, o app analisa as quedas do motor. Ainda não há dados para sugerir números.';
+        if (whyEl && whyEl.textContent !== nextWhy) whyEl.textContent = nextWhy;
+      }
+
+      const actions = view.querySelector('.grp-actions');
+      if (actions) {
+        const factoryBtn = actions.querySelector('[data-adv-factory]');
+        if (factoryBtn) {
+          factoryBtn.disabled = !!(why || !values || values.every((v, i) => v === this.V.FACTORY[i]));
+        }
+        let undoBtn = actions.querySelector('[data-adv-undo-values]');
+        if (undo.available && !undoBtn && typeof document.createElement === 'function') {
+          undoBtn = document.createElement('button');
+          undoBtn.type = 'button';
+          undoBtn.className = 'secondary';
+          undoBtn.setAttribute('data-adv-undo-values', '');
+          undoBtn.textContent = 'Desfazer';
+          if (factoryBtn && factoryBtn.nextSibling) actions.insertBefore(undoBtn, factoryBtn.nextSibling);
+          else actions.appendChild(undoBtn);
+        } else if (!undo.available && undoBtn) {
+          undoBtn.remove();
+        }
+      }
+      return true;
+    }
+
+    /** Atualiza a página Volta para gasolina in-place sem recriar os botões − / + nem puxar o scroll. */
+    patchVoltaView(card) {
+      if (!card || !this.VG) return false;
+      const view = this.host?.querySelector?.('.volta-view');
+      const grid = view?.querySelector?.('.grp-grid');
+      const ligaCard = grid?.querySelector?.('[data-item="volta-liga"]');
+      const mbarCard = grid?.querySelector?.('[data-item="volta-mbar"]');
+      const esperaCard = grid?.querySelector?.('[data-item="volta-espera"]');
+      if (!view || !grid || !ligaCard || !mbarCard || !esperaCard) return false;
+
+      const VG = this.VG;
+      const m = VG.read(this.data.params);
+      const d = this.voltaDrafts;
+      const st = this.voltaStatus();
+      const ph = VG.phaseOf(st);
+      const busy = ph.phase === 'writing';
+      const why = this.voltaWhy();
+      const mbar = Number.isInteger(d.mbar) ? d.mbar : m.limitMbar;
+      const wait = Number.isInteger(d.segundos) ? d.segundos : m.tempo;
+      const levelMap = { writing: 'busy', done: 'ok', info: 'info', error: 'bad' };
+      const [stLevel, stText] = this.voltaRefused ? ['bad', 'Não gravou. ' + this.voltaRefused]
+        : why ? ['idle', why]
+          : ph.text ? [levelMap[ph.phase] || 'idle', ph.text] : ['idle', 'Toque em − ou +: grava na hora.'];
+      const status = view.querySelector('.grp-status');
+      if (status) {
+        if (status.dataset.level !== stLevel) status.dataset.level = stLevel;
+        if (status.textContent !== stText) status.textContent = stText;
+      }
+
+      const off = !!why;
+      const action = m.on === false ? 'Ligar volta' : 'Desligar volta';
+      ligaCard.dataset.state = m.on === null ? 'unknown' : m.on ? 'on' : 'off';
+      const sayEl = ligaCard.querySelector('.volta-say');
+      const nextSay = m.on === null && !why ? 'Aguardando a central.' : VG.sentence(m, mbar);
+      if (sayEl && sayEl.textContent !== nextSay) sayEl.textContent = nextSay;
+      const toggleBtn = ligaCard.querySelector('[data-volta-toggle]');
+      if (toggleBtn) {
+        toggleBtn.setAttribute('role', m.on === null ? 'button' : 'switch');
+        if (m.on === null) toggleBtn.removeAttribute('aria-checked');
+        else toggleBtn.setAttribute('aria-checked', String(m.on));
+        toggleBtn.setAttribute('aria-label', action);
+        toggleBtn.disabled = !!(off || busy || m.on === null);
+        const capB = toggleBtn.querySelector('.sw-caption b');
+        const capSmall = toggleBtn.querySelector('.sw-caption small');
+        if (capB && capB.textContent !== card.stateText) capB.textContent = card.stateText;
+        if (capSmall && capSmall.textContent !== action) capSmall.textContent = action;
+      }
+
+      const mbarVal = mbarCard.querySelector('.grp-val');
+      const nextMbar = mbar === null ? '—' : VG.barText(mbar);
+      if (mbarVal && mbarVal.textContent !== nextMbar) mbarVal.textContent = nextMbar;
+      const mbarMinus = mbarCard.querySelector('[data-volta-step="mbar:-1"]');
+      const mbarPlus = mbarCard.querySelector('[data-volta-step="mbar:1"]');
+      if (mbarMinus) mbarMinus.disabled = !!(off || mbar === null || mbar <= VG.MIN);
+      if (mbarPlus) mbarPlus.disabled = !!(off || mbar === null || mbar >= VG.MAX);
+
+      const waitOff = off || m.on !== true || !Number.isInteger(wait);
+      const waitVal = esperaCard.querySelector('.grp-val');
+      const nextWait = m.on === false && !Number.isInteger(d.segundos) ? '—' : VG.waitText(wait);
+      if (waitVal && waitVal.textContent !== nextWait) waitVal.textContent = nextWait;
+      const waitMinus = esperaCard.querySelector('[data-volta-step="segundos:-1"]');
+      const waitPlus = esperaCard.querySelector('[data-volta-step="segundos:1"]');
+      if (waitMinus) waitMinus.disabled = !!(waitOff || wait <= 0);
+      if (waitPlus) waitPlus.disabled = !!(waitOff || wait >= VG.TEMPO_MAX);
+
+      const actions = view.querySelector('.grp-actions');
+      const showUndo = !!(st.undo && st.undo.available && !busy);
+      if (actions) {
+        let undoBtn = actions.querySelector('[data-volta-undo]');
+        if (showUndo && !undoBtn && typeof document.createElement === 'function') {
+          undoBtn = document.createElement('button');
+          undoBtn.type = 'button';
+          undoBtn.className = 'secondary';
+          undoBtn.setAttribute('data-volta-undo', '');
+          undoBtn.textContent = 'Desfazer';
+          actions.appendChild(undoBtn);
+        } else if (!showUndo && undoBtn) {
+          undoBtn.remove();
+        }
+      }
+      return true;
+    }
+
     // ---------- desenho ----------
     render() {
       if (!this.host || !this.flag) return;
@@ -350,6 +594,8 @@
       if (signature === this.signature && this.host.childElementCount) return;
       this.signature = signature;
       this.cardFailed = false;
+      const sameView = this.renderedView === this.view && this.host.childElementCount > 0;
+      const savedScroll = sameView ? this.captureScroll() : null;
       try {
         let cards;
         let usingUnknown = false;
@@ -358,6 +604,16 @@
           console.warn('[OMEGAS Ferramentas] Leitura inválida, mostrando estado desconhecido', error);
           cards = this.M.build({}); // Degrada apenas a leitura, nunca escreve nem presume desligado.
           usingUnknown = true;
+        }
+        if (sameView && this.view === 'valores' && this.patchValuesView(cards)) {
+          this.restoreScroll(savedScroll);
+          if (usingUnknown || this.cardFailed) this.signature = '';
+          return;
+        }
+        if (sameView && this.view === 'volta' && this.VG && this.patchVoltaView(cards.find(c => c.id === 'volta'))) {
+          this.restoreScroll(savedScroll);
+          if (usingUnknown || this.cardFailed) this.signature = '';
+          return;
         }
         let next;
         try {
@@ -375,13 +631,16 @@
           next = this.renderHome(cards);
         }
         if (this.host.innerHTML !== next) this.host.innerHTML = next;
+        this.renderedView = this.view;
         if (this.isValuesView()) this.paintFields();
+        if (sameView) this.restoreScroll(savedScroll);
         // Leitura degradada ou cartão que falhou: o próximo ciclo de dados tenta de novo sozinho (sem toque, sem relógio novo).
         if (usingUnknown || this.cardFailed) this.signature = '';
       } catch (error) {
         console.error('[OMEGAS Ferramentas] Cartões indisponíveis', error);
         const fallback = this.errorCard('ferramentas');
         if (this.host.innerHTML !== fallback) this.host.innerHTML = fallback;
+        this.renderedView = '';
         this.signature = '';
       }
     }

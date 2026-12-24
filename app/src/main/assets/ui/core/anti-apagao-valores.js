@@ -276,7 +276,14 @@
       /** 2º toque. */
       confirm() { if (s.phase === 'preview') confirm(); },
       cancel,
-      dismiss() { if (s.phase === 'done' || s.phase === 'error' || s.phase === 'partial') s.phase = 'idle'; if (s.phase === 'idle') { s.message = ''; s.uncertain = false; } changed(); },
+      dismiss() {
+        const prevPhase = s.phase;
+        const prevMsg = s.message;
+        const prevUncertain = s.uncertain;
+        if (s.phase === 'done' || s.phase === 'error' || s.phase === 'partial') s.phase = 'idle';
+        if (s.phase === 'idle') { s.message = ''; s.uncertain = false; }
+        if (s.phase !== prevPhase || s.message !== prevMsg || s.uncertain !== prevUncertain) changed();
+      },
       otherTouch() { cancel(); },
       observe(state) {
         const away = state.route !== 'tools';

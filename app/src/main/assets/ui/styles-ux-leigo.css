@@ -615,14 +615,22 @@
 }
 
 /* Faixas de rotação do mapa K (bins editáveis) */
-.rpm-bins-card{margin-top:12px;padding:12px;border-radius:12px}
-.rpm-bins-card summary{cursor:pointer;font-size:1.05em;min-height:48px;display:flex;align-items:center;gap:6px}
-.rpm-bins-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0}
-.rpm-bin{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:10px;background:rgba(255,255,255,.06)}
+.rpm-bins-card{grid-column:1/-1;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.rpm-bins-card summary{cursor:pointer;font-size:15px;min-height:40px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rpm-bins-why{margin:4px 0 6px;font-size:13px;line-height:1.3;color:var(--muted)}
+.rpm-bins-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0}
+.rpm-bin{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:1px solid var(--line-soft);border-radius:10px;background:rgba(255,255,255,.05);min-width:0}
 .rpm-bin.moved{outline:2px solid #f5a623}
-.rpm-bin b{font-size:1.2em}
-.rpm-bin button{min-width:44px;min-height:44px;margin:2px;font-size:1.2em}
+.rpm-bin small{font-size:10px;letter-spacing:0;color:var(--muted)}
+.rpm-bin b{font-size:16px;line-height:1.1;font-variant-numeric:tabular-nums}
+.rpm-bin > span{font-size:10px;color:var(--muted);line-height:1}
+.rpm-bin-role{font-style:normal;font-size:10px;line-height:1.15;color:#8ec2ff;text-align:center;min-height:1.2em}
+.rpm-bin-controls{display:flex;gap:4px;margin-top:2px;width:100%}
+.rpm-bin-controls button{flex:1 1 0;min-width:34px;min-height:36px;padding:0;margin:0;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--text);font-size:16px;font-weight:800}
+.rpm-bins-msg{margin:4px 0 6px;font-size:13px;line-height:1.25;color:var(--text)}
 .rpm-bins-msg[data-level=error]{color:#ff6b6b;font-weight:600}
+.rpm-bins-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rpm-bins-actions button{min-height:40px;padding:0 12px;font-size:13px;border-radius:9px}
 
 /* ---------- Tela Diagnóstico (somente leitura) ---------- */
 .nav-emoji { font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }

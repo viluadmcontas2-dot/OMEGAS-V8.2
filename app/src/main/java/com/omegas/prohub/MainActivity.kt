@@ -432,7 +432,7 @@ class MainActivity : AppCompatActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             useWideViewPort = true
             loadWithOverviewMode = true
-            textZoom = (resources.configuration.fontScale * 100).toInt().coerceIn(80, 200)
+            textZoom = 100
             setSupportZoom(false)
             builtInZoomControls = false
             displayZoomControls = false
@@ -486,7 +486,7 @@ class MainActivity : AppCompatActivity() {
     private fun aplicarFonteDoSistema() {
         if (!::webView.isInitialized) return
         val escala = resources.configuration.fontScale
-        webView.settings.textZoom = (escala * 100).toInt().coerceIn(80, 200)
+        webView.settings.textZoom = 100
         val grande = if (escala >= 1.15f) "1" else "0"
         webView.evaluateJavascript("document.documentElement.dataset.fonteGrande='$grande'", null)
     }

@@ -7,6 +7,21 @@
   const ns = root.OmegasUi = root.OmegasUi || {};
   const COUNT = 12, MIN_FIRST = 500, MAX_FIRST = 2000, MAX_LAST = 8000, MIN_GAP = 100, STEP = 50;
   const FACTORY = [850, 1350, 1850, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500];
+  const PRESET_208 = [500, 700, 850, 1050, 1300, 1600, 2000, 2500, 3000, 3600, 4500, 6000];
+
+  /** Papel didático de cada coluna em 1 linha curta. */
+  function roleOf(rpm) {
+    if (!Number.isFinite(Number(rpm))) return 'Faixa de giro';
+    const r = Number(rpm);
+    if (r <= 600) return 'Queda / lenta baixa';
+    if (r <= 950) return 'Marcha lenta';
+    if (r <= 1250) return 'Saída (1ª marcha)';
+    if (r <= 1900) return 'Saída / urbano';
+    if (r <= 2600) return 'Retomada';
+    if (r <= 3800) return 'Cruzeiro';
+    if (r <= 4800) return 'Rodovia / subida';
+    return 'Alta rotação';
+  }
 
   /** Mesma regra do Kotlin (KRpmBinsCore.validateVector). Texto simples ou null. */
   function validateBins(v) {
@@ -38,20 +53,33 @@
       if (!host || this.doc.getElementById('rpmBinsCard')) return;
       const box = this.doc.createElement('details');
       box.id = 'rpmBinsCard'; box.className = 'rpm-bins-card grp-card';
-      box.innerHTML = '<summary><b>🧭 Faixas de rotação do mapa (colunas)</b> <span id="rpmBinsSource"></span></summary>' +
-        '<p class="rpm-bins-why">Cada coluna do mapa vale para uma rotação do motor. Mudar estas faixas muda <b>onde</b> cada correção do mapa age. ' +
-        'Ex.: baixar a coluna 1 de 850 para 700 deixa você corrigir a mistura na saída com o motor bem baixo. ' +
-        '<b>A central só muda quando você toca em Gravar.</b></p>' +
+      box.innerHTML = '<summary><b>🧭 Faixas de rotação do mapa (RPM)</b> <span id="rpmBinsSource"></span></summary>' +
+        '<p class="rpm-bins-why">Cada coluna controla uma faixa do motor: <b>lenta</b> (parado), <b>saída</b> (1ª), <b>retomada</b>, <b>cruzeiro</b> e <b>alta</b>. ' +
+        'O preset <b>208 1.0</b> concentra 4 colunas abaixo de 1.200 rpm (77,5% do tempo real). ' +
+        '<b>Nada grava sozinho: toque em Conferir e depois em Gravar.</b></p>' +
         '<div id="rpmBinsGrid" class="rpm-bins-grid"></div>' +
         '<p id="rpmBinsMsg" class="rpm-bins-msg" role="status"></p>' +
-        '<div class="inline-actions"><button type="button" class="secondary" id="rpmBinsFactory">Voltar ao padrão</button>' +
+        '<div class="inline-actions rpm-bins-actions">' +
+        '<button type="button" class="secondary" id="rpmBinsPreset208">Preset 208 1.0</button>' +
+        '<button type="button" class="secondary" id="rpmBinsFactory">Padrão fábrica</button>' +
         '<button type="button" class="secondary" id="rpmBinsCancel">Cancelar</button>' +
         '<button type="button" class="primary" id="rpmBinsCheck">Conferir</button>' +
         '<button type="button" class="primary" id="rpmBinsWrite" hidden>Gravar na central</button></div>';
       (host.querySelector('.map-workspace') || host).appendChild(box);
       box.addEventListener('toggle', () => { if (box.open) this.readNow(); });
       box.addEventListener('click', ev => this.onClick(ev));
+      if (this.has('getKRpmBinsStatus')) this.pull();
       this.render();
+    }
+    notifyMapScreen() {
+      if (!Array.isArray(this.read) || this.read.length !== COUNT || this.source !== 'CENTRAL') return;
+      const bins = this.read.slice();
+      try { root.OmegasApp?.screens?.map?.applyLiveRpmBins?.(bins, this.source); } catch (_) {}
+      try {
+        if (typeof root.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
+          root.dispatchEvent(new root.CustomEvent('omegas-rpm-bins-updated', { detail: { rpmBins: bins, source: this.source } }));
+        }
+      } catch (_) {}
     }
     readNow() {
       if (!this.has('getKRpmBinsStatus')) { this.message = 'Indisponível nesta versão.'; this.render(); return; }
@@ -69,8 +97,10 @@
       const s = parse(this.bridge.getKRpmBinsStatus());
       if (Array.isArray(s.rpmBins) && s.rpmBins.length === COUNT) {
         const fresh = !this.read || this.read.join() !== s.rpmBins.join();
+        const prevSource = this.source;
         this.read = s.rpmBins.slice(); this.source = s.rpmBinsSource || 'PADRAO';
         if (fresh && (this.phase === 'idle' || this.phase === 'done')) this.draft = this.read.slice();
+        if (this.source === 'CENTRAL' && (fresh || prevSource !== 'CENTRAL')) this.notifyMapScreen();
       }
       if (this.phase === 'checking' && s.state === 'READY' && s.token) {
         this.token = s.token; this.phase = 'ready';
@@ -80,7 +110,11 @@
       else if (this.phase === 'writing' && s.state === 'DONE') {
         this.phase = 'done'; this.token = null;
         this.message = s.outcome === 'CONFIRMED' ? 'Pronto. A central aceitou e as 12 faixas conferem.' : (s.message || 'Não consegui conferir. Olhe os valores.');
-        if (Array.isArray(s.readback)) { this.read = s.readback.slice(); this.draft = this.read.slice(); }
+        if (Array.isArray(s.readback)) {
+          this.read = s.readback.slice();
+          this.draft = this.read.slice();
+          if (s.outcome === 'CONFIRMED') { this.source = 'CENTRAL'; this.notifyMapScreen(); }
+        }
       }
       this.render();
     }
@@ -90,6 +124,13 @@
       if (idx >= 0 && this.draft) {
         this.draft[idx] += t.dataset.dir === 'up' ? STEP : -STEP;
         this.phase = 'idle'; this.token = null; this.message = ''; this.render(); return;
+      }
+      if (t.id === 'rpmBinsPreset208') {
+        this.draft = PRESET_208.slice();
+        this.phase = 'idle';
+        this.token = null;
+        this.message = 'Preset Peugeot 208 1.0 preparado (4 colunas abaixo de 1.200 rpm). Toque em Conferir para validar com a central.';
+        this.render();
       }
       if (t.id === 'rpmBinsFactory') { this.draft = FACTORY.slice(); this.phase = 'idle'; this.token = null; this.message = ''; this.render(); }
       if (t.id === 'rpmBinsCancel') { if (this.has('cancelKRpmBins')) this.bridge.cancelKRpmBins(); this.draft = this.read ? this.read.slice() : null; this.phase = 'idle'; this.token = null; this.message = 'Cancelado. Nada foi gravado.'; this.render(); }
@@ -112,12 +153,41 @@
       const src = this.doc.getElementById('rpmBinsSource');
       if (src) src.textContent = this.read ? (this.source === 'CENTRAL' ? '· lidas da central' : '· padrão (ainda não lidas)') : '';
       const v = this.draft;
-      grid.innerHTML = v ? v.map((rpm, i) => {
-        const moved = this.read && this.read[i] !== rpm;
-        return '<div class="rpm-bin' + (moved ? ' moved' : '') + '"><small>Coluna ' + (i + 1) + '</small><b>' + num(rpm) + '</b><span>rpm</span>' +
-          '<div><button type="button" data-col="' + i + '" data-dir="down" aria-label="Coluna ' + (i + 1) + ' menos 50">−</button>' +
-          '<button type="button" data-col="' + i + '" data-dir="up" aria-label="Coluna ' + (i + 1) + ' mais 50">+</button></div></div>';
-      }).join('') : '<span>Lendo as faixas da central…</span>';
+      if (!v) {
+        if (grid.dataset.empty !== '1') {
+          grid.dataset.empty = '1';
+          grid.innerHTML = '<span>Lendo as faixas da central…</span>';
+        }
+      } else {
+        const existing = grid.querySelectorAll ? grid.querySelectorAll('.rpm-bin') : [];
+        if (existing.length === COUNT && grid.dataset.empty !== '1') {
+          for (let i = 0; i < COUNT; i++) {
+            const card = existing[i];
+            const rpm = v[i];
+            const moved = !!(this.read && this.read[i] !== rpm);
+            if (card.classList) card.classList.toggle('moved', moved);
+            const valEl = card.querySelector('b');
+            const valText = num(rpm);
+            if (valEl && valEl.textContent !== valText) valEl.textContent = valText;
+            const roleEl = card.querySelector('.rpm-bin-role');
+            const roleText = roleOf(rpm);
+            if (roleEl && roleEl.textContent !== roleText) roleEl.textContent = roleText;
+          }
+        } else {
+          grid.dataset.empty = '0';
+          grid.innerHTML = v.map((rpm, i) => {
+            const moved = this.read && this.read[i] !== rpm;
+            return '<div class="rpm-bin' + (moved ? ' moved' : '') + '">' +
+              '<small>Col ' + (i + 1) + '</small>' +
+              '<b>' + num(rpm) + '</b><span>rpm</span>' +
+              '<em class="rpm-bin-role">' + roleOf(rpm) + '</em>' +
+              '<div class="rpm-bin-controls">' +
+              '<button type="button" data-col="' + i + '" data-dir="down" aria-label="Coluna ' + (i + 1) + ' menos 50">−</button>' +
+              '<button type="button" data-col="' + i + '" data-dir="up" aria-label="Coluna ' + (i + 1) + ' mais 50">+</button>' +
+              '</div></div>';
+          }).join('');
+        }
+      }
       const problem = v ? validateBins(v) : null;
       const msg = this.doc.getElementById('rpmBinsMsg');
       if (msg) { msg.textContent = problem || this.message; msg.dataset.level = problem ? 'error' : ''; }
@@ -127,7 +197,7 @@
     }
   }
 
-  ns.RpmBins = { validateBins, changesOf, FACTORY, RpmBinsCard };
+  ns.RpmBins = { validateBins, changesOf, FACTORY, PRESET_208, roleOf, RpmBinsCard };
   if (typeof module !== 'undefined' && module.exports) module.exports = ns.RpmBins;
   if (root.document) {
     const start = () => new RpmBinsCard(root.document, root.OmegasAutoCal).mount();

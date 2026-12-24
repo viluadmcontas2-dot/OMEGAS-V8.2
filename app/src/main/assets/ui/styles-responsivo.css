@@ -390,3 +390,570 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
   #toolsDrawer[data-page="2"] .tool-tile { padding-bottom: 4px; }
   #toolsDrawer[data-page="2"] .tool-tile .tile-action { min-height: 56px; padding-block: 2px; }
 }
+
+/* ============================================================================
+   BLOCO 2: Estabilidade de scroll + Oppo A40 (360dp retrato / 720x360 paisagem)
+   ============================================================================ */
+.screen-host,
+#toolAdvanced .grp-grid,
+.map-grid-host {
+  overflow-anchor: none;
+}
+
+/* Landscape >= 800px: .screen tem overflow:hidden, então o editor de bins aberto vira overlay rolável */
+@media (min-width: 800px) and (orientation: landscape) {
+  .map-screen .rpm-bins-card {
+    margin-top: 4px;
+    padding: 4px 10px;
+  }
+  .map-screen .rpm-bins-card > summary {
+    min-height: 36px;
+    font-size: 14px;
+  }
+  .map-screen .rpm-bins-card[open] {
+    position: absolute;
+    inset: 8px;
+    z-index: 25;
+    margin: 0;
+    padding: 12px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* Bins de RPM responsivos em telas estreitas */
+@media (max-width: 960px) {
+  .rpm-bins-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .rpm-bins-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+}
+@media (max-width: 420px) {
+  .rpm-bins-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .rpm-bins-actions button { flex: 1 1 44%; }
+}
+
+/* Navegação inferior em UMA linha com as 6 abas (retrato e paisagem baixa) */
+@media (orientation: portrait) {
+  .app-shell {
+    --nav-height: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+  .side-nav {
+    --nav-icon-size: clamp(1rem, 4vw, 1.35rem);
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .side-nav button {
+    min-height: 48px;
+    padding: 3px 1px;
+    gap: 2px;
+    border-radius: 9px;
+  }
+  .side-nav button span {
+    font-size: clamp(0.62rem, 2.35vw, 0.78rem);
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+  }
+  /* Barra do topo compacta em retrato 360dp: 3 colunas (economiza ~100px verticais) */
+  #liveBar.live-bar {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px 6px;
+  }
+  .app-shell .workspace-head.live-bar .live-cell {
+    flex: none !important;
+    min-width: 0 !important;
+    width: auto;
+    padding: 2px 5px;
+    gap: 3px;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+  #liveBar .live-cell small,
+  #liveBar .live-cell em {
+    font-size: 9px;
+  }
+  #liveBar .live-cell b {
+    font-size: 13px;
+  }
+  #liveBar .live-level {
+    justify-content: center;
+    gap: 3px;
+  }
+  #liveBar .live-level i {
+    width: 7px;
+    height: 7px;
+  }
+  #liveBar .live-source b {
+    font-size: 11px;
+  }
+  #liveBar .live-verify {
+    grid-column: 1 / -1;
+    max-width: none;
+    margin-left: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 799px) and (max-height: 479px) {
+  .app-shell .side-nav {
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .app-shell .side-nav button {
+    min-height: 42px;
+    padding: 2px 2px;
+    gap: 2px;
+  }
+  .app-shell .side-nav button span {
+    font-size: clamp(0.65rem, 1.7vw, 0.82rem);
+    line-height: 1.08;
+  }
+  #liveBar.live-bar {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+    padding: 2px 6px;
+  }
+  .app-shell .workspace-head.live-bar .live-cell {
+    flex: none !important;
+    min-width: 0 !important;
+    padding: 2px 4px;
+    gap: 2px;
+    justify-content: space-between;
+  }
+  #liveBar .live-cell small,
+  #liveBar .live-cell em {
+    font-size: 9px;
+  }
+  #liveBar .live-cell b {
+    font-size: 13px;
+  }
+  #liveBar .live-level i {
+    width: 7px;
+    height: 7px;
+  }
+  #liveBar .live-source b {
+    font-size: 11px;
+  }
+}
+
+/* Mapa K, Ferramentas, AutoCal, Curva K e Diagnóstico compactos no Oppo A40 (~360dp / 720x360) */
+@media (max-width: 799px), (orientation: portrait) {
+  /* Mapa K */
+  .screen.map-screen.active {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .map-screen .page-intro {
+    min-height: 0;
+    padding: 0 0 4px;
+    gap: 4px 8px;
+  }
+  .map-screen .page-intro h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+  .map-screen .page-intro p {
+    margin: 2px 0 0;
+    font-size: 11px;
+  }
+  .map-live-condition {
+    min-width: 0;
+    text-align: left;
+  }
+  .map-screen .source-status {
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .map-screen .map-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: none;
+  }
+  .map-screen .map-surface {
+    padding: 6px;
+  }
+  .map-screen .surface-toolbar {
+    height: auto;
+    padding-bottom: 6px;
+  }
+  .map-screen .surface-toolbar > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+  }
+  .map-screen .surface-toolbar button {
+    min-height: 34px;
+    padding: 3px 8px;
+    font-size: 11px;
+    flex: 1 1 auto;
+  }
+  #mapGrid.map-grid-host {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    min-height: 0;
+  }
+  #mapGrid .map-k-grid-with-axes {
+    width: max-content;
+    min-width: 100%;
+    height: auto;
+    grid-template-columns: 54px repeat(12, minmax(42px, 1fr));
+    grid-template-rows: 30px repeat(12, 30px);
+    gap: 2px;
+  }
+  #mapGrid .map-axis-corner,
+  #mapGrid .map-ms-header {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: #0b1118;
+    box-shadow: 2px 0 6px rgba(0, 0, 0, 0.45);
+  }
+  #mapGrid .map-axis-corner {
+    z-index: 4;
+  }
+  #mapGrid .map-axis-corner small {
+    display: none;
+  }
+  #mapGrid .map-axis-corner b {
+    font-size: 9px;
+    margin: 0;
+  }
+  #mapGrid .map-ms-header b,
+  #mapGrid .map-rpm-header b {
+    font-size: 11px;
+    margin: 0;
+  }
+  #mapGrid .map-k-cell b {
+    font-size: 12px !important;
+    margin: 0;
+  }
+  #mapGrid .technical-row-note {
+    height: auto;
+    padding: 4px 2px;
+    font-size: 10px;
+    gap: 6px;
+  }
+  .map-screen .map-editor-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    padding: 8px;
+    overflow: visible;
+  }
+  .map-screen .map-editor-panel > .editor-heading,
+  .map-screen .map-editor-panel > .nudge-row,
+  .map-screen .map-editor-panel > .safety-copy,
+  .map-screen .map-editor-panel > #mapReviewButton {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .map-screen .map-editor-panel > .field-label {
+    margin: 0;
+    gap: 3px;
+  }
+  .map-screen .map-editor-panel .field-label input,
+  .map-screen .map-editor-panel .field-label select {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .map-screen .map-editor-panel .kbd-pencil {
+    min-width: 36px;
+    min-height: 40px;
+    font-size: 18px;
+  }
+  .map-screen .map-editor-panel .nudge-row button {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .map-screen .map-editor-panel .safety-copy {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .map-screen .map-editor-panel #mapReviewButton {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  /* Ferramentas: home compacta com botão de troca inline no cabeçalho (sem barra gigante embaixo) */
+  #toolsDrawer[data-view="home"].screen.active {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 8px;
+    padding: 6px 8px;
+  }
+  #toolsDrawer[data-view="home"] > .page-intro {
+    display: block !important;
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 0;
+    padding: 0;
+  }
+  #toolsDrawer[data-view="home"] > .page-intro small {
+    display: none;
+  }
+  #toolsDrawer[data-view="home"] > .page-intro h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+  #toolsDrawer[data-view="home"] > .tool-foot {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 4px;
+  }
+  #toolsDrawer[data-view="home"] > .tool-foot .tool-foot-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+    border-radius: 9px;
+    white-space: nowrap;
+  }
+  #toolsDrawer[data-view="home"][data-page="1"] #toolAdvanced,
+  #toolsDrawer[data-view="home"][data-page="2"] #toolDiagnosticsWorkspace {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    align-content: start;
+    gap: 6px;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  #toolsDrawer[data-view="home"] .tool-tile {
+    padding: 8px 10px;
+    gap: 4px;
+    border-width: 1px;
+    border-radius: 10px;
+  }
+  #toolsDrawer[data-view="home"] .tool-tile h3 {
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  #toolsDrawer[data-view="home"] .tool-tile .tile-line {
+    font-size: 12px;
+    line-height: 1.22;
+  }
+  #toolsDrawer[data-view="home"] .tile-state {
+    font-size: 14px;
+    gap: 6px;
+  }
+  #toolsDrawer[data-view="home"] .tile-state::before {
+    width: 10px;
+    height: 10px;
+  }
+  #toolsDrawer[data-view="home"] .tile-go {
+    min-height: 24px;
+    font-size: 12px;
+  }
+  #toolsDrawer[data-view="home"] .tool-switch {
+    min-height: 40px;
+    padding: 0 8px 0 6px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  #toolsDrawer[data-view="home"] .tile-action {
+    min-height: 40px;
+    padding: 5px 8px;
+    border-radius: 9px;
+  }
+  #toolsDrawer[data-view="home"] .tile-action b {
+    font-size: 13px;
+  }
+  #toolsDrawer[data-view="home"] .tile-action span {
+    font-size: 11px;
+  }
+
+  /* Ferramentas: página de grupo (.grp-view / .values-view / .volta-view) fixa na viewport com .grp-grid rolável */
+  #toolsDrawer[data-view="view"].screen.active {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding: 6px 8px;
+  }
+  #toolsDrawer[data-view="view"] > .tool-grid[data-mode="view"] {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+  }
+  #toolAdvanced .grp-view {
+    gap: 6px;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #toolAdvanced .grp-head {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  #toolAdvanced .grp-head .tool-back {
+    min-width: auto;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+    border-radius: 9px;
+  }
+  #toolAdvanced .grp-head h3 {
+    font-size: 16px;
+  }
+  #toolAdvanced .grp-head .grp-status {
+    flex: 1 0 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 3px 8px;
+    font-size: 12px;
+    text-align: left;
+  }
+  #toolAdvanced .grp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    gap: 6px;
+    min-height: 0;
+  }
+  #toolAdvanced .grp-card {
+    padding: 8px 9px;
+    gap: 4px;
+    border-radius: 10px;
+    min-height: 0;
+  }
+  #toolAdvanced .grp-card label,
+  #toolAdvanced .grp-card .grp-label,
+  #toolAdvanced .grp-card.tool-tile h3 {
+    font-size: 13px;
+    line-height: 1.18;
+  }
+  #toolAdvanced .grp-card .num-stepper {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 4px;
+    width: 100%;
+  }
+  #toolAdvanced .grp-card .step-btn {
+    min-width: 48px;
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 14px;
+    border-radius: 9px;
+    white-space: nowrap;
+  }
+  #toolAdvanced .grp-card .num-box {
+    height: 44px;
+    padding: 0 6px;
+    gap: 3px;
+    min-width: 0;
+    border-radius: 9px;
+  }
+  #toolAdvanced .grp-card .num-box input {
+    font-size: 18px;
+    min-width: 0;
+  }
+  #toolAdvanced .grp-card .num-box .pencil {
+    width: 15px;
+    height: 15px;
+  }
+  #toolAdvanced .grp-card .num-unit {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  #toolAdvanced .grp-val {
+    font-size: 18px;
+  }
+  #toolAdvanced .grp-card .tool-switch {
+    min-height: 42px;
+    padding: 0 8px 0 6px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  #toolAdvanced .grp-card .num-help,
+  #toolAdvanced .grp-card .grp-hint,
+  #toolAdvanced .grp-card .grp-effect,
+  #toolAdvanced .grp-card .tile-line {
+    font-size: 12px;
+    line-height: 1.22;
+  }
+  #toolAdvanced .grp-card .num-meta,
+  #toolAdvanced .grp-card .grp-range,
+  #toolAdvanced .grp-card .num-warn {
+    font-size: 11px;
+  }
+  #toolAdvanced .grp-card.vv-sug .secondary {
+    min-height: 36px;
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  #toolAdvanced .btn-bar.grp-actions {
+    gap: 6px;
+  }
+  #toolAdvanced .grp-actions button {
+    flex: 1 1 auto;
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 9px;
+  }
+
+  /* AutoCal / Refino: barras de ações flex sem estourar 360dp */
+  .app-shell.autocal-focus .autocal-focus-actions,
+  .app-shell.autocal-focus .refino-action-bar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    height: auto !important;
+  }
+  .app-shell.autocal-focus .autocal-focus-actions > button,
+  .app-shell.autocal-focus .autocal-focus-actions > .autocal-reset-menu,
+  .app-shell.autocal-focus .refino-action-bar > button {
+    flex: 1 1 6.8rem !important;
+    min-height: 40px !important;
+    padding: 4px 6px !important;
+    font-size: 12px !important;
+  }
+
+  /* Curva K: rodapé compacto sem desperdiçar espaço vertical */
+  .curve-screen .curve-footbar > :is(button, select) {
+    flex: 1 1 6.2rem;
+    min-height: 40px;
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .curve-screen .curve-editor-panel > .curve-point-picker select {
+    min-height: 48px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 520px) {
+  #toolAdvanced .grp-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
+/* Diagnóstico: evitar overflow horizontal em 360dp (elimina minmax(320px, 1fr)) */
+@media (max-width: 640px) {
+  .diag-panels,
+  .diag-eq-grid,
+  .diag-glossary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .diag-live-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+}

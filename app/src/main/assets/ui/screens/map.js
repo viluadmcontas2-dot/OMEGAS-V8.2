@@ -1,9 +1,18 @@
 (function (root) {
   'use strict';
   const ns = root.OmegasUi = root.OmegasUi || {};
+  const DEFAULT_RPM_BINS = [850, 1350, 1850, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500];
 
   // Desconhecido (null/vazio) fica desconhecido: Number(null) seria 0 e viraria "0,0% · equivalente".
   function finite(value) { return value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value); }
+  function parseJson(value) {
+    if (!value) return null;
+    if (typeof value !== 'string') return value;
+    try { return JSON.parse(value); } catch (_) { return null; }
+  }
+  function validRpmBins(list) {
+    return Array.isArray(list) && list.length === 12 && list.every(v => finite(v) !== null && Number(v) > 0);
+  }
   function fmt(value, digits) {
     const n = finite(value);
     return n === null ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -34,9 +43,100 @@
       this.pendingContext = null;
       this.liveContext = null;
       this.curveImport = null;
+      this.rpmBinsReadAsked = false;
+      this.lastRenderedRpmBins = '';
+      this.activeCell = null;
       this.ensureContextChrome();
       this.ensureSuggestionChrome();
       this.bind();
+      if (typeof root.addEventListener === 'function') {
+        root.addEventListener('omegas-rpm-bins-updated', event => {
+          const detail = event?.detail;
+          if (detail && validRpmBins(detail.rpmBins)) {
+            this.applyLiveRpmBins(detail.rpmBins, detail.source || 'CENTRAL');
+          }
+        });
+      }
+    }
+
+    /** Resolve os 12 bins de RPM reais (GIRI_PER_K 0x003D), caindo para o padrão só se ainda não houver leitura da central. */
+    resolveLiveRpmBins(payloadAxes) {
+      if (payloadAxes?.rpmBinsSource === 'CENTRAL' && validRpmBins(payloadAxes.rpmBins)) {
+        return { bins: payloadAxes.rpmBins.map(v => Math.round(Number(v))), source: 'CENTRAL' };
+      }
+      const bridge = root.OmegasAutoCal;
+      if (bridge && typeof bridge.getKRpmBinsStatus === 'function') {
+        try {
+          const s = parseJson(bridge.getKRpmBinsStatus());
+          if (s?.rpmBinsSource === 'CENTRAL' && validRpmBins(s.rpmBins)) {
+            return { bins: s.rpmBins.map(v => Math.round(Number(v))), source: 'CENTRAL' };
+          }
+        } catch (_) {}
+      }
+      if (bridge && typeof bridge.getAdvancedParams === 'function') {
+        try {
+          const adv = parseJson(bridge.getAdvancedParams());
+          const entry = adv?.params?.GIRI_PER_K;
+          if (entry?.state === 'OK' && validRpmBins(entry.values)) {
+            return { bins: entry.values.map(v => Math.round(Number(v))), source: 'CENTRAL' };
+          }
+        } catch (_) {}
+      }
+      if (validRpmBins(payloadAxes?.rpmBins)) {
+        return { bins: payloadAxes.rpmBins.map(v => Math.round(Number(v))), source: payloadAxes.rpmBinsSource || 'PADRAO' };
+      }
+      return { bins: DEFAULT_RPM_BINS.slice(), source: 'PADRAO' };
+    }
+
+    /** Somente leitura: pede os 12 bins GIRI_PER_K se ainda não vieram da central nesta sessão. */
+    requestLiveRpmBinsRead() {
+      if (this.rpmBinsReadAsked || this.editor.rpmBinsSource === 'CENTRAL') return;
+      if (this.store.get()?.status?.usbConnected === false) return;
+      const bridge = root.OmegasAutoCal;
+      if (!bridge || typeof bridge.readKRpmBins !== 'function') return;
+      this.rpmBinsReadAsked = true;
+      try { bridge.readKRpmBins(); } catch (_) {}
+    }
+
+    /** Atualiza os 12 cabeçalhos de RPM da tabela in-place, sem perder seleção nem rolar a tela. */
+    applyLiveRpmBins(bins, source) {
+      if (!this.editor.hasMap() || !validRpmBins(bins)) return false;
+      const roundedBins = bins.map(v => Math.round(Number(v)));
+      const src = source || 'CENTRAL';
+      const sig = `${src}:${roundedBins.join(',')}`;
+      this.editor.setRpmBins(roundedBins, src);
+      if (sig === this.lastRenderedRpmBins) return false;
+      this.lastRenderedRpmBins = sig;
+      const tip = src === 'CENTRAL'
+        ? 'Selecionar ou desmarcar toda esta faixa de RPM (lida da central)'
+        : 'Selecionar ou desmarcar toda esta faixa de RPM (padrão; aguardando leitura)';
+      this.columnHeaders.forEach((header, column) => {
+        if (!header) return;
+        header.dataset.rpmSource = src;
+        header.title = tip;
+        const textVal = roundedBins[column].toLocaleString('pt-BR');
+        const b = header.querySelector?.('b');
+        if (b) { if (b.textContent !== textVal) b.textContent = textVal; }
+        else header.innerHTML = `<b>${textVal}</b>`;
+      });
+      const snapshot = this.editor.snapshot();
+      this.cells.forEach(cell => {
+        const row = Number(cell.dataset.row);
+        const col = Number(cell.dataset.column);
+        cell.setAttribute?.('aria-label', `${fmt(snapshot.axes.petrolBins[row], 1)} ms, ${roundedBins[col]} RPM, K ${snapshot.rows[row][col]}`);
+      });
+      if (this.activeCell && Number.isInteger(this.activeCell.row) && Number.isInteger(this.activeCell.column)) {
+        text('mapActiveCell', `${fmt(snapshot.axes.petrolBins[this.activeCell.row], 1)} ms · ${fmt(roundedBins[this.activeCell.column], 0)} RPM`);
+      }
+      return true;
+    }
+
+    syncLiveRpmBins() {
+      if (!this.editor.hasMap()) return;
+      const resolved = this.resolveLiveRpmBins(null);
+      if (resolved.source === 'CENTRAL') {
+        this.applyLiveRpmBins(resolved.bins, 'CENTRAL');
+      }
     }
 
     key(row, column) { return `${row}:${column}`; }
@@ -122,6 +222,7 @@
      * (getMapSuggestion, memorizada no serviço): a Equivalência inteira recalcularia índice e bandas a cada amostra.
      */
     refreshSuggestion() {
+      this.syncLiveRpmBins();
       this.renderMapSuggestion(ns.AutoCalApi?.mapSuggestion?.());
     }
 
@@ -169,11 +270,16 @@
         this.startRead(true);
         return;
       }
-      if (this.editor.hasMap()) this.applyContext(this.pendingContext);
+      if (this.editor.hasMap()) {
+        this.syncLiveRpmBins();
+        this.requestLiveRpmBinsRead();
+        this.applyContext(this.pendingContext);
+      }
     }
 
     /** Atualização automática ao reconectar a central (sem botão Reler). Nunca apaga edição, revisão ou gravação em curso. */
     autoSync(justConnected) {
+      if (justConnected) this.rpmBinsReadAsked = false;
       if (this.reading || this.curveImport || this.review || this.root?.classList.contains('is-writing')) return;
       if (!this.editor.hasMap() || justConnected) this.startRead(true);
     }
@@ -203,6 +309,9 @@
       this.reading = true;
       this.readRequested = true;
       this.review = null;
+      this.rpmBinsReadAsked = false;
+      this.lastRenderedRpmBins = '';
+      this.activeCell = null;
       this.editor.reset();
       this.cells.clear();
       this.rowHeaders = [];
@@ -379,14 +488,25 @@
             this.settleReadFailure(result?.error || 'Falha ao ler o Mapa K.');
           } else {
             try {
-              this.editor.load(result);
+              const resolved = this.resolveLiveRpmBins(result.axes);
+              const payload = {
+                ...result,
+                axes: {
+                  ...(result.axes || {}),
+                  rpmBins: resolved.bins,
+                  rpmBinsSource: resolved.source,
+                },
+              };
+              this.editor.load(payload);
               this.buildGrid();
+              this.lastRenderedRpmBins = `${resolved.source}:${resolved.bins.join(',')}`;
               this.renderGrid();
               this.renderEditor();
               text('mapSourceStatus', 'Mapa lido da central');
-              this.store.patch({ map: { ...this.store.get().map, state: 'ready', data: result, selection: 0, review: null } });
+              this.store.patch({ map: { ...this.store.get().map, state: 'ready', data: payload, selection: 0, review: null } });
               this.applyContext(this.pendingContext || this.store.get().routeContext);
               this.continueCurveToMap();
+              if (resolved.source !== 'CENTRAL') this.requestLiveRpmBinsRead();
             } catch (error) {
               this.settleReadFailure(error.message);
             }
@@ -414,13 +534,20 @@
       corner.innerHTML = '<small>INJEÇÃO</small><b>ms ↓ · RPM →</b>';
       table.appendChild(corner);
 
+      const rpmSource = snapshot.rpmBinsSource || 'PADRAO';
+      const rpmBins = validRpmBins(snapshot.axes.rpmBins) ? snapshot.axes.rpmBins : DEFAULT_RPM_BINS;
+      const rpmTip = rpmSource === 'CENTRAL'
+        ? 'Selecionar ou desmarcar toda esta faixa de RPM (lida da central)'
+        : 'Selecionar ou desmarcar toda esta faixa de RPM (padrão; aguardando leitura)';
+
       for (let column = 0; column < 12; column += 1) {
         const header = document.createElement('button');
         header.type = 'button';
         header.className = 'map-axis-header map-rpm-header';
         header.dataset.selectColumn = String(column);
-        header.innerHTML = `<b>${Math.round(snapshot.axes.rpmBins[column] || 0).toLocaleString('pt-BR')}</b>`;
-        header.title = 'Selecionar ou desmarcar toda esta faixa de RPM';
+        header.dataset.rpmSource = rpmSource;
+        header.innerHTML = `<b>${Math.round(rpmBins[column] ?? DEFAULT_RPM_BINS[column]).toLocaleString('pt-BR')}</b>`;
+        header.title = rpmTip;
         this.columnHeaders.push(header);
         table.appendChild(header);
       }
@@ -441,7 +568,7 @@
           cell.dataset.row = String(row);
           cell.dataset.column = String(column);
           cell.dataset.key = this.key(row, column);
-          cell.setAttribute('aria-label', `${fmt(snapshot.axes.petrolBins[row], 1)} ms, ${Math.round(snapshot.axes.rpmBins[column] || 0)} RPM, K ${snapshot.rows[row][column]}`);
+          cell.setAttribute('aria-label', `${fmt(snapshot.axes.petrolBins[row], 1)} ms, ${Math.round(rpmBins[column] ?? DEFAULT_RPM_BINS[column])} RPM, K ${snapshot.rows[row][column]}`);
           cell.innerHTML = `<b>${snapshot.rows[row][column]}</b><span></span>`;
           this.cells.set(this.key(row, column), cell);
           table.appendChild(cell);
@@ -572,6 +699,7 @@
             : `Gravar ${changes} ${changes === 1 ? 'alteração' : 'alterações'} na central`;
       }
       if (Number.isInteger(activeRow) && Number.isInteger(activeColumn) && this.editor.hasMap()) {
+        this.activeCell = { row: activeRow, column: activeColumn };
         const snapshot = this.editor.snapshot();
         text('mapActiveCell', `${fmt(snapshot.axes.petrolBins[activeRow], 1)} ms · ${fmt(snapshot.axes.rpmBins[activeColumn], 0)} RPM`);
       }

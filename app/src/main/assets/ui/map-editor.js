@@ -10,6 +10,13 @@
   const MAX_SELECTION = ROWS * COLUMNS;
   const MIN_K = 100;
   const MAX_K = 255;
+  const DEFAULT_PETROL_BINS = [2, 2.5, 3, 3.5, 4.5, 6, 8, 10, 12, 14, 16, 18];
+  const DEFAULT_RPM_BINS = [850, 1350, 1850, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500];
+
+  const validRpmVector = list => Array.isArray(list) && list.length === COLUMNS &&
+    list.every(v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) > 0);
+  const validPetrolVector = list => Array.isArray(list) && list.length === ROWS &&
+    list.every(v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v) > 0);
 
   // Vazio/null não vira K 0: alvo desconhecido é recusado, nunca gravado.
   const finite = value => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
@@ -27,6 +34,7 @@
     constructor() {
       this.rows = [];
       this.axes = { petrolBins: [], rpmBins: [] };
+      this.rpmBinsSource = 'PADRAO';
       this.extraRow = [];
       this.selected = new Map();
       this.targetOverrides = new Map();
@@ -38,6 +46,7 @@
     reset() {
       this.rows = [];
       this.axes = { petrolBins: [], rpmBins: [] };
+      this.rpmBinsSource = 'PADRAO';
       this.extraRow = [];
       this.selected.clear();
       this.targetOverrides.clear();
@@ -54,19 +63,32 @@
       this.extraRow = Array.isArray(payload.extraRow) ? payload.extraRow.slice(0, COLUMNS) : [];
       const axes = payload.axes || {};
       this.axes = {
-        petrolBins: Array.isArray(axes.petrolBins) ? axes.petrolBins.slice(0, ROWS) : [],
-        rpmBins: Array.isArray(axes.rpmBins) ? axes.rpmBins.slice(0, COLUMNS) : [],
+        petrolBins: validPetrolVector(axes.petrolBins)
+          ? axes.petrolBins.slice(0, ROWS).map(Number)
+          : (Array.isArray(axes.petrolBins) && axes.petrolBins.length > 0 ? axes.petrolBins.slice(0, ROWS) : DEFAULT_PETROL_BINS.slice()),
+        rpmBins: validRpmVector(axes.rpmBins)
+          ? axes.rpmBins.slice(0, COLUMNS).map(v => Math.round(Number(v)))
+          : DEFAULT_RPM_BINS.slice(),
       };
+      this.rpmBinsSource = axes.rpmBinsSource === 'CENTRAL' && validRpmVector(axes.rpmBins) ? 'CENTRAL' : 'PADRAO';
       this.hash = String(payload.hash || '');
       this.selected.clear();
       this.targetOverrides.clear();
       return this.snapshot();
     }
 
+    setRpmBins(rpmBins, source = 'CENTRAL') {
+      if (!validRpmVector(rpmBins)) return false;
+      this.axes.rpmBins = rpmBins.slice(0, COLUMNS).map(v => Math.round(Number(v)));
+      this.rpmBinsSource = source || 'CENTRAL';
+      return true;
+    }
+
     snapshot() {
       return {
         rows: this.rows.map(row => row.slice()),
         axes: { petrolBins: this.axes.petrolBins.slice(), rpmBins: this.axes.rpmBins.slice() },
+        rpmBinsSource: this.rpmBinsSource,
         extraRow: this.extraRow.slice(),
         hash: this.hash,
         selectionCount: this.selected.size,
@@ -304,5 +326,5 @@
     }
   }
 
-  return { MapEditor, ROWS, COLUMNS, MAX_SELECTION, MIN_K, MAX_K };
+  return { MapEditor, ROWS, COLUMNS, MAX_SELECTION, MIN_K, MAX_K, DEFAULT_RPM_BINS };
 });
