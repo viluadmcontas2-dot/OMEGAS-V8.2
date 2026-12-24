@@ -409,6 +409,15 @@ class AutoCalJavascriptBridge(activity: MainActivity) {
         localFailure(error.message ?: "Engasgos indisponíveis")
     }
 
+    /** Inteligência GNV em tempo real (Bloco 1 — 8.3.2). Somente leitura, nunca grava na central. */
+    @JavascriptInterface
+    fun getGnvRealtimeIntelligence(): String = try {
+        val service = activityRef.get()?.serviceOrNull() ?: throw IllegalStateException("Serviço indisponível")
+        service.diagnostico.realtimeIntelligenceJson().toString()
+    } catch (error: Exception) {
+        localFailure(error.message ?: "Inteligência GNV indisponível")
+    }
+
     fun destroy() {
         synchronized(managerLock) {
             manager?.close()

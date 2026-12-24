@@ -153,6 +153,12 @@
       const eqCorr = snap.equivalenceCorrection || {};
       const mapCells = Array.isArray(eqCorr.mapCells) ? eqCorr.mapCells : [];
       const curvePoints = Array.isArray(eqCorr.curvePoints) ? eqCorr.curvePoints : [];
+      const rt = snap.realtimeIntelligence || {};
+      const rtPairing = rt.pairing || {};
+      const rtLayers = rt.layerSeparation || {};
+      const rtSteps = rt.kMapSteps || {};
+      const rtAlerts = rt.physicalAlerts || {};
+      const rtObdMix = rt.obdMixture || {};
       const rel = snap.reliability || {};
       const align = rel.alignment || {};
       const vObd = snap.virtualObd || {};
@@ -276,12 +282,75 @@
           </tr>`).join('')
         : '<tr><td colspan="7" class="diag-empty">Sem pares gasolina × GNV por tempo de injeção ainda.</td></tr>';
 
-      const lastPair = eqCorr.lastMatchedPair || null;
+      const lastPair = rtPairing.lastMatchedPair || eqCorr.lastMatchedPair || null;
+      const envMapTol = rtPairing.envelopeMapTolBar ?? eqCorr.envelopeMapTolBar ?? 0.03;
+      const envRpmTol = rtPairing.envelopeRpmTol ?? eqCorr.envelopeRpmTol ?? 150;
       const livePairHtml = lastPair
-        ? `<div class="diag-live-pair"><b>Par casado ao vivo:</b> ${esc(lastPair.rpm)} rpm · ${num(lastPair.mapBar, 2)} bar · T.inj GNV ${num(lastPair.gnvPetrolMs, 2)} ms vs Gas ${num(lastPair.gasRefPetrolMs, 2)} ms → passo <b>${num(lastPair.stepPct, 1)}%</b> (erro ${num(lastPair.rawDeltaPct, 1)}%) ${confBadge(lastPair.confidencePct, lastPair.confidence)}</div>`
-        : '<div class="diag-live-pair diag-live-pair-wait">Par casado ao vivo: aguardando 1 tick de GNV em condição já vista na gasolina (sem mínimo de tempo ou contagem).</div>';
+        ? `<div class="diag-live-pair"><b>Par 1:1 ao vivo (MAP ±${num(envMapTol, 2)} bar · RPM ±${num(envRpmTol, 0)} · zero mínimo):</b> ${esc(lastPair.rpm)} rpm · ${num(lastPair.mapBar, 2)} bar${lastPair.deltaRpm != null ? ` (Δ${num(lastPair.deltaRpm, 0)} rpm / Δ${num(lastPair.deltaMapBar, 3)} bar)` : ''} · T.inj GNV ${num(lastPair.gnvPetrolMs, 2)} ms vs Gas ${num(lastPair.gasRefPetrolMs, 2)} ms → passo <b>${num(lastPair.stepPct, 1)}%</b> (erro ${num(lastPair.rawDeltaPct, 1)}%) · <span>${lastPair.obdUsed ? 'com OBD' : 'só MP48'}</span> ${confBadge(lastPair.confidencePct, lastPair.confidence, lastPair.confidenceFactors)}${lastPair.blockedByPhysicalLimit ? ` <strong class="diag-limit-tag">${esc(lastPair.physicalLimitNote || 'Limite físico (redutor/bico) — NÃO se resolve subindo K')}</strong>` : ''}</div>`
+        : `<div class="diag-live-pair diag-live-pair-wait">Par 1:1 ao vivo (MAP ±${num(envMapTol, 2)} bar · RPM ±${num(envRpmTol, 0)} · zero mínimo): aguardando 1 tick de GNV em envelope já visto na gasolina (funciona com ou sem OBD).</div>`;
 
-      const eqSummaryMeta = `Pares casados sem mínimo · Meta restante: 0% · Atual restante: ${eqCorr.meanAbsRemainingPct != null ? num(eqCorr.meanAbsRemainingPct, 2) + '%' : '—'} · Tendência: ${esc(eqCorr.trendStatus || '—')} · Passo ±5%`;
+      const layerWarnings = Array.isArray(rtLayers.warnings) ? rtLayers.warnings : [];
+      const recLayer = rtLayers.recommendedLayer || '';
+      const recLayerLabel = recLayer === 'MAPA_K'
+        ? 'Mapa K local (rpm × MAP)'
+        : recLayer === 'CURVA_K'
+          ? 'Curva K global (MUL_ACT 0x0161)'
+          : recLayer === 'NEUTRO_REVISAR_CAMADAS'
+            ? 'Revisar as duas camadas antes de ajustar'
+            : '—';
+      const antiDoubleHtml = layerWarnings.length
+        ? `<div class="diag-guard-box" role="alert">
+            <strong>Guarda anti-dupla-correção (Mapa K local × Curva K global MUL_ACT 0x0161)</strong>
+            <ul>${layerWarnings.map(w => `<li><b>${esc(w.bandLabel || w.sourceLayer)}</b> → <span>${esc(w.message)}</span></li>`).join('')}</ul>
+            <div class="diag-item-meta">Camada recomendada: <b>${esc(recLayerLabel)}</b> — ${esc(rtLayers.recommendedReason || '')}</div>
+          </div>`
+        : `<div class="diag-item-meta diag-guard-ok">Separação Mapa K local × Curva K global (MUL_ACT 0x0161): sem risco de dupla correção detectado.${rtLayers.recommendedReason ? ` ${esc(rtLayers.recommendedReason)}` : ''}</div>`;
+
+      const activePhysAlerts = Array.isArray(rtAlerts.activeAlerts) ? rtAlerts.activeAlerts : [];
+      const recentPhysAlerts = Array.isArray(rtAlerts.recentAlerts) ? rtAlerts.recentAlerts : [];
+      const shownPhysAlerts = activePhysAlerts.length ? activePhysAlerts : recentPhysAlerts.filter(a => a.activeNow || a.confirmed5s);
+      const physAlertBannerHtml = shownPhysAlerts.length
+        ? `<section class="diag-card diag-card-wide diag-alert-card" role="alert" aria-label="Alertas de pressão e saturação física">
+            <header>
+              <div><h3>Alertas reais de pressão (Pdiff) e saturação física</h3><span>Referência Landi Renzo: nominal ${num(rtAlerts.nominalPdiffBar ?? 2.0, 2)} bar ± ${num(rtAlerts.nominalTolPct ?? 3, 0)}% · lenta &gt; ${num(rtAlerts.highIdleThresholdBar ?? 2.5, 2)} bar por 5 s · carga &lt; ${num(rtAlerts.lowLoadThresholdBar ?? 1.3, 2)} bar · tg ≥ ${num(rtAlerts.gasSaturationWarnMs ?? 22, 0)}–${num(rtAlerts.gasSaturationCritMs ?? 24, 0)} ms</span></div>
+              ${rtAlerts.doNotRaiseK ? '<span class="diag-badge-ro">Limite físico — NÃO subir K</span>' : '<span class="diag-badge-ro">Só alerta</span>'}
+            </header>
+            <ul class="diag-list">${shownPhysAlerts.map(a => `<li class="diag-item">
+              <div class="diag-item-head"><strong>${esc(a.title || a.code)}</strong><span><b>${num(a.value, 2)} ${esc(a.unit || '')}</b> · ${esc(a.severity || '')}${a.activeNow ? ' · ATIVO AGORA' : ' · recente'}</span></div>
+              <p class="diag-item-cause">${esc(a.message || '')}</p>
+            </li>`).join('')}</ul>
+          </section>`
+        : `<div class="diag-item-meta diag-phys-ok">Pressão e bicos: Pdiff ${rtAlerts.lastPressureDiffBar != null ? num(rtAlerts.lastPressureDiffBar, 2) + ' bar' : '—'} · tg ${rtAlerts.lastGasMs != null ? num(rtAlerts.lastGasMs, 2) + ' ms' : '—'} · sem alerta de alta pressão (&gt; 2,50 bar na lenta/5 s), queda em carga (&lt; 1,30 bar) ou saturação (≥ 22–24 ms).</div>`;
+
+      const kStepsList = Array.isArray(rtSteps.steps) ? rtSteps.steps : [];
+      const kRampList = Array.isArray(rtSteps.rampProposals) ? rtSteps.rampProposals : [];
+      const kStepsHtml = kStepsList.length
+        ? `<ul class="diag-list">${kStepsList.slice(0, 12).map(st => `<li class="diag-item">
+            <div class="diag-item-head"><strong>Degrau ${esc(st.kLeft)} → ${esc(st.kRight)} (${st.jump > 0 ? '+' : ''}${esc(st.jump)} pts)</strong><span>${num(st.petrolMs, 1)} ms · ${esc(st.rpmLeft)} → ${esc(st.rpmRight)} rpm · ${esc(st.severity || '')}</span></div>
+            <p class="diag-item-cause">${esc(st.plainSummary || '')}</p>
+          </li>`).join('')}</ul>
+          ${kRampList.length ? `<div class="diag-table-wrap"><table class="diag-table">
+            <thead><tr><th>Célula</th><th>K atual</th><th>Rampa sugerida</th><th>Δ</th><th>Status</th></tr></thead>
+            <tbody>${kRampList.slice(0, 24).map(rp => `<tr>
+              <td>${num(rp.petrolMs, 1)} ms · ${esc(rp.rpmBin)} rpm</td>
+              <td>${esc(rp.currentK)}</td>
+              <td><b>${esc(rp.proposedK)}</b></td>
+              <td>${rp.deltaK > 0 ? '+' : ''}${esc(rp.deltaK)}</td>
+              <td><span class="diag-badge-ro">Só sugestão</span></td>
+            </tr>`).join('')}</tbody>
+          </table></div>` : ''}`
+        : '<div class="diag-empty">Nenhum degrau brusco (&gt; 8 pontos entre colunas adjacentes de RPM) detectado no Mapa K lido.</div>';
+
+      const mixturePrimaryLabel = rtObdMix.connected && rtObdMix.o2PrimaryLabel
+        ? rtObdMix.o2PrimaryLabel
+        : (m.mixtureLabel || '—');
+      const stftVal = rtObdMix.stft1Pct != null ? rtObdMix.stft1Pct : obd.stftPct;
+      const ltftVal = rtObdMix.ltft1Pct != null ? rtObdMix.ltft1Pct : obd.ltftPct;
+      const mixtureSubDetail = rtObdMix.connected
+        ? `O2 (primário): ${num(rtObdMix.o2LatestV ?? obd.o2B1S1V, 2)} V · STFT1 ${num(stftVal, 1)}% · LTFT1 ${num(ltftVal, 1)}% (${esc(rtObdMix.trimSecondaryLabel || 'secundário')})`
+        : `O2: ${num(obd.o2B1S1V, 2)} V · STFT1 ${num(stftVal, 1)}% · LTFT1 ${num(ltftVal, 1)}%`;
+
+      const eqSummaryMeta = `Pares casados sem mínimo (MAP ±${num(envMapTol, 2)} bar · RPM ±${num(envRpmTol, 0)}) · Meta restante: 0% · Atual restante: ${eqCorr.meanAbsRemainingPct != null ? num(eqCorr.meanAbsRemainingPct, 2) + '%' : '—'} · Tendência: ${esc(eqCorr.trendStatus || '—')} · Passo ±5%`;
 
       const glossaryHtml = GLOSSARY.map(([term, desc]) =>
         `<div class="diag-glossary-row"><b>${esc(term)}</b><span>${esc(desc)}</span></div>`
@@ -321,9 +390,9 @@
               <span>Marcha: ${m.gear ? `${m.gear}ª` : '—'} · VE: ${m.vePct != null ? `${num(m.vePct, 0)}%` : '—'}</span>
             </article>
             <article class="diag-kpi">
-              <small>Mistura (Sonda O2)</small>
-              <b>${esc(m.mixtureLabel || '—')}</b>
-              <span>O2: ${num(obd.o2B1S1V, 2)} V · STFT ${num(obd.stftPct, 1)}% · LTFT ${num(obd.ltftPct, 1)}%</span>
+              <small>Mistura (Sonda O2 primária)</small>
+              <b>${esc(mixturePrimaryLabel)}</b>
+              <span>${esc(mixtureSubDetail)}</span>
             </article>
             <article class="diag-kpi">
               <small>Consumo instantâneo</small>
@@ -337,6 +406,8 @@
             </article>
           </section>
 
+          ${physAlertBannerHtml}
+
           <div class="diag-panels">
             <section class="diag-card diag-card-wide" aria-label="Correção de equivalência">
               <header>
@@ -344,6 +415,7 @@
                 <button type="button" class="secondary" data-diag-action="export-patch">Exportar patch (.md + .json)</button>
               </header>
               ${livePairHtml}
+              ${antiDoubleHtml}
               <div class="diag-eq-grid">
                 <div>
                   <h4 class="diag-subhead">Mapa K (célula RPM × T.inj, colunas GIRI_PER_K)</h4>
@@ -364,6 +436,11 @@
                   </div>
                 </div>
               </div>
+            </section>
+
+            <section class="diag-card diag-card-wide" aria-label="Degraus bruscos no Mapa K">
+              <header><h3>Degraus bruscos no Mapa K (&gt; 8 pts entre RPM adjacentes)</h3><span>Rampa suavizada célula por célula · somente sugestão (nunca grava sozinho)</span></header>
+              ${kStepsHtml}
             </section>
 
             <section class="diag-card" aria-label="Últimos eventos com causa">

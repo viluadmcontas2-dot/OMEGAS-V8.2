@@ -56,6 +56,7 @@ class DiagnosticoCoordinator(
     private val changelog: ParameterChangelogTracker by lazy { ParameterChangelogTracker(storage.mudancasDir()) }
     private val reliability = DataReliabilityMonitor()
     private val suggestionEngine = DiagnosticoSuggestionEngine()
+    private val realtimeIntelligence = GnvRealtimeIntelligenceEngine()
     private val tripStats = TripStatsAccumulator()
 
     @Volatile private var ecuParams = EcuReadOnlyParams(
@@ -326,6 +327,9 @@ class DiagnosticoCoordinator(
 
             changelog.onParametersRead(flat, wallMs)
             crossCorrelation.onParametersSnapshot(flat, wallMs)
+            if (kMapGrid != null) {
+                realtimeIntelligence.onKMapUpdated(kMapGrid, giriK ?: currentParams.rpmBins ?: KMapLiveAxes.rpmBins(), wallMs)
+            }
         }
     }
 
@@ -337,6 +341,7 @@ class DiagnosticoCoordinator(
             flat["GIRI_PER_K"] = rpmBins.joinToString(",")
             ecuParams = ecuParams.copy(kMapGrid = grid, rpmBins = rpmBins, flatParams = flat)
             crossCorrelation.onParametersSnapshot(flat, wallMs)
+            realtimeIntelligence.onKMapUpdated(grid, rpmBins, wallMs)
         }
     }
 
@@ -353,8 +358,11 @@ class DiagnosticoCoordinator(
                 flatParams = flat,
             )
             crossCorrelation.onParametersSnapshot(flat, wallMs)
+            realtimeIntelligence.onKCurveUpdated(factors, petrolAxis, wallMs)
         }
     }
+
+    fun realtimeIntelligenceJson(): JSONObject = realtimeIntelligence.snapshotJson(ecuParams)
 
     fun exportToAntigravityInbox(): JSONObject = storage.exportToAntigravityInbox()
 
@@ -373,11 +381,12 @@ class DiagnosticoCoordinator(
         val vObd = synchronized(stateLock) { latestVirtualObd }
         val events = eventEngine.recentEvents(30)
         val eqReport = equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId)
-        val suggestions = suggestionEngine.suggestions(ecuParams, eqReport)
+        val rtIntel = realtimeIntelligence.snapshotJson(ecuParams)
+        val suggestions = suggestionEngine.suggestions(ecuParams, eqReport, rtIntel)
         val effects = changelog.computeEffects()
         val drivers = crossCorrelation.rankDrivers()
         val rel = reliability.qualitySummaryJson(frame?.elapsedMs)
-        val summary = buildSummaryJson(cfg, obd, events, suggestions, effects, rel, eqReport)
+        val summary = buildSummaryJson(cfg, obd, events, suggestions, effects, rel, eqReport, rtIntel)
 
         return JSONObject()
             .put("ok", true)
@@ -411,6 +420,7 @@ class DiagnosticoCoordinator(
             .put("drivers", drivers)
             .put("regimes", crossCorrelation.regimesJson())
             .put("equivalenceCorrection", eqReport)
+            .put("realtimeIntelligence", rtIntel)
             .put("ecuParams", JSONObject().apply {
                 put("antiStallo", ecuParams.antiStallo?.let { JSONArray(it.toList()) } ?: JSONObject.NULL)
                 put("rifPressDiff0Bar", ecuParams.rifPressDiff0Mbar?.let { it / 1000.0 } ?: JSONObject.NULL)
@@ -428,7 +438,8 @@ class DiagnosticoCoordinator(
                 val obd = synchronized(stateLock) { obdState }
                 val rel = reliability.qualitySummaryJson(latestFrame?.elapsedMs)
                 val eqReport = equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId)
-                val summary = buildSummaryJson(cfg, obd, eventEngine.allEvents(), suggestionEngine.suggestions(ecuParams, eqReport), changelog.computeEffects(), rel, eqReport)
+                val rtIntel = realtimeIntelligence.snapshotJson(ecuParams)
+                val summary = buildSummaryJson(cfg, obd, eventEngine.allEvents(), suggestionEngine.suggestions(ecuParams, eqReport, rtIntel), changelog.computeEffects(), rel, eqReport, rtIntel)
                 storage.writeSummary(summary)
                 storage.writeRegimes(crossCorrelation.regimesJson())
                 storage.writeDrivers(crossCorrelation.driversJson())
@@ -561,6 +572,7 @@ class DiagnosticoCoordinator(
         // Referência de gasolina aprendida online + avaliação de desvio em cada linha de GNV
         baseline.observe(frame, torqueRealNm)
         equivalenceGenerator.observeFrame(frame, vObdEst, regimeId)
+        realtimeIntelligence.observeFrame(frame, ecuParams)
         val gasRef = baseline.evaluateGnvLine(frame, kApplied, torqueRealNm)
 
         synchronized(stateLock) {
@@ -597,15 +609,17 @@ class DiagnosticoCoordinator(
             val obd = synchronized(stateLock) { obdState }
             val rel = reliability.qualitySummaryJson(frame.elapsedMs)
             val eqReport = equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId)
+            val rtIntel = realtimeIntelligence.snapshotJson(ecuParams)
             storage.writeSummary(
                 buildSummaryJson(
                     cfg,
                     obd,
                     eventEngine.allEvents(),
-                    suggestionEngine.suggestions(ecuParams, eqReport),
+                    suggestionEngine.suggestions(ecuParams, eqReport, rtIntel),
                     changelog.computeEffects(),
                     rel,
                     eqReport,
+                    rtIntel,
                 ),
             )
             storage.writeRegimes(crossCorrelation.regimesJson())
@@ -621,6 +635,7 @@ class DiagnosticoCoordinator(
         effects: List<ChangeEffectVerdict>,
         rel: JSONObject,
         eqReport: JSONObject = equivalenceGenerator.generateReportJson(ecuParams, crossCorrelation.activeRegimeId),
+        rtIntel: JSONObject = realtimeIntelligence.snapshotJson(ecuParams),
     ): JSONObject = JSONObject()
         .put("schema", "omegas-session-summary-v2")
         .put("sessionId", sessionId ?: JSONObject.NULL)
@@ -639,4 +654,5 @@ class DiagnosticoCoordinator(
         .put("changes", JSONArray(effects.map { it.toJson() }))
         .put("drivers", crossCorrelation.rankDrivers())
         .put("equivalenceCorrection", eqReport)
+        .put("realtimeIntelligence", rtIntel)
 }

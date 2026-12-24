@@ -34,8 +34,13 @@ class EquivalenceCorrectionGenerator(
     companion object {
         const val SCHEMA = "omegas-equivalence-generator-v2"
         const val MAX_STEP_PCT = 5.0
+        const val ENVELOPE_MAP_TOL_BAR = 0.03
+        const val ENVELOPE_RPM_TOL = 150.0
         const val RPM_BIN = 250
         const val MAP_BIN_BAR = 0.05
+        private const val FINE_RPM_STEP = 50
+        private const val FINE_MAP_STEP_BAR = 0.01
+        private const val MAX_FINE_GAS_SAMPLES = 600
         val DEFAULT_CURVE_AXIS_MS: DoubleArray = DoubleArray(30) { 1.5 + it * 0.5 }
     }
 
@@ -260,8 +265,26 @@ class EquivalenceCorrectionGenerator(
         val freshness: Double,
     )
 
+    private data class FineGasSample(
+        val rpm: Double,
+        val mapBar: Double,
+        val petrolMs: Double,
+        val cellKey: String,
+        val wallMs: Long,
+    )
+
+    private data class GasMatchResult(
+        val gasKey: String,
+        val gasCell: GasCell,
+        val refPetrolMs: Double,
+        val deltaRpm: Double,
+        val deltaMapBar: Double,
+        val inStrictEnvelope: Boolean,
+    )
+
     private val lock = Any()
     private val gasCells = LinkedHashMap<String, GasCell>()
+    private val gasFineSamples = LinkedHashMap<String, FineGasSample>()
     private val gnvByRegime = LinkedHashMap<String, MutableMap<String, GnvCell>>()
     private val regimeOrder = ArrayList<String>()
     private val lastTickByFuel = HashMap<String, LastTick>()
@@ -307,30 +330,85 @@ class EquivalenceCorrectionGenerator(
         return if (isSteady) baseWeight else (baseWeight * 0.35).coerceAtLeast(0.05)
     }
 
-    private fun findBestGasReferenceLocked(rpm: Double, mapBar: Double): Pair<String, GasCell>? {
+    private fun fineGasKey(rpm: Double, mapBar: Double): String {
+        val r = (rpm / FINE_RPM_STEP).toInt().coerceAtLeast(0)
+        val m = floor(mapBar / FINE_MAP_STEP_BAR).toInt().coerceAtLeast(0)
+        return "$r|$m"
+    }
+
+    private fun findBestGasReferenceLocked(rpm: Double, mapBar: Double): GasMatchResult? {
+        // 1. Prioriza envelope estrito 1:1 (MAP ±0,03 bar, RPM ±150 rpm)
+        val rIdx = (rpm / FINE_RPM_STEP).toInt().coerceAtLeast(0)
+        val mIdx = floor(mapBar / FINE_MAP_STEP_BAR).toInt().coerceAtLeast(0)
+        val rSpan = (ENVELOPE_RPM_TOL / FINE_RPM_STEP).toInt() + 1
+        val mSpan = (ENVELOPE_MAP_TOL_BAR / FINE_MAP_STEP_BAR).toInt() + 1
+        var bestFine: FineGasSample? = null
+        var bestFineDist = Double.MAX_VALUE
+        for (dr in -rSpan..rSpan) {
+            for (dm in -mSpan..mSpan) {
+                val cand = gasFineSamples["${rIdx + dr}|${mIdx + dm}"] ?: continue
+                val dRpm = abs(rpm - cand.rpm)
+                val dMap = abs(mapBar - cand.mapBar)
+                if (dRpm > ENVELOPE_RPM_TOL + 1e-9 || dMap > ENVELOPE_MAP_TOL_BAR + 1e-9) continue
+                val dist = hypot(dRpm / ENVELOPE_RPM_TOL, dMap / ENVELOPE_MAP_TOL_BAR)
+                if (dist < bestFineDist) {
+                    bestFineDist = dist
+                    bestFine = cand
+                }
+            }
+        }
+        if (bestFine != null) {
+            val gc = gasCells[bestFine.cellKey]
+            if (gc != null && gc.petrolMs.rawCount > 0L && gc.petrolMs.mean > 0.2) {
+                return GasMatchResult(
+                    gasKey = bestFine.cellKey,
+                    gasCell = gc,
+                    refPetrolMs = bestFine.petrolMs,
+                    deltaRpm = abs(rpm - bestFine.rpm),
+                    deltaMapBar = abs(mapBar - bestFine.mapBar),
+                    inStrictEnvelope = true,
+                )
+            }
+        }
+
+        // 2. Fallback para célula exata (250 rpm × 0,05 bar) ou vizinha próxima
         val exactKey = cellKey(rpm, mapBar)
         val exact = gasCells[exactKey]
         if (exact != null && exact.petrolMs.rawCount > 0L && exact.petrolMs.mean > 0.2) {
-            return exactKey to exact
+            val refRpm = if (exact.rpm.rawCount > 0L) exact.rpm.mean else parseCellCoords(exactKey).first.toDouble()
+            val refMap = if (exact.mapBar.rawCount > 0L) exact.mapBar.mean else parseCellCoords(exactKey).second
+            val dRpm = abs(rpm - refRpm)
+            val dMap = abs(mapBar - refMap)
+            val strict = dRpm <= ENVELOPE_RPM_TOL && dMap <= ENVELOPE_MAP_TOL_BAR
+            return GasMatchResult(exactKey, exact, exact.petrolMs.mean, dRpm, dMap, strict)
         }
         var bestKey: String? = null
         var bestCell: GasCell? = null
         var bestDist = Double.MAX_VALUE
+        var bestDrpm = 0.0
+        var bestDmap = 0.0
         for ((k, gc) in gasCells) {
             if (gc.petrolMs.rawCount == 0L || gc.petrolMs.mean <= 0.2) continue
             val refRpm = if (gc.rpm.rawCount > 0L) gc.rpm.mean else parseCellCoords(k).first.toDouble()
             val refMap = if (gc.mapBar.rawCount > 0L) gc.mapBar.mean else parseCellCoords(k).second
-            val dRpm = abs(rpm - refRpm) / RPM_BIN.toDouble()
-            val dMap = abs(mapBar - refMap) / MAP_BIN_BAR
+            val rawDrpm = abs(rpm - refRpm)
+            val rawDmap = abs(mapBar - refMap)
+            val dRpm = rawDrpm / RPM_BIN.toDouble()
+            val dMap = rawDmap / MAP_BIN_BAR
             if (dRpm > 1.25 || dMap > 1.25) continue
             val dist = hypot(dRpm, dMap)
             if (dist <= 1.50 && dist < bestDist) {
                 bestDist = dist
                 bestKey = k
                 bestCell = gc
+                bestDrpm = rawDrpm
+                bestDmap = rawDmap
             }
         }
-        return if (bestKey != null && bestCell != null) bestKey to bestCell else null
+        return if (bestKey != null && bestCell != null) {
+            val strict = bestDrpm <= ENVELOPE_RPM_TOL && bestDmap <= ENVELOPE_MAP_TOL_BAR
+            GasMatchResult(bestKey, bestCell, bestCell.petrolMs.mean, bestDrpm, bestDmap, strict)
+        } else null
     }
 
     private fun scorePairQuality(
@@ -346,11 +424,14 @@ class EquivalenceCorrectionGenerator(
         o2RealV: Double?,
         stftPct: Double?,
         virtualObd: VirtualObdEstimate?,
+        ltftPct: Double? = null,
+        inStrictEnvelope: Boolean = true,
     ): QualityBreakdown {
         val refRpm = if (gasCell.rpm.rawCount > 0L) gasCell.rpm.mean else parseCellCoords(gasKey).first.toDouble()
         val refMap = if (gasCell.mapBar.rawCount > 0L) gasCell.mapBar.mean else parseCellCoords(gasKey).second
         val normDist = hypot(abs(rpm - refRpm) / RPM_BIN.toDouble(), abs(mapBar - refMap) / MAP_BIN_BAR)
-        val proximity = exp(-0.75 * normDist).coerceIn(0.15, 1.0)
+        val baseProximity = exp(-0.75 * normDist).coerceIn(0.15, 1.0)
+        val proximity = if (inStrictEnvelope) baseProximity else (baseProximity * 0.78).coerceIn(0.15, 0.85)
 
         val steadyTol = maxOf(25.0, 0.02 * rpm)
         val transMax = maxOf(150.0, 0.10 * rpm)
@@ -376,13 +457,15 @@ class EquivalenceCorrectionGenerator(
             (1.0 - (maxCv / 0.10)).coerceIn(0.25, 1.0)
         }
 
-        // Concordância da O2 / STFT (real ou virtual) com a direção do erro de equivalência
+        // Concordância da O2 (primário, pobre <0,20 V / rica >0,75 V) e STFT1/LTFT1 (secundário)
         val o2Agree = when {
-            o2RealV != null || stftPct != null -> {
-                val leanSignal = (o2RealV != null && o2RealV < 0.35) || (stftPct != null && stftPct > 2.0)
-                val richSignal = (o2RealV != null && o2RealV > 0.65) || (stftPct != null && stftPct < -2.0)
-                val strongContradict = (rawDeltaPct > 2.0 && o2RealV != null && o2RealV > 0.78 && (stftPct == null || stftPct < -2.0)) ||
-                    (rawDeltaPct < -2.0 && o2RealV != null && o2RealV < 0.22 && (stftPct == null || stftPct > 2.0))
+            o2RealV != null || stftPct != null || ltftPct != null -> {
+                val trimLean = (stftPct != null && stftPct > 2.0) || (ltftPct != null && ltftPct > 4.0)
+                val trimRich = (stftPct != null && stftPct < -2.0) || (ltftPct != null && ltftPct < -4.0)
+                val leanSignal = (o2RealV != null && o2RealV < 0.35) || trimLean
+                val richSignal = (o2RealV != null && o2RealV > 0.65) || trimRich
+                val strongContradict = (rawDeltaPct > 2.0 && o2RealV != null && o2RealV > 0.75 && (stftPct == null || stftPct < -2.0)) ||
+                    (rawDeltaPct < -2.0 && o2RealV != null && o2RealV < 0.20 && (stftPct == null || stftPct > 2.0))
                 when {
                     strongContradict -> 0.15
                     rawDeltaPct > 1.2 && leanSignal -> 1.0
@@ -453,6 +536,13 @@ class EquivalenceCorrectionGenerator(
                     gc.mapBar.add(frame.mapBar, infoWeight)
                     frame.obdO2B1S1V?.let { gc.o2V.add(it, infoWeight) }
                     if (frame.wallMs > 0L) gc.lastWallMs = maxOf(gc.lastWallMs, frame.wallMs)
+                    val fk = fineGasKey(rpm, frame.mapBar)
+                    gasFineSamples.remove(fk)
+                    gasFineSamples[fk] = FineGasSample(rpm, frame.mapBar, frame.petrolMs, key, frame.wallMs)
+                    while (gasFineSamples.size > MAX_FINE_GAS_SAMPLES) {
+                        val oldest = gasFineSamples.entries.firstOrNull()?.key ?: break
+                        gasFineSamples.remove(oldest)
+                    }
                 }
                 "GNV" -> {
                     if (regimeOrder.lastOrNull() != regimeId) regimeOrder.add(regimeId)
@@ -467,7 +557,7 @@ class EquivalenceCorrectionGenerator(
                     frame.obdO2B1S1V?.let { o2 ->
                         nc.realO2V.add(o2, infoWeight)
                         nc.o2Total++
-                        if (o2 < 0.20) nc.o2Poor++ else if (o2 > 0.80) nc.o2Rich++
+                        if (o2 < 0.20) nc.o2Poor++ else if (o2 > 0.75) nc.o2Rich++
                     }
                     frame.obdStftPct?.let { nc.realStft.add(it, infoWeight) }
                     if (frame.obdO2B1S1V == null && virtualObd?.o2EstV != null) {
@@ -475,11 +565,12 @@ class EquivalenceCorrectionGenerator(
                         virtualObd.confidence?.let { nc.virtualO2Conf.add(it, infoWeight) }
                     }
 
-                    // Casamento 1:1 imediato no tick de GNV!
+                    // Casamento 1:1 imediato no tick de GNV (envelope MAP ±0,03 bar, RPM ±150 rpm)!
                     val matched = findBestGasReferenceLocked(rpm, frame.mapBar)
                     if (matched != null) {
-                        val (gasKey, gasCell) = matched
-                        val refPetrolMs = gasCell.petrolMs.mean
+                        val gasKey = matched.gasKey
+                        val gasCell = matched.gasCell
+                        val refPetrolMs = matched.refPetrolMs
                         val pairFactor = frame.petrolMs / refPetrolMs
                         val rawDeltaPct = (pairFactor - 1.0) * 100.0
                         val q = scorePairQuality(
@@ -495,6 +586,8 @@ class EquivalenceCorrectionGenerator(
                             o2RealV = frame.obdO2B1S1V,
                             stftPct = frame.obdStftPct,
                             virtualObd = virtualObd,
+                            ltftPct = frame.obdLtftPct,
+                            inStrictEnvelope = matched.inStrictEnvelope,
                         )
                         val pairWeight = infoWeight * (0.40 + 0.60 * q.overall)
                         nc.pairDeltaPct.add(rawDeltaPct, pairWeight)
@@ -515,6 +608,11 @@ class EquivalenceCorrectionGenerator(
                             .put("gnvPetrolMs", frame.petrolMs)
                             .put("gasRefPetrolMs", refPetrolMs)
                             .put("gasCellKey", gasKey)
+                            .put("deltaRpm", matched.deltaRpm)
+                            .put("deltaMapBar", matched.deltaMapBar)
+                            .put("inStrictEnvelope", matched.inStrictEnvelope)
+                            .put("envelopeRpmTol", ENVELOPE_RPM_TOL)
+                            .put("envelopeMapTolBar", ENVELOPE_MAP_TOL_BAR)
                             .put("rawDeltaPct", rawDeltaPct)
                             .put("stepPct", stepPct)
                             .put("infoWeight", infoWeight)
@@ -571,7 +669,7 @@ class EquivalenceCorrectionGenerator(
                 val gc = gasCells[key] ?: findBestGasReferenceLocked(
                     if (nc.rpm.rawCount > 0L) nc.rpm.mean else rpmBin.toDouble(),
                     if (nc.mapBar.rawCount > 0L) nc.mapBar.mean else mapBinBar,
-                )?.second
+                )?.gasCell
                 val nGas = gc?.petrolMs?.rawCount ?: nc.pairCount
                 val rawDeltaPct = nc.pairDeltaPct.mean
                 val factor = 1.0 + rawDeltaPct / 100.0
@@ -613,8 +711,9 @@ class EquivalenceCorrectionGenerator(
             val gnvMapBar = if (nc.mapBar.rawCount > 0L) nc.mapBar.mean else mapBinBar
             val matched = findBestGasReferenceLocked(gnvRpm, gnvMapBar)
             if (matched != null && nGnv > 0L && nc.petrolMs.mean > 0.2) {
-                val (gasKey, gc) = matched
-                val refMean = gc.petrolMs.mean
+                val gasKey = matched.gasKey
+                val gc = matched.gasCell
+                val refMean = matched.refPetrolMs
                 val gnvMean = nc.petrolMs.mean
                 val factor = gnvMean / refMean
                 val trimRatio = refMean / gnvMean
@@ -636,6 +735,7 @@ class EquivalenceCorrectionGenerator(
                     virtualObd = nc.virtualO2V.mean.takeIf { nc.virtualO2V.rawCount > 0L }?.let {
                         VirtualObdEstimate(o2EstV = it, confidence = nc.virtualO2Conf.mean.takeIf { c -> nc.virtualO2Conf.rawCount > 0L })
                     },
+                    inStrictEnvelope = matched.inStrictEnvelope,
                 )
                 val confPct = (q.overall * 100.0).roundToInt().coerceIn(5, 100)
                 out.add(
@@ -868,6 +968,8 @@ class EquivalenceCorrectionGenerator(
             .put("schema", SCHEMA)
             .put("readOnly", true)
             .put("noMinimumGate", true)
+            .put("envelopeMapTolBar", ENVELOPE_MAP_TOL_BAR)
+            .put("envelopeRpmTol", ENVELOPE_RPM_TOL)
             .put("regimeId", targetRegime)
             .put("maxStepPct", MAX_STEP_PCT)
             .put("targetRemainingPct", 0.0)

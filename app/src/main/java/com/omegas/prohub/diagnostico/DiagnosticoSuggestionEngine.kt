@@ -31,6 +31,7 @@ class DiagnosticoSuggestionEngine {
         var richWeight: Double = 0.0
         val o2Stat = EquivalenceCorrectionGenerator.WeightedStat()
         val stftStat = EquivalenceCorrectionGenerator.WeightedStat()
+        val ltftStat = EquivalenceCorrectionGenerator.WeightedStat()
         val regimeStat = EquivalenceCorrectionGenerator.WeightedStat()
         var lastWallMs: Long = 0L
     }
@@ -91,9 +92,10 @@ class DiagnosticoSuggestionEngine {
             acc.infoWeightSum += weight
             acc.o2Stat.add(o2, weight)
             acc.regimeStat.add(regimeQuality, weight)
-            if (o2 < 0.25) acc.poorWeight += weight
+            if (o2 < 0.20) acc.poorWeight += weight
             else if (o2 > 0.75) acc.richWeight += weight
             frame.obdStftPct?.let { acc.stftStat.add(it, weight) }
+            frame.obdLtftPct?.let { acc.ltftStat.add(it, weight) }
             if (frame.wallMs > 0L) acc.lastWallMs = maxOf(acc.lastWallMs, frame.wallMs)
         }
     }
@@ -122,16 +124,54 @@ class DiagnosticoSuggestionEngine {
     }
 
     fun suggestions(ecuParams: EcuReadOnlyParams): List<DiagnosticoSuggestion> =
-        suggestions(ecuParams, equivalenceReport = null)
+        suggestions(ecuParams, equivalenceReport = null, realtimeIntelligence = null)
 
     fun suggestions(
         ecuParams: EcuReadOnlyParams,
         equivalenceReport: JSONObject?,
+    ): List<DiagnosticoSuggestion> = suggestions(ecuParams, equivalenceReport, realtimeIntelligence = null)
+
+    fun suggestions(
+        ecuParams: EcuReadOnlyParams,
+        equivalenceReport: JSONObject?,
+        realtimeIntelligence: JSONObject?,
     ): List<DiagnosticoSuggestion> = synchronized(lock) {
         val out = ArrayList<DiagnosticoSuggestion>()
         val coveredMapCoords = HashSet<Pair<Int, Int>>()
         val rpmBins = ecuParams.rpmBins ?: DEFAULT_RPM_BINS
         val petrolBins = ecuParams.petrolBins ?: DEFAULT_PETROL_BINS
+        val physicalAlerts = realtimeIntelligence?.optJSONObject("physicalAlerts")
+        val doNotRaiseK = physicalAlerts?.optBoolean("doNotRaiseK", false) == true
+
+        // 0. Alertas físicos reais (Pdiff / saturação tg) — prioridade máxima
+        physicalAlerts?.optJSONArray("activeAlerts")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val a = arr.optJSONObject(i) ?: continue
+                val code = a.optString("code", "ALERTA_FISICO")
+                val limitNote = if (a.optBoolean("doNotRaiseK", false)) {
+                    "Limite físico (redutor/bico) — NÃO se resolve subindo K."
+                } else {
+                    a.optString("title")
+                }
+                out.add(
+                    DiagnosticoSuggestion(
+                        id = "phys_$code",
+                        targetType = "ALERTA_FISICO",
+                        parameter = a.optString("title", code),
+                        currentValue = String.format(Locale.US, "%.2f %s", a.optDouble("value", 0.0), a.optString("unit")),
+                        suggestedValue = if (a.optBoolean("doNotRaiseK", false)) "NÃO subir K" else "Revisar redutor",
+                        deltaPct = null,
+                        evidenceCount = a.optLong("count", 1L).toInt().coerceAtLeast(1),
+                        infoWeight = 1.0,
+                        confidencePct = if (a.optString("severity") == "CRITICO") 95 else 75,
+                        confidenceLabel = if (a.optString("severity") == "CRITICO") "ALTA" else "MEDIA",
+                        evidenceSummary = limitNote,
+                        reason = a.optString("message"),
+                        readOnly = true,
+                    ),
+                )
+            }
+        }
 
         // 1. Pares casados 1:1 imediatos (Mapa K e Curva K, sem mínimo de contagem)
         if (equivalenceReport != null) {
@@ -159,6 +199,21 @@ class DiagnosticoSuggestionEngine {
                     val confPct = c.optInt("confidencePct", 55).coerceIn(5, 100)
                     val confLbl = c.optString("confidence", confidenceLabel(confPct))
                     val dir = if (step > 0) "pobre (subir K)" else "rica (baixar K)"
+                    val reasonText = if (doNotRaiseK && step > 0) {
+                        String.format(
+                            Locale.US,
+                            "ATENÇÃO: há limite físico ativo (redutor/bico) — NÃO se resolve subindo K. Par indica %s (%+.1f%%); somente leitura.",
+                            dir,
+                            step,
+                        )
+                    } else {
+                        String.format(
+                            Locale.US,
+                            "Par casado imediato indica mistura %s. Passo limitado a ±5%% (%+.1f%%); somente leitura.",
+                            dir,
+                            step,
+                        )
+                    }
 
                     out.add(
                         DiagnosticoSuggestion(
@@ -166,7 +221,7 @@ class DiagnosticoSuggestionEngine {
                             targetType = "MAPA_K",
                             parameter = c.optString("parameter"),
                             currentValue = curK,
-                            suggestedValue = sugK,
+                            suggestedValue = if (doNotRaiseK && step > 0) "Aguardar revisão física" else sugK,
                             deltaPct = step,
                             evidenceCount = pairs,
                             infoWeight = iw,
@@ -180,12 +235,7 @@ class DiagnosticoSuggestionEngine {
                                 rawDelta,
                                 c.optString("o2Confirmation"),
                             ),
-                            reason = String.format(
-                                Locale.US,
-                                "Par casado imediato indica mistura %s. Passo limitado a ±5%% (%+.1f%%); somente leitura.",
-                                dir,
-                                step,
-                            ),
+                            reason = reasonText,
                             readOnly = true,
                         ),
                     )
@@ -258,9 +308,10 @@ class DiagnosticoSuggestionEngine {
             val richShare = acc.richWeight / wTot
             val meanO2 = acc.o2Stat.mean
             val meanStft = if (acc.stftStat.rawCount > 0) acc.stftStat.mean else null
+            val meanLtft = if (acc.ltftStat.rawCount > 0) acc.ltftStat.mean else null
 
             val rawDeltaPct = when {
-                poorShare >= 0.50 || (meanO2 < 0.25 && (meanStft == null || meanStft > 2.0)) ->
+                poorShare >= 0.50 || (meanO2 < 0.20 && (meanStft == null || meanStft > 2.0)) ->
                     (2.5 + 2.5 * ((0.35 - meanO2) / 0.35).coerceIn(0.0, 1.0)).coerceIn(1.0, MAX_K_STEP_PCT)
                 richShare >= 0.50 || (meanO2 > 0.75 && (meanStft == null || meanStft < -2.0)) ->
                     -(2.5 + 2.5 * ((meanO2 - 0.65) / 0.35).coerceIn(0.0, 1.0)).coerceIn(1.0, MAX_K_STEP_PCT)
@@ -311,13 +362,18 @@ class DiagnosticoSuggestionEngine {
                     confidenceLabel = confLbl,
                     evidenceSummary = String.format(
                         Locale.US,
-                        "%d leitura(s) no GNV (peso %.1f · O2 %.2f V%s)",
+                        "%d leitura(s) no GNV (peso %.1f · O2 %.2f V%s%s)",
                         acc.rawCount,
                         acc.infoWeightSum,
                         meanO2,
-                        meanStft?.let { String.format(Locale.US, ", STFT %+.1f%%", it) } ?: "",
+                        meanStft?.let { String.format(Locale.US, ", STFT1 %+.1f%%", it) } ?: "",
+                        meanLtft?.let { String.format(Locale.US, ", LTFT1 %+.1f%%", it) } ?: "",
                     ),
-                    reason = "Sonda O2 imediata indica mistura $direction nesta célula (sem par de gasolina ainda). Passo ±5% ($pctFmt); somente leitura.",
+                    reason = if (doNotRaiseK && rawDeltaPct > 0) {
+                        "ATENÇÃO: limite físico ativo (redutor/bico) — NÃO se resolve subindo K. Sonda O2 primária indica mistura $direction ($pctFmt); somente leitura."
+                    } else {
+                        "Sonda O2 primária imediata indica mistura $direction nesta célula (sem par de gasolina ainda). Passo ±5% ($pctFmt); somente leitura."
+                    },
                     readOnly = true,
                 ),
             )
@@ -393,6 +449,60 @@ class DiagnosticoSuggestionEngine {
                     readOnly = true,
                 ),
             )
+        }
+
+        // 5. Avisos de guarda anti-dupla-correção (Mapa K local × Curva K global MUL_ACT 0x0161)
+        realtimeIntelligence?.optJSONObject("layerSeparation")?.optJSONArray("warnings")?.let { arr ->
+            for (i in 0 until minOf(arr.length(), 4)) {
+                val w = arr.optJSONObject(i) ?: continue
+                out.add(
+                    DiagnosticoSuggestion(
+                        id = "anti_double_${i}_${w.optString("sourceLayer")}",
+                        targetType = "ANTI_DUPLA_CORRECAO",
+                        parameter = "Anti-dupla-correção (${w.optString("bandLabel")})",
+                        currentValue = w.optString("sourceLayer"),
+                        suggestedValue = "Não repetir em ${w.optString("blockedLayer")}",
+                        deltaPct = null,
+                        evidenceCount = 1,
+                        infoWeight = 1.0,
+                        confidencePct = 85,
+                        confidenceLabel = "ALTA",
+                        evidenceSummary = "Separação Mapa K local × Curva K global (MUL_ACT 0x0161)",
+                        reason = w.optString("message"),
+                        readOnly = true,
+                    ),
+                )
+            }
+        }
+
+        // 6. Degraus bruscos no Mapa K (|K[c+1] - K[c]| > 8) com rampa suavizada
+        realtimeIntelligence?.optJSONObject("kMapSteps")?.optJSONArray("steps")?.let { arr ->
+            for (i in 0 until minOf(arr.length(), 4)) {
+                val st = arr.optJSONObject(i) ?: continue
+                out.add(
+                    DiagnosticoSuggestion(
+                        id = "k_step_${st.optInt("row")}_${st.optInt("colLeft")}",
+                        targetType = "MAPA_K_DEGRAU",
+                        parameter = String.format(
+                            Locale.US,
+                            "Degrau Mapa K (%.1f ms · %d→%d rpm)",
+                            st.optDouble("petrolMs", 0.0),
+                            st.optInt("rpmLeft", 0),
+                            st.optInt("rpmRight", 0),
+                        ),
+                        currentValue = "${st.optInt("kLeft")} → ${st.optInt("kRight")}",
+                        suggestedValue = "Rampa suavizada (≤ 8 pts)",
+                        deltaPct = null,
+                        evidenceCount = 1,
+                        infoWeight = 1.0,
+                        confidencePct = if (st.optString("severity") == "ALTO") 90 else 80,
+                        confidenceLabel = "ALTA",
+                        evidenceSummary = "Salto de ${st.optInt("absJump")} pts entre colunas adjacentes de RPM",
+                        reason = st.optString("plainSummary"),
+                        readOnly = true,
+                    ),
+                )
+            }
         }
 
         out

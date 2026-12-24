@@ -183,12 +183,12 @@ object DiagnosticoMetrics {
             val minV = o2Window.minOrNull() ?: latestO2
             val maxV = o2Window.maxOrNull() ?: latestO2
             if (minV < 0.35 && maxV > 0.60) {
-                return "OK_OSCILANDO" to "OK (oscilando)"
+                return "OK_OSCILANDO" to "OK (ciclando 0,1–0,8 V)"
             }
         }
         return when {
-            latestO2 < 0.20 -> "POBRE" to "Pobre (<0,2 V)"
-            latestO2 > 0.80 -> "RICA" to "Rica (>0,8 V)"
+            latestO2 < 0.20 -> "POBRE" to "Pobre (<0,20 V)"
+            latestO2 > 0.75 -> "RICA" to "Rica (>0,75 V)"
             else -> "ESTAVEL_INTERMEDIARIA" to "Estável"
         }
     }
