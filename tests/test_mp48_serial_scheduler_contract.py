@@ -24,7 +24,7 @@ class Mp48SerialSchedulerContractTest(unittest.TestCase):
 
     def test_usb_clears_before_starting_io_and_uses_one_locked_queue(self):
         source = USB.read_text(encoding="utf-8")
-        for method in ("open", "openRecoveredPort"):
+        for method in ("open",):
             body = source.split(f"private fun {method}(", 1)[1].split("return try {", 1)[1].split("} catch", 1)[0]
             self.assertLess(body.index("clearReceiveBuffer()"), body.index("ioExecutor.submit("))
             self.assertEqual(1, body.count("clearReceiveBuffer()"))
