@@ -117,25 +117,23 @@
     renderInterrupted() {
       const host = document.getElementById('curveSuggestionFocus');
       if (!host || !this.interrupted) return;
-      const known = this.points().length > 0;
-      const changed = known ? this.changedByInterrupted() : [];
-      if (known && !changed.length) {
-        this.interrupted = null;
-        host.hidden = true;
-        host.innerHTML = '';
-        return;
-      }
       host.hidden = false;
-      if (!known) {
-        host.innerHTML = '<b>Não sei o que ficou gravado</b><span>Confira o cabo. A curva será lida antes de gravar de novo.</span>';
+      // Sempre pela última leitura, ponto a ponto, contra {antes, alvo}: nunca pela contagem de confirmações.
+      if (!this.points().length) {
+        host.innerHTML = '<b>Não sei como ficou na central. Reconecte o cabo para eu conferir.</b>';
         return;
       }
       const wanted = this.interrupted;
+      const changed = this.changedByInterrupted();
       const written = wanted.filter(item => this.rawAt(item.index) === item.targetRaw).length;
-      const title = written === wanted.length
-        ? `Os ${written} pontos novos estão na central, sem confirmação`
-        : `Gravou só uma parte: ${written} de ${wanted.length} pontos`;
-      host.innerHTML = `<b>${title}</b><span>Desfazer volta ao que era antes.</span><button type="button" class="primary" data-curve-undo>Desfazer</button>`;
+      if (!changed.length || written === wanted.length) {
+        this.interrupted = null;
+        host.innerHTML = `<b>${changed.length ? 'Gravado' : 'A gravação falhou. A central continua como antes.'}</b>`;
+        return;
+      }
+      const strange = changed.filter(item => this.rawAt(item.index) !== item.targetRaw)
+        .map(item => `Ponto ${item.index + 1}: ${fmt(this.rawAt(item.index) / 16384, 3)}`);
+      host.innerHTML = `<b>Gravei só uma parte: ${written} de ${wanted.length}. Veja o que ficou na central.</b>${strange.length ? `<span>${strange.join(' · ')} (nem o antes nem o novo)</span>` : ''}<button type="button" class="primary" data-curve-undo>Desfazer</button>`;
       host.querySelector('[data-curve-undo]')?.addEventListener('click', () => this.undoInterrupted());
     }
 
@@ -556,6 +554,8 @@
         } else {
           this.selectPoint(this.activeIndex ?? 0);
         }
+        // Pendência guardada em arquivo (app fechado no meio): vem junto da leitura.
+        if (!this.interrupted && operation.interrupted?.points?.length) this.interrupted = this.attemptedPoints(operation.interrupted.points);
         this.renderInterrupted();
         this.store.patch({ curve: { ...this.store.get().curve, state: 'ready', data: operation, status: {} } });
         this.resumeSmoothing();
@@ -593,7 +593,7 @@
             // readbackKnown só vem quando algum quadro de escrita saiu. Desfazer que falha mantém o valor de antes original.
             const details = operation.details;
             if (!this.undoing && details?.readbackKnown !== undefined && Array.isArray(details.points)) {
-              this.interrupted = details.points.map(item => ({ index: Number(item.index), currentRaw: Number(item.currentRaw), targetRaw: Number(item.targetRaw) }));
+              this.interrupted = this.attemptedPoints(details.points);
             }
             this.undoing = false;
             this.data = null;
@@ -606,6 +606,10 @@
           }
         }
       }
+    }
+
+    attemptedPoints(points) {
+      return points.map(item => ({ index: Number(item.index), currentRaw: Number(item.currentRaw), targetRaw: Number(item.targetRaw) }));
     }
 
     renderSuggestionClear() {

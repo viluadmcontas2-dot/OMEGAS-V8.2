@@ -48,6 +48,8 @@ class KFactorManager(
     }
     private val cacheFile = File(runtimeRoot, "k_factor_cache.json")
     private val historyFile = File(runtimeRoot, "k_factor_history.json")
+    /** Pontos {antes, alvo} de um lote que já mandou quadro e ainda não foi resolvido pela leitura da central. */
+    private val pendingFile = File(runtimeRoot, "k_factor_pending.json")
     private val backupDir = File(runtimeRoot, "k_factor_backups").apply { mkdirs() }
     private val statusLock = Any()
     @Volatile private var status = JSONObject()
@@ -185,7 +187,13 @@ class KFactorManager(
             AtomicJsonFile.write(cacheFile, cache.toString(2), keepBackup = false)
             update("CURVE_SYNCED", "Curva K factor confirmada pela ECU", 100, cache)
             try { onCurveRead(JSONObject(cache.toString())) } catch (_: Exception) {}
-            JSONObject(cache.toString()).put("ok", true).put("manualOnly", true)
+            val result = JSONObject(cache.toString()).put("ok", true).put("manualOnly", true)
+            // Só conta o que ficou de uma gravação interrompida; nunca regrava.
+            loadPending()?.let {
+                result.put("interrupted", JSONObject().put("points", it))
+                resolvePending(factorsRaw)
+            }
+            result
         } catch (error: Exception) {
             update("FAILED", error.message ?: "Falha ao ler K factor", 100)
             error(error.message ?: "Falha ao ler K factor")
@@ -438,6 +446,7 @@ class KFactorManager(
                 }
                 val live = ecuBefore.copyOf()
                 initialHash = hash(live)
+                rememberAttempt(points)
 
                 repeat(points.length()) { pointPosition ->
                     val point = points.getJSONObject(pointPosition)
@@ -520,47 +529,7 @@ class KFactorManager(
                 }
             }
 
-            val finalHash = hash(working)
-            repeat(confirmed.length()) { index ->
-                confirmed.getJSONObject(index)
-                    .put("confirmed", true)
-                    .put("batchFinalized", true)
-                    .put("finalCurveHash", finalHash)
-            }
-            appendHistoryBatch(confirmed)
-            historyPersisted = true
-
-            val now = System.currentTimeMillis()
-            val finalCache = curveJson(cachedAxis, working)
-                .put("schema", "omegas-k-factor-cache-v1")
-                .put("updatedAt", now)
-                .put("complete", true)
-                .put("sessionConfirmed", true)
-                .put("sessionId", expectedSessionId)
-                .put("source", "ECU_BATCH_VERIFIED")
-                .put("hash", finalHash)
-            AtomicJsonFile.write(cacheFile, finalCache.toString(2), keepBackup = false)
-            val payload = JSONObject()
-                .put("ok", true)
-                .put("calibrationType", "K_FACTOR")
-                .put("adjustmentId", adjustmentId)
-                .put("oldHash", initialHash)
-                .put("newHash", finalHash)
-                .put("points", points)
-                .put("confirmedEvents", confirmed)
-                .put("curve", finalCache)
-                .put("elapsedMs", System.currentTimeMillis() - startedAt)
-                .put("automatic", false)
-                .put("humanConfirmed", true)
-                .put("readbackValid", true)
-                .put("automaticBackup", false)
-                .put("confirmedAt", now)
-            try { onConfirmedBatch(payload) } catch (error: Exception) {
-                log.add("WARN", "K-FACTOR", "Curva confirmada; notificação falhou: ${error.message}")
-            }
-            setVerify(KBatchVerifyCore.Phase.OK, "")
-            update("BATCH_CONFIRMED", "Gravado", 100, payload.put("acked", true))
-            log.add("INFO", "K-FACTOR", "$adjustmentId confirmado • ${points.length()} pontos")
+            finishConfirmed(adjustmentId, points, confirmed, cachedAxis, working, expectedSessionId, initialHash, startedAt)
         } catch (error: Exception) {
             val cause = error.message ?: "Alteração K factor interrompida"
             val details = JSONObject().put("adjustmentId", adjustmentId).put("oldHash", initialHash).put("points", points)
@@ -572,6 +541,20 @@ class KFactorManager(
                 readback = try {
                     readRawPoints(KFactorProtocol.readFactors(), "releitura da Curva K após falha", expectedSessionId)
                 } catch (_: Exception) { null }
+                // Decide pela releitura, ponto a ponto: tudo no alvo é gravação feita, mesmo com confirmação perdida.
+                val landed = readback != null && (0 until points.length()).map { points.getJSONObject(it) }
+                    .all { readback[it.getInt("index")] == it.getInt("targetRaw") }
+                if (landed && !historyPersisted) {
+                    try {
+                        val axis = jsonIntArray(loadCache().optJSONArray("axisRaw"))
+                        settleInterrupted(adjustmentId, points, readback, confirmed, reason, details)
+                        finishConfirmed(adjustmentId, points, confirmed, axis, readback!!, expectedSessionId, initialHash, startedAt)
+                        return
+                    } catch (failure: Exception) {
+                        log.add("ERROR", "K-FACTOR", "$adjustmentId gravado, mas o registro falhou: ${failure.message}")
+                    }
+                }
+                readback?.let { resolvePending(it) }
                 message = settleInterrupted(adjustmentId, points, readback, confirmed, reason, details)
             }
             if (!historyPersisted && confirmed.length() > 0) {
@@ -631,7 +614,7 @@ class KFactorManager(
     ): String {
         details.put("readbackKnown", readback != null).put("partial", confirmed.length() > 0)
         if (readback == null) {
-            return "Não sei o que ficou gravado. Confira o cabo: a curva será lida antes de gravar de novo."
+            return "Não sei como ficou na central. Reconecte o cabo para eu conferir."
         }
         val wanted = (0 until points.length()).map { points.getJSONObject(it) }
         val (written, pending) = wanted.partition { readback[it.getInt("index")] == it.getInt("targetRaw") }
@@ -645,10 +628,93 @@ class KFactorManager(
             .put("pending", JSONArray(pending.map { it.getInt("index") }))
             .put("partial", changed && pending.isNotEmpty())
         return when {
-            !changed -> "Nada foi gravado. A central continua como antes."
-            pending.isEmpty() -> "A confirmação se perdeu, mas a leitura da central mostra os ${written.size} pontos novos."
-            else -> "Gravou só uma parte: ${written.size} de ${wanted.size} pontos."
+            !changed -> "A gravação falhou. A central continua como antes."
+            pending.isEmpty() -> "Os valores novos estão na central, mas não consegui registrar a gravação."
+            else -> "Gravei só uma parte: ${written.size} de ${wanted.size}. Veja o que ficou na central."
         }
+    }
+
+    private fun finishConfirmed(
+        adjustmentId: String,
+        points: JSONArray,
+        confirmed: JSONArray,
+        axisRaw: IntArray,
+        working: IntArray,
+        expectedSessionId: Long,
+        initialHash: String,
+        startedAt: Long,
+    ) {
+        val finalHash = hash(working)
+        repeat(confirmed.length()) { index ->
+            confirmed.getJSONObject(index)
+                .put("confirmed", true)
+                .put("batchFinalized", true)
+                .put("finalCurveHash", finalHash)
+        }
+        appendHistoryBatch(confirmed)
+        resolvePending(working)
+
+        val now = System.currentTimeMillis()
+        val finalCache = curveJson(axisRaw, working)
+            .put("schema", "omegas-k-factor-cache-v1")
+            .put("updatedAt", now)
+            .put("complete", true)
+            .put("sessionConfirmed", true)
+            .put("sessionId", expectedSessionId)
+            .put("source", "ECU_BATCH_VERIFIED")
+            .put("hash", finalHash)
+        AtomicJsonFile.write(cacheFile, finalCache.toString(2), keepBackup = false)
+        val payload = JSONObject()
+            .put("ok", true)
+            .put("calibrationType", "K_FACTOR")
+            .put("adjustmentId", adjustmentId)
+            .put("oldHash", initialHash)
+            .put("newHash", finalHash)
+            .put("points", points)
+            .put("confirmedEvents", confirmed)
+            .put("curve", finalCache)
+            .put("elapsedMs", System.currentTimeMillis() - startedAt)
+            .put("automatic", false)
+            .put("humanConfirmed", true)
+            .put("readbackValid", true)
+            .put("automaticBackup", false)
+            .put("confirmedAt", now)
+        try { onConfirmedBatch(payload) } catch (error: Exception) {
+            log.add("WARN", "K-FACTOR", "Curva confirmada; notificação falhou: ${error.message}")
+        }
+        setVerify(KBatchVerifyCore.Phase.OK, "")
+        update("BATCH_CONFIRMED", "Gravado", 100, payload.put("acked", true))
+        log.add("INFO", "K-FACTOR", "$adjustmentId confirmado • ${points.length()} pontos")
+    }
+
+    private fun loadPending(): JSONArray? = try {
+        if (pendingFile.isFile) JSONObject(pendingFile.readText(Charsets.UTF_8)).getJSONArray("points") else null
+    } catch (_: Exception) { null }
+
+    /**
+     * Guarda {antes, alvo} antes do primeiro quadro, para o aviso sobreviver ao fechamento do app. Sem arquivo, não grava.
+     * Um lote que só devolve pontos ao "antes" guardado (Desfazer) mantém o arquivo original.
+     */
+    private fun rememberAttempt(points: JSONArray) {
+        val old = loadPending()
+        val before = old?.let { list -> (0 until list.length()).map { list.getJSONObject(it) }.associate { it.getInt("index") to it.getInt("currentRaw") } }
+        val undo = before != null && (0 until points.length()).map { points.getJSONObject(it) }
+            .all { before[it.getInt("index")] == it.getInt("targetRaw") }
+        if (undo) return
+        try {
+            AtomicJsonFile.write(pendingFile, JSONObject().put("points", points).toString(), keepBackup = false)
+        } catch (_: Exception) {
+            throw IllegalStateException("Não consegui guardar o que ia ser gravado. Nada foi enviado.")
+        }
+    }
+
+    /** Tudo no "antes" ou tudo no alvo: não há mais o que avisar. */
+    private fun resolvePending(readback: IntArray) {
+        val list = loadPending() ?: return
+        val points = (0 until list.length()).map { list.getJSONObject(it) }
+        if (points.all { readback[it.getInt("index")] == it.getInt("currentRaw") } ||
+            points.all { readback[it.getInt("index")] == it.getInt("targetRaw") }
+        ) pendingFile.delete()
     }
 
     /** Só a operação dona do "ocupado" o libera; liberar de novo (ou com o token de outra) não faz nada. */

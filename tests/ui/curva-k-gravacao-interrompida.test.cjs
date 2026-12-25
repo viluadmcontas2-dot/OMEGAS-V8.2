@@ -71,7 +71,7 @@ test('gravou só uma parte: diz em palavras simples e Desfazer volta pelo mesmo 
   const h = harness();
   interrupted(h, { readbackKnown: true, partial: true, written: [3, 5], pending: [7] });
   h.finish(curve({ 3: 18000, 5: 18000 }));
-  assert.match(h.shown(), /Gravou só uma parte: 2 de 3 pontos/);
+  assert.match(h.shown(), /Gravei só uma parte: 2 de 3\. Veja o que ficou na central\./);
   assert.equal(h.writes.length, 0, 'o app nunca desfaz sozinho');
   h.undo().click();
   assert.deepEqual(h.writes[0].points, [3, 5].map(index => ({ index, currentRaw: 18000, targetRaw: 16384 })));
@@ -87,14 +87,14 @@ test('cabo solto: não sei o que ficou gravado, sem curva antiga na tela; ao rec
   h.screen.data = curve({});
   h.setReadOk(false);
   interrupted(h, { readbackKnown: false, partial: true });
-  assert.match(h.shown(), /Não sei o que ficou gravado/);
+  assert.match(h.shown(), /Não sei como ficou na central\. Reconecte o cabo para eu conferir\./);
   assert.doesNotMatch(h.shown(), /data-curve-undo/);
   assert.equal(h.screen.data, null, 'valor antigo não fica como atual');
   assert.equal(h.reset().disabled, true);
   h.setReadOk(true);
   h.screen.autoSync(true);
   h.finish(curve({ 3: 18000 }));
-  assert.match(h.shown(), /Gravou só uma parte: 1 de 3 pontos/);
+  assert.match(h.shown(), /Gravei só uma parte: 1 de 3\./);
   assert.equal(h.writes.length, 0);
 });
 
@@ -109,11 +109,36 @@ test('Desfazer que também falha continua apontando para o valor de antes da pri
   assert.deepEqual(h.writes[1].points, [{ index: 5, currentRaw: 18000, targetRaw: 16384 }]);
 });
 
-test('leitura mostra que nada mudou: nenhum aviso de parte gravada', () => {
+test('releitura igual ao antes: "continua como antes", sem Desfazer', () => {
   const h = harness();
   interrupted(h, { readbackKnown: false });
   h.finish(curve({}));
-  assert.equal(h.shown(), '');
+  assert.match(h.shown(), /A gravação falhou\. A central continua como antes\./);
+  assert.doesNotMatch(h.shown(), /data-curve-undo/);
+});
+
+test('releitura igual ao alvo depois de ficar sem resposta: "Gravado"', () => {
+  const h = harness();
+  interrupted(h, { readbackKnown: false });
+  h.finish(curve({ 3: 18000, 5: 18000, 7: 18000 }));
+  assert.match(h.shown(), /Gravado/);
+  assert.doesNotMatch(h.shown(), /data-curve-undo/);
+});
+
+test('valor que não é nem o antes nem o novo conta como mistura e aparece na tela', () => {
+  const h = harness();
+  interrupted(h, { readbackKnown: true });
+  h.finish(curve({ 5: 24576 }));
+  assert.match(h.shown(), /Gravei só uma parte: 0 de 3\./);
+  assert.match(h.shown(), /Ponto 6: 1,500/);
+});
+
+test('app fechado e reaberto: a leitura traz o que ficou pendente e a tela avisa, sem gravar', () => {
+  const h = harness();
+  h.screen.startRead();
+  h.finish({ ...curve({ 3: 18000 }), interrupted: { points: attempted } });
+  assert.match(h.shown(), /Gravei só uma parte: 1 de 3\./);
+  assert.equal(h.writes.length, 0);
 });
 
 test('"toda em 1,0": desligado sem curva lida; aviso só com a curva longe de 1,0', () => {

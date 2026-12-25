@@ -53,7 +53,7 @@ class KFactorManagerInterruptedWriteTest {
         assertEquals(listOf(3, 5), ints(details.getJSONArray("written")))
         assertEquals(listOf(7), ints(details.getJSONArray("pending")))
         assertTrue(details.getBoolean("partial"))
-        assertTrue(status.getString("message"), status.getString("message").contains("só uma parte"))
+        assertEquals("Gravei só uma parte: 2 de 3. Veja o que ficou na central.", status.getString("message"))
         // o ponto que gravou sem confirmar entra no histórico, marcado como não confirmado pela central
         val events = details.getJSONArray("confirmedEvents")
         assertEquals(2, events.length())
@@ -73,7 +73,7 @@ class KFactorManagerInterruptedWriteTest {
         ecu.forced[frame(3)] = FakeKEcuScheduler.TIMEOUT
         val status = write()
         assertFalse(status.getJSONObject("details").getBoolean("partial"))
-        assertTrue(status.getString("message"), status.getString("message").startsWith("Nada foi gravado"))
+        assertEquals("A gravação falhou. A central continua como antes.", status.getString("message"))
     }
 
     @Test fun unpluggedCableMeansUnknownAndNextWriteRequiresANewRead() {
@@ -82,7 +82,7 @@ class KFactorManagerInterruptedWriteTest {
         val details = status.getJSONObject("details")
         assertFalse(details.getBoolean("readbackKnown"))
         assertFalse(details.has("written"))
-        assertTrue(status.getString("message"), status.getString("message").startsWith("Não sei o que ficou gravado"))
+        assertTrue(status.getString("message"), status.getString("message").startsWith("Não sei como ficou na central"))
         assertFalse(manager.cachedCurveJson().getBoolean("sessionConfirmed"))
 
         ecu.unplugOn = null
@@ -105,5 +105,85 @@ class KFactorManagerInterruptedWriteTest {
         assertEquals("BATCH_FAILED", status.getString("state"))
         assertFalse(status.getJSONObject("details").getBoolean("readbackKnown"))
         assertEquals("failed", JSONObject(manager.writeVerifyJson()).getString("phase"))
+    }
+
+    private val releitura = "releitura da Curva K após falha"
+
+    /** Faz o 2º ponto falhar e deixa [meanwhile] agir antes de a releitura responder. */
+    private fun writeFailing(meanwhile: () -> Unit): JSONObject {
+        ecu.forced[frame(5)] = FakeKEcuScheduler.TIMEOUT
+        ecu.hold(releitura)
+        val points = JSONArray()
+        listOf(3, 5, 7).forEach { points.put(JSONObject().put("index", it).put("currentRaw", 16_384).put("targetRaw", 18_000)) }
+        assertTrue(manager.startBatchWrite(points).optBoolean("ok"))
+        ecu.awaitEntered(releitura)
+        meanwhile()
+        ecu.release(releitura)
+        val end = System.nanoTime() + 5_000_000_000L
+        while (manager.isBusy()) { check(System.nanoTime() < end); Thread.sleep(5) }
+        return JSONObject(manager.statusJson())
+    }
+
+    @Test fun everyPointLandedDespiteALostAckIsRecorded() {
+        ecu.lostAck += frame(7)
+        val status = write()
+        assertEquals("BATCH_CONFIRMED", status.getString("state"))
+        assertEquals("Gravado", status.getString("message"))
+        assertTrue(status.getJSONObject("details").getBoolean("readbackValid"))
+        assertFalse(manager.readCurve().has("interrupted"))
+    }
+
+    @Test fun sessionChangeDuringRecoveryMeansUnknown() {
+        val status = writeFailing { ecu.session = 8L }
+        assertFalse(status.getJSONObject("details").getBoolean("readbackKnown"))
+    }
+
+    @Test fun thirdValueCountsAsMixture() {
+        val status = writeFailing { ecu.factors[3] = 16_384; ecu.factors[5] = 24_576 }
+        assertEquals("Gravei só uma parte: 0 de 3. Veja o que ficou na central.", status.getString("message"))
+        assertTrue(status.getJSONObject("details").getBoolean("partial"))
+    }
+
+    @Test fun attemptedPointsSurviveClosingTheApp() {
+        ecu.forced[frame(5)] = FakeKEcuScheduler.TIMEOUT
+        write()
+        manager.close()
+        manager = KFactorManager(dir, ecu, RingLog(), {})
+        val points = manager.readCurve().getJSONObject("interrupted").getJSONArray("points")
+        assertEquals(3, points.length())
+        assertEquals(16_384, points.getJSONObject(0).getInt("currentRaw"))
+        assertEquals(18_000, points.getJSONObject(0).getInt("targetRaw"))
+        // só leitura: reler de novo continua avisando e não grava nada
+        val before = writesSent()
+        assertTrue(manager.readCurve().has("interrupted"))
+        assertEquals(before, writesSent())
+    }
+
+    @Test fun undoThatFailsKeepsTheOriginalValuesAndUndoThatWorksClearsThem() {
+        ecu.forced[frame(7)] = FakeKEcuScheduler.TIMEOUT
+        write()
+        assertTrue(manager.readCurve().has("interrupted"))
+        ecu.forced[frame(5, 16_384)] = FakeKEcuScheduler.TIMEOUT
+        fun undo(vararg indices: Int) {
+            val points = JSONArray()
+            indices.forEach { points.put(JSONObject().put("index", it).put("currentRaw", 18_000).put("targetRaw", 16_384)) }
+            assertTrue(manager.startBatchWrite(points).optBoolean("ok"))
+            val end = System.nanoTime() + 5_000_000_000L
+            while (manager.isBusy()) { check(System.nanoTime() < end); Thread.sleep(5) }
+        }
+        undo(3, 5)
+        val kept = manager.readCurve().getJSONObject("interrupted").getJSONArray("points")
+        assertEquals(18_000, kept.getJSONObject(1).getInt("targetRaw"))
+        assertEquals(16_384, kept.getJSONObject(1).getInt("currentRaw"))
+        ecu.forced.clear()
+        undo(5)
+        assertFalse(manager.readCurve().has("interrupted"))
+    }
+
+    @Test fun noPendingFileMeansNoWrite() {
+        File(dir, "k_factor_pending.json").apply { mkdirs(); File(this, "x").writeText("x") }
+        val status = write()
+        assertEquals(0, writesSent())
+        assertEquals("BATCH_FAILED", status.getString("state"))
     }
 }

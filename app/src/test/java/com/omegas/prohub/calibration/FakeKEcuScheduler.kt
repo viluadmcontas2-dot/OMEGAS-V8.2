@@ -34,7 +34,8 @@ class FakeKEcuScheduler : Mp48SerialScheduler {
     @Volatile var connected = true
 
     override fun isConnected(): Boolean = connected
-    override fun currentSessionId(): Long = 7L
+    @Volatile var session = 7L
+    override fun currentSessionId(): Long = session
 
     fun count(frame: ByteArray): Int = synchronized(sent) { sent.count { it.contentEquals(frame) } }
 
@@ -98,7 +99,11 @@ class FakeKEcuScheduler : Mp48SerialScheduler {
         expectedSessionId: Long,
         workClass: Mp48WorkClass,
         telemetryAfter: Boolean,
-    ): UsbProtocolReply = answer(request, reason)
+    ): UsbProtocolReply {
+        waitIfHeld(reason)
+        if (expectedSessionId != session) return UsbProtocolReply(ok = false, error = "A conexão mudou", request = request)
+        return answer(request, reason)
+    }
 
     override fun <T> unit(
         reason: String,
