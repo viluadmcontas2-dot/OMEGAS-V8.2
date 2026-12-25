@@ -47,7 +47,7 @@ Caminhos curtos: `…/` = `app/src/main/java/com/omegas/prohub/`.
 
 **Problema.** `app/src/test/java/com/omegas/prohub/calibration/FakeKEcuScheduler.kt` já sabe forçar resposta ruim, mas o único teste que cria o `KFactorManager` é o de "ocupado" (`KFactorManagerBusyTest.kt`). O item 1 passa despercebido por isso.
 
-**Fora.** O Speeduino testa quadro ruim e prazo estourado, e exige que nada seja escrito e que a comunicação volte: [test_serial_receive.cpp#L249-L250](https://github.com/noisymime/speeduino/blob/2a68898e75a794c89c415993d6157d4635667638/test/test_comms/test_serial_receive.cpp#L249-L250) (GPLv2). Ele também devolve códigos diferentes para prazo, CRC e ocupado ([comms.cpp#L451-L457](https://github.com/noisymime/speeduino/blob/2a68898e75a794c89c415993d6157d4635667638/speeduino/comms.cpp#L451-L457)).
+**Fora.** O Speeduino testa CRC ruim e prazo estourado, e nos dois a comunicação volta: [test_serial_receive.cpp#L106-L130](https://github.com/noisymime/speeduino/blob/2a68898e75a794c89c415993d6157d4635667638/test/test_comms/test_serial_receive.cpp#L106-L130) (GPLv2). **Só o de CRC ruim** confere que nada foi escrito ([#L113](https://github.com/noisymime/speeduino/blob/2a68898e75a794c89c415993d6157d4635667638/test/test_comms/test_serial_receive.cpp#L113)). Ele devolve códigos diferentes para CRC (`0x82`) e prazo (`0x80`). Existe um código de "ocupado" ([comms.cpp#L62](https://github.com/noisymime/speeduino/blob/2a68898e75a794c89c415993d6157d4635667638/speeduino/comms.cpp#L62)), mas não achei onde seja enviado.
 
 **Fazer.** Casos: sem ACK no ponto 2; ACK perdido mas valor gravado; releitura falha; sessão USB muda no meio.
 **Custo.** Pequeno.
