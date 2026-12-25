@@ -259,3 +259,38 @@ test('teto de mapa: a exportação não empurra célula para cima de softMax; o 
   out.rows.forEach(r => (r.cells || []).forEach(c => assert.ok(c.target <= 200 || c.target <= c.current, `célula ${c.target} > 200`)));
   assert.ok(out.summary.maxRowErrorPct < 3, `produto ainda preservado: ${out.summary.maxRowErrorPct}`);
 });
+
+// ---- teto da exportação (2026-12-25): nenhuma célula passa de max(200, valor atual); o excedente fica na curva ----
+function assertCeiling(tbp, k, cells, label) {
+  const out = balance({ tbp, k, rowMs: ROWS_MS, cells, share: 0.5, softMax: 200 });
+  const mapStaysHigh = out.rows.some(r => r.cells.some(c => c.target > 200));
+  out.rows.forEach(r => r.cells.forEach(c => assert.ok(c.target <= Math.max(200, c.current), `${label}: célula ${c.current} → ${c.target}`)));
+  // Mapa que continua acima de 200: a gravação recusa subir a curva além de 1,5; o plano não pode pedir isso.
+  if (mapStaysHigh) out.nodes.forEach(n => assert.ok(n.targetRaw <= Math.max(24576, n.currentRaw), `${label}: nó ${n.index} ${n.currentRaw} → ${n.targetRaw}`));
+  return out;
+}
+
+test('exportação nunca passa de 200 (coluna alta): o excedente fica na curva e o produto se mantém', () => {
+  const k = TBP.map(() => 1.6);
+  const cells = ROWS_MS.map(() => Array.from({ length: COLS }, (_, c) => (c === 0 ? 195 : 130)));
+  const out = assertCeiling(TBP, k, cells, 'coluna alta');
+  assert.ok(out.summary.keptInCurveCells > 0, 'a parte não transferida é dita no resultado');
+  assert.ok(out.summary.maxRowErrorPct < 2.5, 'produto preservado: ' + out.summary.maxRowErrorPct);
+});
+
+test('propriedade: 300 mapas e curvas aleatórios respeitam o teto da exportação', () => {
+  const rnd = seeded(23);
+  for (let n = 0; n < 300; n += 1) {
+    const base = 1 + rnd() * 0.7;
+    const k = TBP.map(() => Math.min(1.8, Math.max(0.6, base + (rnd() - 0.5) * 0.3)));
+    const level = 110 + rnd() * 90;
+    const cells = ROWS_MS.map(() => Array.from({ length: COLS }, () => Math.round(Math.min(240, Math.max(100, level + (rnd() - 0.5) * 60)))));
+    assertCeiling(TBP, k, cells, 'caso ' + n);
+  }
+});
+
+test('curvas reais com mapa perto de 200 respeitam o teto', () => {
+  REAL_CURVES.forEach((k, i) => {
+    assertCeiling(REAL_X, k, ROWS_MS.map((_, r) => Array.from({ length: COLS }, (__, c) => 150 + ((r + c) % 6) * 10)), 'real ' + i);
+  });
+});

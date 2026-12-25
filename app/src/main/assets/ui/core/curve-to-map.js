@@ -26,6 +26,7 @@
   const EXPORT_SHARE = 0.5;       // fração do ln(K) exportada para o mapa pela tela (dono: "não pode ser 100%"); 1 = tudo
   const EXPORT_SOFT_MAX = 200;    // a exportação não empurra célula acima disso (mapa alto dá erro no 1º uso do dia)
   const K_WRITE_CEILING = 1.8;   // teto de escrita da curva (regra do dono; mesmo valor do KFactorProtocol)
+  const HIGH_MAP_CURVE_RAW = 24576; // 1,5 em Q14: teto da curva com célula acima de 200 (mesma trava do Kotlin)
 
   function bracket(xs, x) {
     for (let i = 0; i < xs.length - 1; i += 1) {
@@ -205,12 +206,28 @@
     const ceilingRaw = Math.round(K_WRITE_CEILING * Q14);
     const floorRaw = Math.round(K_WRITE_FLOOR * Q14);
     const realizedRaw = nextK.map((v, idx) => (inside.includes(idx) ? Math.min(ceilingRaw, Math.max(floorRaw, Math.round(v * Q14))) : Math.round(ysT[idx] * Q14)));
+    // Teto final de cada célula: max(softMax, valor atual). O que não couber fica na curva: os dois nós que formam a
+    // linha sobem até a coluna mais apertada caber. Só subir, então uma passada basta.
+    const capOf = current => Math.min(mapMax, Math.max(softMax, current));
+    // Mapa que continua acima de 200: a gravação recusa subir a curva além de 1,5, então o plano não pede isso.
+    const highMap = softMax <= EXPORT_SOFT_MAX && live.some(r => cells[r.row].some(v => v > EXPORT_SOFT_MAX));
+    const nodeCeiling = idx => (highMap ? Math.min(ceilingRaw, Math.max(HIGH_MAP_CURVE_RAW, Math.round(ys[idx] * Q14))) : ceilingRaw);
+    realizedRaw.forEach((v, idx) => { realizedRaw[idx] = Math.min(v, nodeCeiling(idx)); });
+    const heldByRow = live.map(r => {
+      const needed = Math.max(...cells[r.row].map(v => (v * r.kOld) / capOf(v)));
+      const now = interp(xs, realizedRaw.map(v => v / Q14), r.ms);
+      if (now >= needed) return false;
+      const b = bracket(xs, r.ms);
+      [b.i, b.i + 1].forEach(idx => { realizedRaw[idx] = Math.min(nodeCeiling(idx), Math.ceil(realizedRaw[idx] * (needed / now))); });
+      return true;
+    });
     const realized = realizedRaw.map(v => v / Q14);
 
     // Células finais com a curva que de fato vai para a ECU; erros medidos no produto (linhas e nós).
     let saturated = 0;
     let tight = 0;
     let changedCells = 0;
+    let keptInCurve = 0;
     let maxRowError = 0;
     const finalByRow = [];
     const outRows = rows.map(r => {
@@ -220,10 +237,12 @@
       const out = cells[r.row].map((current, column) => {
         const f = current * r.kOld;
         const raw = f / kNew;
-        // A janela com folga só guia onde a curva absorve; o valor final só é limitado pelo byte do mapa (100–255):
-        // precisão do produto vale mais que folga. Célula perto da borda é contada em `tightCells` para a tela avisar.
-        const targetValue = Math.min(mapMax, Math.max(mapMin, Math.round(raw)));
-        const sat = raw > mapMax + 0.5 || raw < mapMin - 0.5;
+        // A janela com folga só guia onde a curva absorve; o valor final é limitado por max(softMax, atual) e pelo byte
+        // do mapa. Célula perto da borda é contada em `tightCells` para a tela avisar.
+        const cap = capOf(current);
+        const targetValue = Math.min(cap, Math.max(mapMin, Math.round(raw)));
+        const sat = raw > cap + 0.5 || raw < mapMin - 0.5;
+        if (cap < mapMax && (heldByRow[ri] ? targetValue >= cap - 0.5 : sat)) keptInCurve += 1;
         if (sat) saturated += 1;
         if (targetValue > mapMax / (1 + headroom / 2) || targetValue < mapMin / (1 - headroom / 2)) tight += 1;
         if (targetValue !== current) changedCells += 1;
@@ -260,6 +279,7 @@
         cellsChanged: changedCells,
         nodesChanged: curveNodes.filter(n => n.changed).length,
         saturatedCells: saturated,
+        keptInCurveCells: keptInCurve,
         tightCells: tight,
         maxRowErrorPct: maxRowError * 100,
         maxNodeErrorPct: maxNodeError * 100,

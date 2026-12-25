@@ -366,10 +366,6 @@ class KFactorManager(
             busy.release(token)
             return error(error.message ?: "USB desconectado")
         }
-        mapRefusal(normalized, expectedSessionId)?.let {
-            busy.release(token)
-            return error(it)
-        }
         val adjustmentId = "KF-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}"
         onBusyChanged(true)
         update(
@@ -392,21 +388,23 @@ class KFactorManager(
     fun close() = executor.shutdownNow()
 
     /**
-     * Trava "Mapa K > 200 ⇒ Curva K ≤ 1,5": nenhum ponto SOBE acima do teto com o mapa alto ou não lido nesta
-     * conexão. Baixar é sempre permitido. Lê só o cache do mapa que o KWriteManager grava (nenhum quadro).
+     * Trava "Mapa K > 200 ⇒ Curva K ≤ 1,5": nenhum ponto SOBE acima de 1,5 com célula acima de 200. O Mapa K é
+     * relido na central agora (nunca o guardado); sem leitura, recusa. Baixar é sempre permitido e não lê o mapa.
      */
-    private fun mapRefusal(points: JSONArray, expectedSessionId: Long): String? {
-        val map = try { JSONObject(File(runtimeRoot, "k_map_cache.json").readText()) } catch (_: Exception) { null }
-        val maxCell = AutoRefinePolicy.maxMapCell(
-            map?.takeIf { it.optBoolean("sessionConfirmed") && it.optLong("sessionId", -1L) == expectedSessionId },
-        )
-        val ceiling = AutoRefinePolicy.ceilingRaw(maxCell)
+    private fun requireMapAllows(unit: Mp48SerialUnit, points: JSONArray) {
         val rises = (0 until points.length()).map { points.getJSONObject(it) }
-            .any { it.getInt("targetRaw") > maxOf(ceiling, it.getInt("currentRaw")) }
-        if (!rises) return null
-        return if (maxCell == null) {
-            "O Mapa K ainda não foi lido. Abra o Mapa K e tente de novo: sem ele a Curva K não sobe acima de 1,5. Nada foi gravado."
-        } else {
+            .any { it.getInt("targetRaw") > maxOf(AutoRefinePolicy.HIGH_MAP_CEILING_RAW, it.getInt("currentRaw")) }
+        if (!rises) return
+        val maxCell = try {
+            (0 until Mp48Protocol.MAP_ROWS).maxOf { row ->
+                val reply = unit.transaction(Mp48Protocol.readKRow(row), "trava: Mapa K linha ${row + 1}", 800, purgeBefore = false)
+                check(reply.ok && reply.status == Mp48Protocol.STATUS_ACK && reply.payload.size >= Mp48Protocol.MAP_COLUMNS)
+                reply.payload.take(Mp48Protocol.MAP_COLUMNS).maxOf { it.toInt() and 0xFF }
+            }
+        } catch (_: Exception) {
+            throw IllegalStateException("Não consegui ler o Mapa K agora: sem ele a Curva K não sobe acima de 1,5. Nada foi gravado.")
+        }
+        check(maxCell <= AutoRefinePolicy.HIGH_MAP_CELL) {
             "O Mapa K tem célula acima de 200: a Curva K não pode passar de 1,5. Nada foi gravado."
         }
     }
@@ -446,6 +444,7 @@ class KFactorManager(
                 }
                 val live = ecuBefore.copyOf()
                 initialHash = hash(live)
+                requireMapAllows(unit, points)
                 rememberAttempt(points)
 
                 repeat(points.length()) { pointPosition ->
