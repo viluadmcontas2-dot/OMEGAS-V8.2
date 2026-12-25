@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.PowerManager
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
@@ -30,6 +31,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.omegas.prohub.autocal.AutoCalJavascriptBridge
 import com.omegas.prohub.service.TelemetryForegroundService
 import com.omegas.prohub.web.HubJavascriptBridge
+import com.omegas.prohub.web.exportEventScript
 import com.omegas.prohub.web.PowerJavascriptBridge
 import com.omegas.prohub.web.V7JavascriptBridge
 import kotlinx.coroutines.CoroutineScope
@@ -100,14 +102,8 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri: Uri? ->
         if (uri == null) return@registerForActivityResult
-        runWithServiceAsync { svc ->
-            val result = JSONObject(svc.exportSession(uri, pendingSessionExportId))
-            pendingSessionExportId = ""
-            toast(
-                if (result.optBoolean("ok")) "Sessão exportada" else "Falha: ${result.optString("error")}",
-                !result.optBoolean("ok"),
-            )
-            refreshWebUi()
+        finishExport(uri, { "Sessão exportada" }) { svc ->
+            JSONObject(svc.exportSession(uri, pendingSessionExportId)).also { pendingSessionExportId = "" }
         }
     }
 
@@ -116,15 +112,33 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri: Uri? ->
         if (uri == null) return@registerForActivityResult
+        finishExport(uri, { "Resumo exportado (${(it.optLong("bytes", 0L) + 1023L) / 1024L} KB)" }) { svc ->
+            JSONObject(svc.exportSessionSummary(uri, pendingSummaryExportId)).also { pendingSummaryExportId = "" }
+        }
+    }
+
+    /** Exportações da tela Sessões: aviso na tela e evento 'omegas-export' {ok, name, error}. */
+    private fun finishExport(uri: Uri, done: (JSONObject) -> String, export: (TelemetryForegroundService) -> JSONObject) {
+        fun emit(ok: Boolean, error: String) {
+            val name = runCatching {
+                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            }.getOrNull().orEmpty()
+            val script = exportEventScript(ok, name, error)
+            runOnUiThread { if (::webView.isInitialized) webView.evaluateJavascript(script, null) }
+        }
+        if (service == null) emit(false, "Serviço ainda iniciando")
         runWithServiceAsync { svc ->
-            val result = JSONObject(svc.exportSessionSummary(uri, pendingSummaryExportId))
-            pendingSummaryExportId = ""
-            val kb = (result.optLong("bytes", 0L) + 1023L) / 1024L
-            toast(
-                if (result.optBoolean("ok")) "Resumo exportado ($kb KB)" else "Falha: ${result.optString("error")}",
-                !result.optBoolean("ok"),
-            )
-            refreshWebUi()
+            try {
+                val result = export(svc)
+                val ok = result.optBoolean("ok")
+                val error = if (ok) "" else result.optString("error")
+                toast(if (ok) done(result) else "Falha: $error", !ok)
+                emit(ok, error)
+                refreshWebUi()
+            } catch (error: Exception) {
+                emit(false, error.message ?: error.javaClass.simpleName)
+                throw error // o aviso "Falha: ..." continua sendo dado por runWithServiceAsync
+            }
         }
     }
 
