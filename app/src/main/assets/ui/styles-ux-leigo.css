@@ -634,52 +634,95 @@
 
 /* ---------- Tela Diagnóstico (somente leitura) ---------- */
 .nav-emoji { font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
-.diagnostico-screen.active { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
-.diagnostico-host { width: 100%; min-width: 0; }
-.diag-wrap { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
-.diag-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.diag-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.diagnostico-screen.active { display: flex; flex-direction: column; overflow: hidden; }
+.diagnostico-host { flex: 1 1 0; width: 100%; min-width: 0; min-height: 0; }
+.diag-wrap { position: relative; height: 100%; }
+
+/* Nina — resposta, 4 cartões e detalhes fechados. */
+.diag-answer { padding: clamp(6px, 1.6vh, 18px) 16px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); }
+.diag-answer h2 { margin: 0; font-size: clamp(19px, 4.6vh, 34px); line-height: 1.1; }
+.diag-answer p { margin: 4px 0 0; font-size: clamp(14px, 2.6vh, 19px); line-height: 1.25; }
+.diag-answer[data-level="ok"] { border-color: var(--ok); }
+.diag-answer[data-level="warn"] { border-color: var(--warn); }
+.diag-answer[data-level="warn"] h2 { color: var(--warn); }
+.diag-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.diag-sum-card { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); overflow-wrap: anywhere; }
+.diag-sum-card small { font-size: 12px; color: var(--muted); }
+.diag-sum-card b { font-size: clamp(14px, 2.6vh, 19px); line-height: 1.2; }
+.diag-sum-card span { font-size: clamp(12px, 2vh, 15px); line-height: 1.25; color: var(--muted); }
+.diag-sum-card b.diag-num { font-size: clamp(24px, 7vh, 72px); line-height: 1; }
+.diag-sum-card b.diag-num i { display: block; font-size: 12px; line-height: 1.1; font-style: normal; font-weight: 400; color: var(--muted); }
+.diag-tech > summary { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-weight: 700; cursor: pointer; }
+.diag-tech .diag-close, .diag-tech[open] .diag-open { display: none; }
+.diag-tech[open] .diag-close { display: inline; }
+
+/* Nina — tela larga: os cartões usam a altura que sobra, com letra maior. */
+@media (min-width: 1024px) and (min-height: 521px) {
+  .diag-wrap, .diag-wrap > [data-diag="top"] { display: flex; flex-direction: column; }
+  .diag-wrap > [data-diag="top"], .diag-summary { flex: 1 1 auto; }
+  .diag-sum-card { gap: 10px; padding: 16px; }
+  .diag-sum-card small { font-size: 16px; }
+  .diag-sum-card b { font-size: clamp(22px, 4vh, 34px); }
+  .diag-sum-card b.diag-num { font-size: clamp(56px, 12vh, 96px); }
+  .diag-sum-card span { font-size: clamp(16px, 2.6vh, 22px); }
+}
+
+/* Nina — detalhes abertos: ocupam a tela e passam por páginas (colunas), sem rolagem. */
+.diag-tech[open] { position: absolute; inset: 0; z-index: 5; background: var(--bg); }
+.diag-pages { position: absolute; inset: 50px 0 0; }
+.diag-view { position: absolute; inset: 0 0 50px; overflow: clip; }
+.diag-flow { height: 100%; column-count: 1; column-gap: 24px; column-fill: auto; overflow-wrap: anywhere; }
+.diag-pager { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.diag-pager button { min-height: 44px; min-width: 120px; border-radius: 10px; font-weight: 700; }
+.diag-page-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.diag-flow button, .diag-flow input { max-width: 100%; }
+.diag-flow header, .diag-flow h3, .diag-flow h4, .diag-flow thead { break-after: avoid; }
+.diag-flow .diag-item-head, .diag-flow .diag-item-meta, .diag-flow .diag-kpi, .diag-flow .diag-glossary-row, .diag-flow label, .diag-flow button, .diag-flow tr, .diag-flow p, .diag-flow header { break-inside: avoid; }
+.diag-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .diag-head-actions button { min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 700; }
-.diag-feedback { padding: 10px 14px; border: 1px solid #2c604c; border-radius: 10px; background: #10241d; color: #b7f5d8; font-size: 15px; font-weight: 600; }
-.diag-live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
-.diag-kpi { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.diag-feedback { margin-bottom: 8px; padding: 10px 14px; border: 1px solid #2c604c; border-radius: 10px; background: #10241d; color: #b7f5d8; font-size: 15px; font-weight: 600; }
+.diag-kpi { margin-bottom: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.diag-kpi small, .diag-kpi b, .diag-kpi span { display: block; }
 .diag-kpi small { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.diag-kpi b { font-size: 20px; color: var(--text); overflow-wrap: anywhere; }
+.diag-kpi b { font-size: 20px; }
 .diag-kpi span { font-size: 13px; color: var(--muted); line-height: 1.25; }
-.diag-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-.diag-card { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
-.diag-card-wide { grid-column: 1 / -1; }
-.diag-card > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; border-bottom: 1px solid var(--line-soft); padding-bottom: 6px; }
+.diag-card { margin-bottom: 12px; }
+.diag-card > header { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
 .diag-card > header h3 { margin: 0; font-size: 17px; }
 .diag-card > header span { font-size: 12px; color: var(--muted); }
-.diag-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
-.diag-item { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--surface-2); }
+.diag-list { list-style: none; margin: 0; padding: 0; }
+.diag-item { margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--surface-2); }
 .diag-item-muted { opacity: .82; }
-.diag-item-head { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.diag-item-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 14px; }
 .diag-item-head span { color: var(--muted); font-size: 12px; }
-.diag-item-cause { margin: 0; font-size: 14px; line-height: 1.3; color: var(--text); }
-.diag-item-meta { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.diag-item-cause { margin: 4px 0; font-size: 14px; line-height: 1.3; }
+.diag-item-meta { font-size: 12px; color: var(--muted); line-height: 1.3; margin-bottom: 6px; }
 .diag-change-val { font-size: 14px; color: #8ec2ff; }
 .diag-badge-ro { padding: 2px 8px; border-radius: 999px; background: #1d364d; color: #8ec2ff; font-size: 11px; font-weight: 700; }
 .diag-empty { font-size: 14px; color: var(--muted); line-height: 1.35; padding: 4px 0; }
-.diag-config-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; align-items: end; }
-.diag-config-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-.diag-config-form input { height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #0b1118; color: var(--text); font-size: 14px; min-width: 0; }
-.diag-config-form button { height: 40px; }
-.diag-glossary { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
-.diag-glossary-row { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); font-size: 13px; }
+.diag-config-form label { display: block; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+.diag-config-form input { display: block; width: 100%; height: 44px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #0b1118; color: var(--text); font-size: 14px; }
+.diag-config-form button { min-height: 44px; }
+.diag-glossary-row { margin-bottom: 8px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); font-size: 13px; }
+.diag-glossary-row b, .diag-glossary-row span { display: block; }
 .diag-glossary-row span { color: var(--muted); line-height: 1.25; }
-.diag-eq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
-.diag-subhead { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
-.diag-table-wrap { max-height: 220px; overflow-y: auto; border: 1px solid var(--line-soft); border-radius: 8px; }
-.diag-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-.diag-table th, .diag-table td { padding: 5px 7px; border-bottom: 1px solid var(--line-soft); text-align: left; }
-.diag-table th { background: var(--surface-2); color: var(--muted); position: sticky; top: 0; }
+.diag-subhead { margin: 8px 0 6px; font-size: 14px; color: var(--muted); }
+.diag-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.diag-table th, .diag-table td { padding: 5px 4px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+.diag-table th { background: var(--surface-2); color: var(--muted); }
 .diag-live-pair { padding: 8px 10px; border: 1px solid #2b4a6f; border-radius: 9px; background: #101b29; font-size: 13px; color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .diag-live-pair-wait { border-color: var(--line-soft); background: var(--surface-2); color: var(--muted); }
 .diag-conf-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .diag-conf-alta { background: #13392a; color: #7af0b8; border: 1px solid #25684c; }
 .diag-conf-media { background: #3b2d12; color: #ffd479; border: 1px solid #6b501e; }
 .diag-conf-baixa { background: #3a1d22; color: #ff9ca8; border: 1px solid #6a313a; }
+@media (max-height: 520px) {
+  .screen.diagnostico-screen { padding-block: 6px; }
+  .diag-summary { margin: 6px 0; gap: 6px; }
+  .diag-sum-card { padding: 6px 8px; }
+}
 
-
+/* Nina — Ferramentas › Outras: "Tudo que a central informa" aberta empurra os cartões de baixo (a página já rola). */
+/* A linha da grade tinha piso fixo de 150 px e não crescia com o conteúdo. */
+#toolAdvanced [data-group="outras"] .grp-grid { grid-auto-rows: max-content; }
+#toolAdvanced .derivado-nomes ul { max-height: none; }

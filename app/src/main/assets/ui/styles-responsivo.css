@@ -944,16 +944,3 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
     gap: 6px;
   }
 }
-
-/* Diagnóstico: evitar overflow horizontal em 360dp (elimina minmax(320px, 1fr)) */
-@media (max-width: 640px) {
-  .diag-panels,
-  .diag-eq-grid,
-  .diag-glossary {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .diag-live-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-}
