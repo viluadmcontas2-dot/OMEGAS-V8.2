@@ -983,13 +983,13 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
   .map-screen .page-intro { min-height: 0; margin: 0; padding: 0; gap: 8px; flex: none; flex-wrap: nowrap; align-items: center; }
   .map-screen .page-intro small, .map-screen .map-live-condition span { display: none; }
   .map-screen .page-intro h2 { margin: 0; font-size: 16px; line-height: 1.1; }
-  .map-screen .page-intro p { margin: 0; font-size: 11px; line-height: 1.2; }
-  .map-screen .source-status { min-height: 28px; padding: 0 8px; font-size: 11px; }
+  .map-screen .page-intro p { margin: 0; font-size: 12px; line-height: 1.2; }
+  .map-screen .source-status { min-height: 28px; padding: 0 8px; font-size: 12px; }
   .map-screen .map-workspace { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: minmax(0, 1fr); gap: 6px; }
   .map-screen .map-surface { padding: 4px; min-height: 0; }
   .map-screen .surface-toolbar { height: auto; padding: 0 0 2px; }
   .map-screen .surface-toolbar > div { display: flex; flex-wrap: nowrap; gap: 3px; width: 100%; }
-  .map-screen .surface-toolbar button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 3px; font-size: 10px; line-height: 1.1; }
+  .map-screen .surface-toolbar button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 3px; font-size: 12px; line-height: 1.1; }
   .map-screen .surface-toolbar button[hidden] { display: none; }
   #mapGrid.map-grid-host { flex: 1; min-height: 0; overflow: hidden; }
   #mapGrid .map-k-grid-with-axes { width: 100%; min-width: 0; height: 100%; grid-template-columns: 50px repeat(12, minmax(0, 1fr)); grid-template-rows: 18px repeat(12, minmax(0, 1fr)); gap: 1px; }
@@ -997,15 +997,15 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
   #mapGrid .map-axis-header, #mapGrid .map-axis-corner { padding: 0 !important; }
   #mapGrid .map-axis-corner small { display: none; }
   #mapGrid .map-axis-corner b { margin: 0; font-size: 7px; line-height: 1; white-space: normal; }
-  #mapGrid .map-axis-header b { margin: 0; font-size: 10px !important; line-height: 1 !important; }
+  #mapGrid .map-axis-header b { margin: 0; font-size: 12px !important; line-height: 1 !important; }
   #mapGrid .map-k-cell { padding: 0 !important; min-height: 0; }
-  #mapGrid .map-k-cell b { margin: 0; font-size: 11px !important; line-height: 1 !important; }
+  #mapGrid .map-k-cell b { margin: 0; font-size: 12px !important; line-height: 1 !important; }
   #mapGrid .technical-row-note { display: none; }
   .map-screen .map-editor-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 4px; padding: 5px 7px; min-height: 0; overflow: hidden; }
   .map-screen .map-editor-panel > * { grid-column: 1 / -1; margin: 0; }
   .map-screen .editor-heading small { display: none; }
   .map-screen .editor-heading h3 { margin: 0; font-size: 15px; }
-  .map-screen .map-editor-panel > .field-label { grid-column: auto; gap: 1px; font-size: 11px; }
+  .map-screen .map-editor-panel > .field-label { grid-column: auto; gap: 1px; font-size: 12px; }
   .map-screen .map-editor-panel .field-label input, .map-screen .map-editor-panel .field-label select { height: 40px; min-height: 40px; padding: 0 6px; font-size: 13px; }
   .map-screen .map-editor-panel .kbd-pencil { min-width: 32px; min-height: 40px; }
   .map-screen .map-editor-panel .nudge-row button { min-height: 44px; }
@@ -1022,6 +1022,7 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
   .map-screen .map-editor-panel.show-fine > :is(.map-shortcuts, .map-shortcut-summary) { display: none; }
   #mapGrid .map-k-grid-with-axes { grid-template-columns: 42px repeat(12, minmax(0, 1fr)); grid-template-rows: 14px repeat(12, minmax(0, 1fr)); }
   #mapGrid .map-axis-header b, #mapGrid .map-k-cell b { font-size: 9px !important; }
+  .map-screen .surface-toolbar button { font-size: 10px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .map-screen .map-editor-panel > .field-label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -1055,4 +1056,7 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 /* Lia: seis abas em 901–1150 px de largura; com 18 px "Diagnóstico" e "Ferramentas" ficavam cortadas. */
 @media (min-width: 901px) and (max-width: 1150px) and (orientation: landscape) {
   .app-shell .side-nav button span { font-size: 14px; }
+}
+@media (orientation: landscape) and (max-height: 820px) and (min-height: 421px) {
+  .map-screen .map-editor-panel .editor-heading span, .map-screen .map-editor-panel .field-label span { font-size: 12px; }
 }

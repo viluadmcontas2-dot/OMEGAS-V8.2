@@ -23,7 +23,7 @@ for (const [nome, vp] of Object.entries(VPS)) {
     try {
       // ---- navegação principal: 6 áreas; Sessões fica dentro de Ferramentas
       const rotulos = await page.locator('.side-nav button').allInnerTexts();
-      assert.deepEqual(rotulos.map(t => t.trim()), ['AutoCal', 'Refino', 'Ajuste local', 'Ajuste global', '🩺\nDiagnóstico', 'Ferramentas']);
+      assert.deepEqual(rotulos.map(t => t.trim()), ['AutoCal', 'Refino', 'Ajuste local', 'Ajuste global', 'Diagnóstico', 'Ferramentas']);
       for (const b of await page.locator('.side-nav button').all()) assert.ok((await b.boundingBox()).height >= 56, 'alvo da navegação ≥ 56 px');
 
       // ---- Ferramentas, sem central: tudo desligado, motivo escrito
