@@ -20,6 +20,16 @@ class AdvancedParamsStore {
         params = JSONObject(snapshot.optJSONObject("params")?.toString() ?: "{}")
     }
 
+    /**
+     * Fim da leitura: só ACRESCENTA ao que a mesma sessão já mostrou. O que foi gravado e lido de volta enquanto o resto
+     * era lido é mais novo que o snapshot e fica.
+     */
+    fun complete(session: Long, snapshot: JSONObject) = synchronized(lock) {
+        if (sessionId != session) return@synchronized update(session, snapshot)
+        val read = snapshot.optJSONObject("params") ?: return@synchronized
+        for (name in read.keys()) if (!params.has(name)) params.put(name, read.get(name))
+    }
+
     /** Troca só um vetor de 16 bits (leitura ao vivo na prévia ou readback confirmado). */
     fun replaceVector(session: Long, name: String, address: Int, words: IntArray, newTrigger: String) = synchronized(lock) {
         if (sessionId != session) {

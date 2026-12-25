@@ -211,7 +211,6 @@ class TelemetryForegroundService : Service() {
         refinementAutopilot = RefinementAutopilot(File(paths.runtimeRoot, "refinement_autopilot.json"))
         refinement = RefinementCycle(equivalence, refinementJournal, refinementAutopilot)
         stallWatch = StallWatch(File(paths.runtimeRoot, "stall_watch.json"))
-        com.omegas.prohub.autocal.LabCatalog.enabled = File(getExternalFilesDir(null), "lab/obd.enabled").exists()
         eqLearner = com.omegas.prohub.autocal.EquivalenceLearner(File(paths.runtimeRoot, "equivalence_learner.json"))
         val documentsMirror = DocumentsSessionMirror(this)
         sessionRecorder = SessionRecorder(paths, settings, documentsMirror)
@@ -1432,7 +1431,10 @@ class TelemetryForegroundService : Service() {
                 if (ticket.parameters) {
                     // Uma tentativa por conexão; falha não vira repetição periódica.
                     try {
-                        val parameters = parameterReader.readOnce("AUTO_START")
+                        // Anti-apagão e núcleo aparecem na tela sem esperar pelo resto da leitura.
+                        val parameters = parameterReader.readOnce("AUTO_START") { principal ->
+                            if (sameSession()) advancedParams.update(ticket.session, principal)
+                        }
                         if (sameSession()) {
                             sessionRecorder.record("param_snapshot", "ecu_params", parameters, force = true)
                             // Calibração do nível (tipo, 4 referências, filtro, LEDs), só leitura, a cada conexão e reconexão.
@@ -1442,7 +1444,7 @@ class TelemetryForegroundService : Service() {
                                     .put("trigger", "AUTO_START"),
                                 force = true,
                             )
-                            advancedParams.update(ticket.session, parameters)
+                            advancedParams.complete(ticket.session, parameters)
                             val cachedCurve = kFactor.cachedCurveJson()
                             extractKCurvePair(cachedCurve)?.let { (factors, axis) ->
                                 diagnostico.updateKCurveReadOnly(factors, axis, cachedCurve.optString("hash"))
