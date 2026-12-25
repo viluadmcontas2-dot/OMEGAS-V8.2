@@ -399,6 +399,7 @@ class TelemetryForegroundService : Service() {
         )
         // Volta à gasolina por pressão baixa (TEMPO_RITORNO_BENZINA + tabela RIF/COEFF_PRESS_DIFF): só por toque do dono, um toque = ler → gravar → reler.
         voltaGasolinaWriter = com.omegas.prohub.autocal.VoltaGasolinaWriter(
+            undoFile = File(paths.runtimeRoot, "volta_gasolina_undo.json"),
             serial = recordingSerial,
             record = { type, data -> sessionRecorder.record(type, "volta_gasolina", data, force = true) },
             onRead = { session, name, address, values, trigger ->

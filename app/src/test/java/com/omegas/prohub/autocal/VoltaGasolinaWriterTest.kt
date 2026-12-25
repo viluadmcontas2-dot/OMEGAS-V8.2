@@ -17,22 +17,28 @@ class VoltaGasolinaWriterTest {
         val rif = VoltaGasolinaCore.table(1250, 1500).rif.copyOf()
         val coeff = VoltaGasolinaCore.table(1250, 1500).coeff.copyOf()
         var nakWrites = false
+        @Volatile var session = 7L
+        @Volatile var connected = true
+        var dropAtWrite = Int.MAX_VALUE
+        var writes = 0
         val frames = CopyOnWriteArrayList<String>()
         val classes = CopyOnWriteArrayList<Mp48WorkClass>()
         private fun hex(b: ByteArray) = b.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
-        override fun isConnected() = true
-        override fun currentSessionId() = 7L
+        override fun isConnected() = connected
+        override fun currentSessionId() = session
         override fun transaction(request: ByteArray, reason: String, timeoutMs: Int, purgeBefore: Boolean, expectedSessionId: Long, workClass: Mp48WorkClass, telemetryAfter: Boolean): UsbProtocolReply = handle(request)
         override fun <T> unit(reason: String, expectedSessionId: Long, workClass: Mp48WorkClass, telemetryAfter: Boolean, waitTimeoutMs: Long, block: (Mp48SerialUnit) -> T): T {
             classes += workClass
             return block(object : Mp48SerialUnit {
-                override val sessionId = 7L
+                override val sessionId = session
                 override fun transaction(request: ByteArray, reason: String, timeoutMs: Int, purgeBefore: Boolean) = handle(request)
             })
         }
         private fun ok(request: ByteArray, p: ByteArray) = UsbProtocolReply(ok = true, status = 0x53, payload = p, request = request, rawResponse = request + byteArrayOf(0x53, p.size.toByte()) + p)
         private fun words(v: IntArray) = ByteArray(v.size * 2) { i -> ((v[i / 2] shr (8 * (i % 2))) and 0xFF).toByte() }
         private fun handle(request: ByteArray): UsbProtocolReply {
+            if (!connected) return UsbProtocolReply(ok = false, status = -1, request = request, error = "sem cabo")
+            if (request[0].toInt() == 0x14 && ++writes >= dropAtWrite) { connected = false; return UsbProtocolReply(ok = false, status = -1, request = request, error = "sem cabo") }
             frames += hex(request)
             val r = IntArray(request.size) { request[it].toInt() and 0xFF }
             return when {
@@ -52,8 +58,9 @@ class VoltaGasolinaWriterTest {
         val records = CopyOnWriteArrayList<JSONObject>()
     }
 
-    private fun writer(serial: FakeSerial, sink: Sink) = VoltaGasolinaWriter(
+    private fun writer(serial: FakeSerial, sink: Sink, file: java.io.File? = null) = VoltaGasolinaWriter(
         serial = serial,
+        undoFile = file,
         record = { _, d -> sink.records += d },
         onRead = { _, name, _, values, trigger -> sink.reads += "$name:${values.toList()}:$trigger" },
     )
@@ -161,5 +168,58 @@ class VoltaGasolinaWriterTest {
         assertEquals("NOT_ACKED", s.getString("outcome"))
         assertFalse(s.getString("message").contains("Gravado"))
         assertEquals(0, serial.tempo)
+    }
+
+    /** Cabo solta no meio dos 30 quadros e volta noutra sessão. */
+    private fun tabelaMisturada(file: java.io.File? = null): Pair<FakeSerial, VoltaGasolinaWriter> {
+        val serial = FakeSerial(0).also { it.dropAtWrite = 12 }
+        val w = writer(serial, Sink(), file)
+        w.apply("""{"acao":"pressao","mbar":1300}""")
+        assertEquals("READBACK_FAILED", waitDone(w).getString("outcome"))
+        serial.connected = true; serial.session = 8L; serial.dropAtWrite = Int.MAX_VALUE
+        return serial to w
+    }
+    private val antiga = VoltaGasolinaCore.table(1250, 1500)
+    private fun desfazer(w: VoltaGasolinaWriter): String { assertTrue(w.apply("""{"acao":"desfazer"}""").getBoolean("ok")); return waitDone(w).getString("outcome") }
+
+    @Test fun `cabo solto no meio - depois de reconectar o Desfazer volta a tabela de antes`() {
+        val (serial, w) = tabelaMisturada()
+        assertFalse(serial.rif.contentEquals(antiga.rif))
+        assertTrue(JSONObject(w.statusJson()).getJSONObject("undo").getBoolean("available"))
+        assertEquals("CONFIRMED", desfazer(w))
+        assertEquals(antiga.rif.toList(), serial.rif.toList())
+        assertEquals(antiga.coeff.toList(), serial.coeff.toList())
+    }
+
+    @Test fun `a tabela de antes sobrevive ao app fechar`() {
+        val file = java.io.File.createTempFile("volta", ".json").also { it.delete(); it.deleteOnExit() }
+        val (serial, _) = tabelaMisturada(file)
+        assertEquals("CONFIRMED", desfazer(writer(serial, Sink(), file)))
+        assertEquals(antiga.rif.toList(), serial.rif.toList())
+    }
+
+    @Test fun `noutra sessao com outros valores na central o Desfazer nao grava por cima`() {
+        val (serial, w) = tabelaMisturada()
+        serial.rif[14] = 999 // não é o de antes nem o que o app mandou
+        serial.frames.clear()
+        assertEquals("INCONSISTENT", desfazer(w))
+        assertTrue(serial.frames.none { it.startsWith("14") })
+    }
+
+    @Test fun `mudar a espera nao apaga a tabela de antes que ficou pela metade`() {
+        val (serial, w) = tabelaMisturada()
+        w.apply("""{"acao":"espera","segundos":2}"""); waitDone(w)
+        assertEquals("CONFIRMED", desfazer(w))
+        assertEquals(antiga.rif.toList(), serial.rif.toList())
+        assertEquals(0, serial.tempo)
+    }
+
+    @Test fun `Salvo e conferido nao reaparece depois de trocar o cabo`() {
+        val serial = FakeSerial(2)
+        val w = writer(serial, Sink())
+        w.apply("""{"acao":"desligar"}""")
+        assertEquals("CONFIRMED", waitDone(w).getString("outcome"))
+        serial.session = 8L
+        assertEquals("IDLE", JSONObject(w.statusJson()).getString("state"))
     }
 }
