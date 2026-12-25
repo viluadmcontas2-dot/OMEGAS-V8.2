@@ -445,6 +445,12 @@ class EquivalenceLedger(private val file: File? = null, private val clock: () ->
         return result
     }
 
+    /** A condição de gasolina que mais destrava o GNV guardado ([NextLearningStep]); a tela só mostra o JSON. */
+    fun nextStep(): JSONObject {
+        val (petrolCopy, gasCopy) = synchronized(lock) { petrol.toList() to gas.toList() }
+        return NextLearningStep.next(petrolCopy, gasCopy)
+    }
+
     /** Todos os casamentos com gasolina própria, grupos locais incluídos (diagnóstico e evidência do ajuste local). */
     fun allPairs(): List<EvidencePair> {
         val (petrolCopy, gasCopy) = synchronized(lock) { petrol.toList() to gas.toList() }
