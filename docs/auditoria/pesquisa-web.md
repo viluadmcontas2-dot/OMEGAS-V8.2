@@ -63,7 +63,7 @@ Caminhos curtos: `ui/` = `app/src/main/assets/ui/`, `kt/` = `app/src/main/java/c
 ### 10. O que já está bom — IGNORAR
 - WebView com ponte: só carrega o que vem no app, bloqueia o resto (`kt/MainActivity.kt:427-477`). Atende o [guia de pontes nativas](https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges) (não expor a ponte a conteúdo de fora).
 - "Desligado: o motor falha até apagar" (`volta-gasolina.js`) bate com o manual Landi: sem retorno automático, "the engine will run irregularly until it cuts out".
-- Curva K com cópia antes e Restaurar (`ui/screens/curve.js:248-270`): 1 toque basta ali.
+- "Curva K toda em 1,0" **na tela Ajuste global** tem cópia antes (`ui/screens/curve.js:248`). O botão igual na tela AutoCal não tem (tabela abaixo, linha 8).
 
 ## Respostas curtas às 5 perguntas
 
@@ -71,7 +71,41 @@ Caminhos curtos: `ui/` = `app/src/main/assets/ui/`, `kt/` = `app/src/main/java/c
 2. **Normas:** INMETRO no item 8. A ECE R110 trata de peças e instalação; não sustento nenhuma frase do app com ela.
 3. **Android:** itens 6, 7 e 10. `compileSdk`/`targetSdk` 35, `minSdk` 26 (`app/build.gradle.kts`).
 4. **Clareza:** itens 5 e 9. [W3C COGA](https://www.w3.org/TR/coga-usable/) apoia o que o projeto já faz: frases curtas, voz ativa, Desfazer. [NHTSA 2013](https://www.govinfo.gov/content/pkg/FR-2013-04-26/pdf/2013-09883.pdf): olhadas de até 2 s, 12 s no total (voluntário). Não medi tempo de olhada.
-5. **Desfazer ou confirmar:** 1 toque + Desfazer está certo quando o Desfazer existe. Insuficiente nos itens 1 e 2.
+5. **Desfazer ou confirmar:** 1 toque + Desfazer está certo quando o Desfazer existe. Insuficiente nos itens 1 e 2 e nas linhas marcadas na tabela abaixo.
+
+## Pergunta 5: tudo que grava na central
+
+Lido no código (`2b9ff56`), não testado em central. `ui/` e `kt/` como acima; `Manager` = `kt/autocal/AutoCalNativeActionManager.kt`.
+**Cópia** = valor de antes guardado. **Volta** = leitura de volta. **Desfazer** = há botão.
+
+| # | Ação (onde toca) | Cópia antes | Volta | Desfazer |
+|---|---|---|---|---|
+| 1 | Mapa K manual (`ui/screens/map.js:719`) | Arquivo (`kt/calibration/KWriteManager.kt:367`); o app não restaura | Sim (`:564`) | **Não** |
+| 2 | Mapa K pelo Refino (`ui/core/map-fix.js:83`) | Arquivo (idem) | Sim | Sim (`map-fix.js:83-86`) |
+| 3 | Curva K manual (`ui/screens/curve.js:866`) | **Não** automática (`kt/calibration/KFactorManager.kt:381`); só "Guardar backup" | Sim (`:484,548`) | **Não** (só restaurar backup guardado) |
+| 4 | Restaurar backup da Curva K (`curve.js:300`) | **Não** da curva atual | Sim | **Não** |
+| 5 | Curva K pelo Refino (`ui/screens/refino.js:519`) | Diário (antes/depois) | Sim | Sim (`refino.js:155`) |
+| 6 | Curva K → Mapa K (`map.js:719` + `ui/core/balance-runner.js:33`) | Só o mapa, em arquivo | Sim, nas 2 etapas | **Não** |
+| 7 | Curva K em 1,0, Ajuste global (`curve.js:246`) | Sim (`:248`) | Sim | Restaurar backup |
+| 8 | Curva K em 1,0, AutoCal (`ui/screens/autocal-cockpit.js:774`) | **Não** (`Manager:534`) | Sim | **Não** |
+| 9 | AutoMatch manual (`autocal-cockpit.js:761`) | **Não** | Sim (curva, `Manager:896`) | **Não** (não testei se o Refino oferece) |
+| 10 | Reaprender GNV / gasolina (`autocal-cockpit.js:763-764`) | **Não** | Sim | **Não** |
+| 11 | Recomeçar tudo (`autocal-cockpit.js:775`) | **Não** | Sim | **Não** |
+| 12 | Apagar ponto ou zona (`autocal-cockpit.js:2028,2080`) | **Não** | Sim (`Manager:625-637`) | **Não** |
+| 13 | **Filtro de giro baixo: apaga SEM TOQUE** (`autocal-cockpit.js:1077-1106`) | **Não** | Sim | **Não** |
+| 14 | Pausar / retomar aprendizado (`kt/autocal/AutoCalJavascriptBridge.kt:137`) | Não precisa | Sim | O mesmo botão |
+| 15 | Religar aprendizado após reset (automático; a regra manda) | Não precisa | Sim | Não precisa |
+| 16 | Anti-apagão liga/desliga (`kt/autocal/AntiStalloFlagWriter.kt:59`) | Na memória (`:199`) | Sim | Sim (`ui/components/advanced.js:421`) |
+| 17 | 5 números do anti-apagão (`kt/autocal/AntiStalloParamsWriter.kt:119`) | Na memória (`:267`) | Sim | Sim (`advanced.js:818`) |
+| 18 | Volta à gasolina (`kt/autocal/VoltaGasolinaWriter.kt:79`) | Na memória (`:167`) | Sim | Sim (`advanced.js:993`) |
+| 19 | Preferências da central (`ui/core/autocal-preferencias.js:121`) | Valor anterior na tela | Sim (`:124`) | Sim (`:155`) |
+| 20 | Faixas de giro do Mapa K (`ui/screens/map-rpm-bins.js:146`, 2 toques) | Na memória (`kt/autocal/KRpmBinsWriter.kt:218`) | Sim | **Não há botão** na tela |
+
+Sem botão na tela (a ponte aceita): encerrar AutoCal/AutoMatch e a sonda de escrita (`AutoCalJavascriptBridge.kt:186,217`).
+
+**O Desfazer das linhas 16-18 vive só na memória e na mesma conexão do cabo:** tirou o cabo ou fechou o app, some. A tela não avisa isso antes (não achei a frase).
+
+**Linha 13 é conflito com a trava "O app nunca grava sozinho"** (`docs/REGRAS-DO-DONO.md:14`). Vem ligada em 1000 giros (`ui/core/autocal-preferencias.js:12`), pode ser desligada, e o código diz que foi pedida pelo dono (`ui/core/low-rpm-filter.js:4`). Apaga pontos aprendidos, não a calibração. Testes `filtro-rpm-baixo` (18) e `limpar-pontos` (16) passam. Só o dono resolve: ou a regra ganha esta exceção, ou o filtro passa a perguntar.
 
 ## O que NÃO verifiquei
 
