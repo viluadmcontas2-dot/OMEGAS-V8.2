@@ -3,7 +3,7 @@
   // Faixas de rotação do mapa K (12 bins de RPM = vetor GIRI_PER_K 0x003D), editáveis como no software original Landi
   // ("Modify map refs."). Fluxo SEMPRE em 2 toques do dono: Conferir (lê a central e mostra antes → depois, NÃO grava) e
   // Gravar na central (só com o token da conferência; o nativo manda um "14 3D 00 <índice> lo hi soma" por coluna mudada,
-  // cada um com ACK, e relê). Nada aqui grava sozinho, em laço ou por relógio: o único relógio só LÊ o status.
+  // cada um com ACK, e relê). Nada aqui grava sozinho, em laço ou por relógio: o status é lido a cada evento do agendador do app, sem relógio próprio.
   const ns = root.OmegasUi = root.OmegasUi || {};
   const COUNT = 12, MIN_FIRST = 500, MAX_FIRST = 2000, MAX_LAST = 8000, MIN_GAP = 100, STEP = 50;
   const FACTORY = [850, 1350, 1850, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500];
@@ -45,7 +45,8 @@
     constructor(doc, bridge) {
       this.doc = doc; this.bridge = bridge;
       this.read = null; this.draft = null; this.source = 'PADRAO';
-      this.phase = 'idle'; this.token = null; this.message = ''; this.timer = null;
+      this.phase = 'idle'; this.token = null; this.message = ''; this.level = '';
+      this.off = null; this.statusOff = null; this.target = null; this.previous = null; this.outcome = null; this.lost = false;
     }
     has(n) { return !!this.bridge && typeof this.bridge[n] === 'function'; }
     mount() {
@@ -53,18 +54,19 @@
       if (!host || this.doc.getElementById('rpmBinsCard')) return;
       const box = this.doc.createElement('details');
       box.id = 'rpmBinsCard'; box.className = 'rpm-bins-card grp-card';
-      box.innerHTML = '<summary><b>🧭 Faixas de rotação do mapa (RPM)</b> <span id="rpmBinsSource"></span></summary>' +
-        '<p class="rpm-bins-why">Cada coluna controla uma faixa do motor: <b>lenta</b> (parado), <b>saída</b> (1ª), <b>retomada</b>, <b>cruzeiro</b> e <b>alta</b>. ' +
-        'O preset <b>208 1.0</b> concentra 4 colunas abaixo de 1.200 rpm (77,5% do tempo real). ' +
+      box.innerHTML = '<summary><b>🧭 Faixas de giro do motor</b> <span id="rpmBinsSource"></span> <small>(toque aqui para fechar)</small></summary>' +
+        '<p class="rpm-bins-why">Cada coluna é uma faixa de giro: <b>lenta</b> (parado), <b>saída</b> (1ª), <b>retomada</b>, <b>cruzeiro</b> e <b>alta</b>. ' +
         '<b>Nada grava sozinho: toque em Conferir e depois em Gravar.</b></p>' +
         '<div id="rpmBinsGrid" class="rpm-bins-grid"></div>' +
-        '<p id="rpmBinsMsg" class="rpm-bins-msg" role="status"></p>' +
+        '<div class="rpm-bins-foot"><p id="rpmBinsMsg" class="rpm-bins-msg" role="status"></p>' +
         '<div class="inline-actions rpm-bins-actions">' +
-        '<button type="button" class="secondary" id="rpmBinsPreset208">Preset 208 1.0</button>' +
+        '<button type="button" class="secondary" id="rpmBinsPreset208">Sugestão 208 1.0</button>' +
         '<button type="button" class="secondary" id="rpmBinsFactory">Padrão fábrica</button>' +
         '<button type="button" class="secondary" id="rpmBinsCancel">Cancelar</button>' +
         '<button type="button" class="primary" id="rpmBinsCheck">Conferir</button>' +
-        '<button type="button" class="primary" id="rpmBinsWrite" hidden>Gravar na central</button></div>';
+        '<button type="button" class="primary" id="rpmBinsWrite" hidden>Gravar na central</button>' +
+        '<button type="button" class="secondary" id="rpmBinsUndo" hidden>Desfazer (voltar às de antes)</button>' +
+        '<span class="rpm-bins-note">Mudar as faixas muda o gás em cada giro. O Mapa K continua com os mesmos números.</span></div></div>';
       (host.querySelector('.map-workspace') || host).appendChild(box);
       box.addEventListener('toggle', () => { if (box.open) this.readNow(); });
       box.addEventListener('click', ev => this.onClick(ev));
@@ -81,19 +83,40 @@
         }
       } catch (_) {}
     }
+    say(message, level = '') { this.message = message; this.level = level; }
     readNow() {
-      if (!this.has('getKRpmBinsStatus')) { this.message = 'Indisponível nesta versão.'; this.render(); return; }
+      if (!this.has('getKRpmBinsStatus')) { this.say('Indisponível nesta versão.'); this.render(); return; }
+      this.statusOff = this.statusOff || root.OmegasApp?.scheduler?.addHook('status', () => this.checkCable()) || null;
+      if (this.checkCable()) return;
       if (this.has('readKRpmBins')) parse(this.bridge.readKRpmBins());
-      this.watch(8);
+      this.watch();
     }
-    /** Só LÊ o status por alguns segundos (nunca grava). */
-    watch(seconds) {
-      clearInterval(this.timer);
-      let left = seconds * 2;
-      this.timer = setInterval(() => { this.pull(); if (--left <= 0 || (this.phase !== 'checking' && this.phase !== 'writing' && this.read)) clearInterval(this.timer); }, 500);
+    /** Só LÊ o status, a cada evento rápido do agendador (nunca grava). Solta o gancho quando não há o que esperar. */
+    watch() {
+      this.unwatch();
+      this.off = root.OmegasApp?.scheduler?.addHook('fast', () => this.pull()) || null;
       this.pull();
     }
+    unwatch() { if (this.off) this.off(); this.off = null; }
+    /** Cabo solto: as faixas na tela deixam de valer. Devolve true enquanto não há cabo; na volta, relê sozinho. */
+    checkCable() {
+      if (root.OmegasApp?.api?.status?.()?.usbConnected !== false) {
+        if (this.lost) { this.lost = false; if (this.doc.getElementById('rpmBinsCard')?.open) this.readNow(); }
+        return false;
+      }
+      if (!this.lost) {
+        const writing = this.phase === 'writing';
+        this.lost = true; this.unwatch();
+        this.read = null; this.draft = null; this.token = null; this.previous = null; this.phase = 'idle';
+        this.say(writing
+          ? 'O cabo soltou durante a gravação. Não dá para saber se gravou. Ligue o cabo e confira as faixas.'
+          : 'Cabo solto. Conecte o cabo da central para ver as faixas.', 'error');
+        this.render();
+      }
+      return true;
+    }
     pull() {
+      if (this.checkCable()) return;
       const s = parse(this.bridge.getKRpmBinsStatus());
       if (Array.isArray(s.rpmBins) && s.rpmBins.length === COUNT) {
         const fresh = !this.read || this.read.join() !== s.rpmBins.join();
@@ -103,61 +126,72 @@
         if (this.source === 'CENTRAL' && (fresh || prevSource !== 'CENTRAL')) this.notifyMapScreen();
       }
       if (this.phase === 'checking' && s.state === 'READY' && s.token) {
-        this.token = s.token; this.phase = 'ready';
+        this.token = s.token; this.phase = 'ready'; this.target = s.after.slice();
         const ch = (s.changed || []).map(i => 'coluna ' + (i + 1) + ': ' + num(s.before[i]) + ' → ' + num(s.after[i]) + ' rpm');
-        this.message = 'Conferido com a central. Vai mudar: ' + ch.join(' · ') + '. Toque em Gravar na central para confirmar.';
-      } else if (this.phase === 'checking' && s.state === 'ERROR') { this.phase = 'idle'; this.message = s.message || 'Não consegui ler a central.'; }
-      else if (this.phase === 'writing' && s.state === 'DONE') {
-        this.phase = 'done'; this.token = null;
-        this.message = s.outcome === 'CONFIRMED' ? 'Pronto. A central aceitou e as 12 faixas conferem.' : (s.message || 'Não consegui conferir. Olhe os valores.');
-        if (Array.isArray(s.readback)) {
-          this.read = s.readback.slice();
-          this.draft = this.read.slice();
-          if (s.outcome === 'CONFIRMED') { this.source = 'CENTRAL'; this.notifyMapScreen(); }
+        this.say('Conferido com a central. Vai mudar: ' + ch.join(' · ') + '. Toque em Gravar na central para confirmar.');
+      } else if (this.phase === 'checking' && s.state === 'ERROR') { this.phase = 'idle'; this.say(s.message || 'Não consegui ler a central.', 'error'); }
+      else if (this.phase === 'writing' && (s.state === 'DONE' || s.state === 'ERROR')) {
+        this.phase = 'done'; this.token = null; this.outcome = s.outcome || 'ERROR';
+        const back = Array.isArray(s.readback) && s.readback.length === COUNT ? s.readback : null;
+        if (back) { this.read = back.slice(); this.draft = back.slice(); }
+        // "Gravado" só com a leitura de volta igual ao pedido (não basta a central dizer que aceitou).
+        if (this.outcome === 'CONFIRMED' && back && back.join() === this.target.join()) {
+          this.say('Gravado e conferido: a central leu de volta as 12 faixas iguais.');
+          this.source = 'CENTRAL'; this.notifyMapScreen();
+        } else {
+          this.say((this.outcome !== 'CONFIRMED' && s.message) || 'Não consegui confirmar: a central não leu de volta o que foi pedido. Confira as faixas.', 'error');
         }
       }
+      if (this.phase !== 'checking' && this.phase !== 'writing' && this.read) this.unwatch();
       this.render();
     }
+    check() {
+      if (!this.read || this.source !== 'CENTRAL' || !this.draft || validateBins(this.draft)) return;
+      const ch = changesOf(this.read, this.draft);
+      if (!Object.keys(ch).length) { this.say('Nada mudou: a central já está com essas faixas.'); this.render(); return; }
+      const r = parse(this.bridge.prepareKRpmBins(JSON.stringify(ch)));
+      if (r.ok === false) { this.say(r.error || 'Não consegui conferir.', 'error'); this.render(); return; }
+      this.phase = 'checking'; this.say('Conferindo com a central… (nada é gravado agora)'); this.watch();
+    }
     onClick(ev) {
-      const t = ev.target.closest('button'); if (!t) return;
+      const t = ev.target.closest('button'); if (!t || t.disabled) return;
       const idx = t.dataset.col !== undefined ? Number(t.dataset.col) : -1;
-      if (idx >= 0 && this.draft) {
+      const prepare = (bins, message) => { this.draft = bins.slice(); this.phase = 'idle'; this.token = null; this.say(message); this.render(); };
+      if (idx > 0 && this.draft) {
         this.draft[idx] += t.dataset.dir === 'up' ? STEP : -STEP;
-        this.phase = 'idle'; this.token = null; this.message = ''; this.render(); return;
+        prepare(this.draft, ''); return;
       }
-      if (t.id === 'rpmBinsPreset208') {
-        this.draft = PRESET_208.slice();
-        this.phase = 'idle';
-        this.token = null;
-        this.message = 'Preset Peugeot 208 1.0 preparado (4 colunas abaixo de 1.200 rpm). Toque em Conferir para validar com a central.';
-        this.render();
+      if (t.id === 'rpmBinsPreset208') prepare(PRESET_208, 'Sugestão para o 208 1.0 preparada (4 colunas abaixo de 1.200 rpm). Toque em Conferir para comparar com a central.');
+      if (t.id === 'rpmBinsFactory') prepare(FACTORY, '');
+      if (t.id === 'rpmBinsCancel') {
+        if (this.has('cancelKRpmBins')) this.bridge.cancelKRpmBins();
+        this.unwatch();
+        this.draft = this.read ? this.read.slice() : null; this.phase = 'idle'; this.token = null; this.say('Cancelado. Nada novo foi enviado à central.'); this.render();
       }
-      if (t.id === 'rpmBinsFactory') { this.draft = FACTORY.slice(); this.phase = 'idle'; this.token = null; this.message = ''; this.render(); }
-      if (t.id === 'rpmBinsCancel') { if (this.has('cancelKRpmBins')) this.bridge.cancelKRpmBins(); this.draft = this.read ? this.read.slice() : null; this.phase = 'idle'; this.token = null; this.message = 'Cancelado. Nada foi gravado.'; this.render(); }
-      if (t.id === 'rpmBinsCheck') {
-        if (!this.read || !this.draft || validateBins(this.draft)) return;
-        const ch = changesOf(this.read, this.draft);
-        if (!Object.keys(ch).length) { this.message = 'Nada mudou.'; this.render(); return; }
-        const r = parse(this.bridge.prepareKRpmBins(JSON.stringify(ch)));
-        if (r.ok === false) { this.message = r.error || 'Não consegui conferir.'; this.render(); return; }
-        this.phase = 'checking'; this.message = 'Conferindo com a central… (nada é gravado agora)'; this.watch(10);
-      }
+      if (t.id === 'rpmBinsCheck') this.check();
+      // Desfazer usa o mesmo caminho: prepara as faixas de antes; só grava no toque em "Gravar na central".
+      if (t.id === 'rpmBinsUndo' && this.previous) { prepare(this.previous, ''); this.check(); }
       if (t.id === 'rpmBinsWrite' && this.phase === 'ready' && this.token) {
+        const before = this.read.slice();
+        this.phase = 'writing'; this.say('Gravando e conferindo…'); // antes da chamada: toque duplo não repete
         const r = parse(this.bridge.confirmKRpmBins(this.token));
-        if (r.ok === false) { this.message = r.error || 'Não gravou.'; this.phase = 'idle'; this.render(); return; }
-        this.phase = 'writing'; this.message = 'Gravando e conferindo…'; this.watch(12);
+        this.token = null;
+        if (r.ok === false) { this.say(r.error || 'A central recusou. Confira as faixas.', 'error'); this.phase = 'idle'; this.render(); return; }
+        this.previous = before; this.watch();
       }
     }
     render() {
       const grid = this.doc.getElementById('rpmBinsGrid'); if (!grid) return;
       const src = this.doc.getElementById('rpmBinsSource');
       if (src) src.textContent = this.read ? (this.source === 'CENTRAL' ? '· lidas da central' : '· padrão (ainda não lidas)') : '';
+      const writing = this.phase === 'writing';
+      const unread = !this.read || this.source !== 'CENTRAL';
       const v = this.draft;
       if (!v) {
         if (grid.dataset.empty !== '1') {
           grid.dataset.empty = '1';
-          grid.innerHTML = '<span>Lendo as faixas da central…</span>';
         }
+        grid.innerHTML = '<span>' + (this.lost ? 'Sem leitura: cabo solto.' : 'Lendo as faixas da central…') + '</span>';
       } else {
         const existing = grid.querySelectorAll ? grid.querySelectorAll('.rpm-bin') : [];
         if (existing.length === COUNT && grid.dataset.empty !== '1') {
@@ -188,11 +222,16 @@
           }).join('');
         }
       }
+      for (const b of grid.querySelectorAll?.('button') || []) b.disabled = writing || b.dataset.col === '0'; // a coluna 1 é o piso
       const problem = v ? validateBins(v) : null;
       const msg = this.doc.getElementById('rpmBinsMsg');
-      if (msg) { msg.textContent = problem || this.message; msg.dataset.level = problem ? 'error' : ''; }
+      const why = unread && !this.lost && v ? 'Ainda não li as faixas da central. Ligue o cabo e abra de novo.' : '';
+      if (msg) { msg.textContent = problem || why || this.message; msg.dataset.level = problem ? 'error' : this.level; }
+      for (const id of ['rpmBinsPreset208', 'rpmBinsFactory', 'rpmBinsCancel']) { const b = this.doc.getElementById(id); if (b) b.disabled = writing; }
+      const undo = this.doc.getElementById('rpmBinsUndo');
+      if (undo) undo.hidden = !(this.phase === 'done' && this.previous && this.read && (this.outcome === 'PARTIAL' || this.previous.join() !== this.read.join()));
       const check = this.doc.getElementById('rpmBinsCheck'); const write = this.doc.getElementById('rpmBinsWrite');
-      if (check) check.disabled = !v || !!problem || this.phase === 'checking' || this.phase === 'writing' || !this.has('prepareKRpmBins');
+      if (check) check.disabled = !v || unread || !!problem || this.phase === 'checking' || writing || !this.has('prepareKRpmBins');
       if (write) { write.hidden = this.phase !== 'ready'; write.disabled = this.phase !== 'ready'; }
     }
   }
