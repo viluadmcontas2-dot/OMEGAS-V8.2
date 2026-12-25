@@ -264,15 +264,14 @@ class MainActivity : AppCompatActivity() {
         if (connectGranted) {
             serviceOrNull()?.ensureObdStarted()
         } else {
-            toast("Permissão Bluetooth (conectar/buscar) negada; o app seguirá apenas com a central MP48")
+            toast("Permissão do Bluetooth negada; o app seguirá apenas com a central MP48")
         }
         refreshWebUi()
     }
 
     fun hasBluetoothPermissions(): Boolean {
         if (Build.VERSION.SDK_INT < 31) return true
-        return checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED &&
-            checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        return checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
     }
 
     fun requestBluetoothPermissions() = runOnUiThread {
@@ -284,12 +283,7 @@ class MainActivity : AppCompatActivity() {
             serviceOrNull()?.ensureObdStarted()
             return@runOnUiThread
         }
-        bluetoothPermissionsLauncher.launch(
-            arrayOf(
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_SCAN,
-            ),
-        )
+        bluetoothPermissionsLauncher.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
     }
 
     private fun maybePromptBluetoothPermissions() {

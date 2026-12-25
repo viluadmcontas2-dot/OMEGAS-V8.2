@@ -15,12 +15,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission
-        android:name="android.permission.BLUETOOTH_SCAN"
-        android:usesPermissionFlags="neverForLocation"
-        tools:targetApi="31" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
 
     <!-- Painel da multimídia (Car Info, só leitura): sem isto o Android 11+ esconde o pacote e o bind falha. -->
@@ -59,7 +54,7 @@
                 android:resource="@xml/device_filter" />
         </activity>
 
-        <!-- connectedDevice: a permissão de execução é a da USB da central (UsbManager); o app não usa Bluetooth nem rede -->
+        <!-- connectedDevice: a permissão de execução é a da USB da central (UsbManager); Bluetooth só para o OBD pareado; sem rede -->
         <service
             android:name=".service.TelemetryForegroundService"
             tools:ignore="ForegroundServicePermission"

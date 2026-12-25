@@ -41,7 +41,10 @@ class Mp48KMapPhysicalAxesContract(unittest.TestCase):
         editor = (ROOT / "app/src/main/assets/ui/map-editor.js").read_text("utf-8")
         screen = (ROOT / "app/src/main/assets/ui/screens/map.js").read_text("utf-8")
         self.assertIn("payload.axes", editor)
-        self.assertIn("this.editor.load(result)", screen)
+        # A tela carrega a própria leitura da central, trocando só as faixas de giro pelas reais (GIRI_PER_K).
+        self.assertIn("this.resolveLiveRpmBins(result.axes)", screen)
+        self.assertRegex(screen, r"const payload = \{\s*\.\.\.result,\s*axes: \{\s*\.\.\.\(result\.axes \|\| \{\}\),")
+        self.assertIn("this.editor.load(payload)", screen)
         self.assertIn("snapshot.axes.petrolBins", screen)
         self.assertIn("snapshot.axes.rpmBins", screen)
         self.assertNotIn("const RPM_BINS", editor + screen)

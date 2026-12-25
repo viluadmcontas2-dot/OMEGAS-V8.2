@@ -129,14 +129,13 @@ class PrivacidadeTest(unittest.TestCase):
     def test_manifest_minimo(self):
         root = ET.parse(MANIFEST).getroot()
         perms = {n.attrib.get(A + "name") for n in root.findall("uses-permission")}
-        for unused in (
-            "android.permission.BLUETOOTH", "android.permission.BLUETOOTH_ADMIN",
-            "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN",
-        ):
-            self.assertNotIn(unused, perms, "Bluetooth não é usado pelo app")
+        # OBD (só leitura) fala com o adaptador JÁ PAREADO: BLUETOOTH (Android <= 11) e BLUETOOTH_CONNECT (12+) são usados.
+        # O app não procura aparelhos nem administra o Bluetooth.
+        for unused in ("android.permission.BLUETOOTH_ADMIN", "android.permission.BLUETOOTH_SCAN"):
+            self.assertNotIn(unused, perms, "o app não procura aparelhos Bluetooth")
         features = {n.attrib.get(A + "name") for n in root.findall("uses-feature")}
         self.assertNotIn("android.hardware.bluetooth", features)
-        self.assertNotIn("requestBluetoothPermission", MAIN)
+        self.assertNotIn("BLUETOOTH_SCAN", MAIN, "pedir permissão fora do manifesto é sempre negado")
         app = root.find("application")
         self.assertEqual("false", app.attrib.get(A + "allowBackup"))
         self.assertEqual("false", app.attrib.get(A + "usesCleartextTraffic"))
