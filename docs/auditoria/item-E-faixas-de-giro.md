@@ -15,6 +15,10 @@ Como provei: leitura do Kotlin e o cartão real (`screens/map-rpm-bins.js`) roda
 | Grava duas vezes? | Não. Dois toques seguidos enviaram um pedido | cartão com ponte falsa |
 | Aceita valor fora de ordem? | Não no resultado final. No meio do caminho, sim (achado 4) | `validateVector` |
 
+## "A primeira faixa é sempre 500"?
+
+Sem prova no repositório. O programa original gravou **1.000** e **850** na primeira faixa (`14 3D 00 00 E8 03 3C` e `14 3D 00 00 52 03 A6`, `_log_leituras.json:589` e `:769`). O 500 só aparece no "Preset 208" e no limite mínimo do app. Não travar em 500 sem dizer de onde vem a regra: isso recusaria o valor que está na central (850).
+
 ## Achados
 
 1. **BLOQUEIA — a sugestão local passa a mirar a coluna errada.** `EquivalenceAttribution.kt:45` usa sempre as faixas de fábrica. Caso: diferença medida a 2.500 giros vira coluna 4. Com o "Preset 208" gravado, a coluna 4 é 1.050 giros, e a correção iria para lá. `KMapLiveAxes.kt` admite: "aprendizado e sugestões continuam no padrão". Mudar: sugestões usam as faixas lidas; com faixas diferentes das de fábrica e sem isso pronto, não sugerir.
