@@ -149,4 +149,32 @@ class KRpmBinsWriterTest {
         assertFalse("o mesmo token depois de gravado", w.confirm(token).getBoolean("ok"))
         assertEquals(12, c.writes)
     }
+
+    private fun desfazer(w: KRpmBinsWriter): JSONObject {
+        assertTrue(w.prepareUndo().getBoolean("ok"))
+        val ready = waitFor(w, "READY")
+        assertTrue(w.confirm(ready.getString("token")).getBoolean("ok"))
+        return waitFor(w, "DONE")
+    }
+
+    @Test fun `desfazer volta ao que era, inclusive a coluna 1, pelo mesmo caminho conferido`() {
+        val original = fabrica.copyOf().also { it[0] = 900 }
+        val c = Central(original.copyOf())
+        val w = writer(c)
+        assertFalse(w.prepareUndo().getBoolean("ok")) // nada gravado ainda
+        gravar(c, w, preset)
+        assertEquals("CONFIRMED", desfazer(w).getString("outcome"))
+        assertEquals(original.toList(), c.values.toList())
+    }
+
+    @Test fun `desfazer depois de parcial, mesmo se o desfazer tambem parar no meio`() {
+        val c = Central(fabrica.copyOf()).apply { nakFromWrite = 4 }
+        val w = writer(c)
+        assertEquals("PARTIAL", gravar(c, w, preset).getString("outcome"))
+        c.writes = 0; c.nakFromWrite = 2
+        assertEquals("PARTIAL", desfazer(w).getString("outcome"))
+        c.nakFromWrite = Int.MAX_VALUE
+        assertEquals("CONFIRMED", desfazer(w).getString("outcome"))
+        assertEquals(fabrica.toList(), c.values.toList())
+    }
 }

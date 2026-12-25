@@ -310,6 +310,9 @@ class AutoCalJavascriptBridge(activity: MainActivity) {
     fun confirmKRpmBins(token: String): String = activityRef.get()?.serviceOrNull()?.confirmKRpmBins(token) ?: unavailable()
 
     @JavascriptInterface
+    fun prepareKRpmBinsUndo(): String = activityRef.get()?.serviceOrNull()?.prepareKRpmBinsUndo() ?: unavailable()
+
+    @JavascriptInterface
     fun cancelKRpmBins(): String = activityRef.get()?.serviceOrNull()?.cancelKRpmBins() ?: unavailable()
 
     @JavascriptInterface

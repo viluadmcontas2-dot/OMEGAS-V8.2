@@ -836,6 +836,7 @@ class TelemetryForegroundService : Service() {
     fun readKRpmBins(): String = kRpmBinsWriter.readCurrent().toString()
     fun prepareKRpmBins(changesJson: String): String = kRpmBinsWriter.prepare(changesJson).toString()
     fun confirmKRpmBins(token: String): String = kRpmBinsWriter.confirm(token).toString()
+    fun prepareKRpmBinsUndo(): String = kRpmBinsWriter.prepareUndo().toString()
     fun cancelKRpmBins(): String = kRpmBinsWriter.cancel().toString()
     fun kRpmBinsStatusJson(): String = JSONObject(kRpmBinsWriter.statusJson())
         .put("rpmBins", org.json.JSONArray(com.omegas.prohub.calibration.KMapLiveAxes.rpmBins().toList()))

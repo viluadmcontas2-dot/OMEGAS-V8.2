@@ -24,7 +24,7 @@ class KRpmBinsWriter(
     /** A leitura de volta falhou: o valor é desconhecido, a tela não pode mostrar o antigo como "lido". */
     private val onUnknown: (session: Long, trigger: String) -> Unit = { _, _ -> },
 ) {
-    private class Pending(val token: String, val plan: KRpmBinsCore.Plan, val session: Long)
+    private class Pending(val token: String, val plan: KRpmBinsCore.Plan, val session: Long, val undoing: Boolean)
 
     private val executor = writerExecutor("omegas-k-rpm-bins")
     private val running = AtomicBoolean(false)
@@ -110,6 +110,20 @@ class KRpmBinsWriter(
     fun prepare(changesJson: String): JSONObject {
         val (changes, problem) = parseChanges(changesJson)
         if (changes == null || problem != null) return writerFailure(problem ?: "Pedido inválido.")
+        return preview(undoing = false) { values, undo -> KRpmBinsCore.plan(values, changes, undoFirst = undo?.get(0)) }
+    }
+
+    /** "Desfazer": prévia que volta aos valores de antes da última gravação. Grava só com [confirm], como qualquer outra. */
+    fun prepareUndo(): JSONObject {
+        val possible = synchronized(lock) { undoValues != null && undoSession == serial.writerSessionOrZero() && undoSession > 0L }
+        if (!possible) return writerFailure("Não há o que desfazer.")
+        return preview(undoing = true) { values, undo ->
+            requireNotNull(undo) { "Não há o que desfazer." }
+            KRpmBinsCore.plan(values, undo.indices.filter { undo[it] != values[it] }.associateWith { undo[it] }, undoFirst = undo[0])
+        }
+    }
+
+    private fun preview(undoing: Boolean, buildPlan: (IntArray, IntArray?) -> KRpmBinsCore.Plan): JSONObject {
         if (!serial.isConnected()) return writerFailure("USB desconectado")
         if (busy()) return writerFailure(CALIBRATION_BUSY)
         if (!running.compareAndSet(false, true)) return writerFailure("Há outra operação em andamento; tente de novo.")
@@ -127,9 +141,10 @@ class KRpmBinsWriter(
                     waitTimeoutMs = 8_000L,
                 ) { unit -> readValues(unit) } }
                 onRead(session, values, "AO_VIVO")
-                val plan = KRpmBinsCore.plan(values, changes)
+                val undo = synchronized(lock) { undoValues?.takeIf { undoSession == session }?.copyOf() }
+                val plan = buildPlan(values, undo)
                 val token = UUID.randomUUID().toString()
-                synchronized(lock) { pending = Pending(token, plan, session) }
+                synchronized(lock) { pending = Pending(token, plan, session, undoing) }
                 publish(
                     JSONObject()
                         .put("state", "READY")
@@ -218,7 +233,8 @@ class KRpmBinsWriter(
         synchronized(lock) {
             if (result.outcome == KRpmBinsCore.Outcome.CONFIRMED || result.outcome == KRpmBinsCore.Outcome.PARTIAL) {
                 // PARTIAL: a leitura de volta é conhecida; o Desfazer pede os valores de antes e só os campos já gravados saem (por 14).
-                undoValues = plan.before.copyOf()
+                // Desfazer que parou no meio continua apontando para o original, não para o estado misturado.
+                if (!(ready.undoing && result.outcome == KRpmBinsCore.Outcome.PARTIAL)) undoValues = plan.before.copyOf()
                 undoSession = ready.session
             } else if (result.outcome == KRpmBinsCore.Outcome.READBACK_FAILED || result.outcome == KRpmBinsCore.Outcome.READBACK_DIVERGED || result.valueChanged) {
                 // A central pode já não estar no estado que o "Desfazer" supõe: não oferecer desfazer sobre valor incerto.
