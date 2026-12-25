@@ -153,3 +153,15 @@ test('"toda em 1,0": desligado sem curva lida; aviso só com a curva longe de 1,
   h.finish(curve({ 3: 24576 }));
   assert.match(h.reset().innerHTML, /pode desligar o gás/);
 });
+
+test('Desfazer recusado pela trava: o motivo aparece no aviso e o pedido não se perde', () => {
+  const h = harness();
+  interrupted(h, { readbackKnown: true });
+  h.finish(curve({ 3: 18000 }));
+  h.undo().click();
+  h.finish({ busy: false, ok: false, state: 'CURVE_WRITE_FAILED', message: 'Não desfiz: o Mapa K tem valor acima de 200. Baixe o mapa primeiro.', details: {} });
+  h.finish(curve({ 3: 18000 }));
+  assert.match(h.shown(), /Não desfiz: o Mapa K tem valor acima de 200/);
+  h.undo().click();
+  assert.equal(h.writes.length, 2);
+});

@@ -391,10 +391,16 @@ class KFactorManager(
      * Trava "Mapa K > 200 ⇒ Curva K ≤ 1,5": nenhum ponto SOBE acima de 1,5 com célula acima de 200. O Mapa K é
      * relido na central agora (nunca o guardado); sem leitura, recusa. Baixar é sempre permitido e não lê o mapa.
      */
-    private fun requireMapAllows(unit: Mp48SerialUnit, points: JSONArray) {
+    private fun requireMapAllows(unit: Mp48SerialUnit, points: JSONArray, reason: String) {
         val rises = (0 until points.length()).map { points.getJSONObject(it) }
             .any { it.getInt("targetRaw") > maxOf(AutoRefinePolicy.HIGH_MAP_CEILING_RAW, it.getInt("currentRaw")) }
         if (!rises) return
+        // Frase para o motorista: o que não foi feito, o motivo e a saída.
+        val notDone = when {
+            reason.startsWith("Desfazer") -> "Não desfiz"
+            reason.startsWith("Restaurar") -> "Não restaurei"
+            else -> "Não gravei"
+        }
         val maxCell = try {
             (0 until Mp48Protocol.MAP_ROWS).maxOf { row ->
                 val reply = unit.transaction(Mp48Protocol.readKRow(row), "trava: Mapa K linha ${row + 1}", 800, purgeBefore = false)
@@ -402,10 +408,10 @@ class KFactorManager(
                 reply.payload.take(Mp48Protocol.MAP_COLUMNS).maxOf { it.toInt() and 0xFF }
             }
         } catch (_: Exception) {
-            throw IllegalStateException("Não consegui ler o Mapa K agora: sem ele a Curva K não sobe acima de 1,5. Nada foi gravado.")
+            throw IllegalStateException("$notDone: não consegui ler o Mapa K. Confira o cabo e tente de novo.")
         }
         check(maxCell <= AutoRefinePolicy.HIGH_MAP_CELL) {
-            "O Mapa K tem célula acima de 200: a Curva K não pode passar de 1,5. Nada foi gravado."
+            "$notDone: o Mapa K tem valor acima de 200. Baixe o mapa primeiro."
         }
     }
 
@@ -444,7 +450,7 @@ class KFactorManager(
                 }
                 val live = ecuBefore.copyOf()
                 initialHash = hash(live)
-                requireMapAllows(unit, points)
+                requireMapAllows(unit, points, reason)
                 rememberAttempt(points)
 
                 repeat(points.length()) { pointPosition ->

@@ -47,12 +47,12 @@ class KFactorManagerMapGuardTest {
 
     @Test fun highMapCellRefusesRiseAbove15() {
         ecu.map[4][7] = 201
-        assertRefused(write(16_384, 26_000), 26_000, "acima de 200")
+        assertRefused(write(16_384, 26_000), 26_000, "valor acima de 200")
     }
 
     @Test fun extraRowCountsToo() {
         ecu.map[Mp48Protocol.MAP_ROWS - 1][0] = 210
-        assertRefused(write(16_384, 24_577), 24_577, "acima de 200")
+        assertRefused(write(16_384, 24_577), 24_577, "valor acima de 200")
     }
 
     @Test fun savedLowMapNeverReplacesTheReadingFromTheCentral() {
@@ -61,12 +61,12 @@ class KFactorManagerMapGuardTest {
                 .put("rows", JSONArray().put(JSONArray(listOf(120)))).toString(),
         )
         ecu.map[0][0] = 220
-        assertRefused(write(16_384, 26_000), 26_000, "acima de 200")
+        assertRefused(write(16_384, 26_000), 26_000, "valor acima de 200")
     }
 
     @Test fun mapThatCannotBeReadRefuses() {
         ecu.forced[FakeKEcuScheduler.key(Mp48Protocol.readKRow(5))] = FakeKEcuScheduler.TIMEOUT
-        assertRefused(write(16_384, 26_000), 26_000, "Não consegui ler o Mapa K")
+        assertRefused(write(16_384, 26_000), 26_000, "não consegui ler o Mapa K")
     }
 
     @Test fun lowMapAllowsRiseAbove15() {
@@ -85,5 +85,23 @@ class KFactorManagerMapGuardTest {
         ecu.map[0][0] = 230
         assertEquals("BATCH_CONFIRMED", write(27_853, 26_000).getString("state"))
         assertEquals(0, mapReads())
+    }
+
+    @Test fun refusalSaysWhatWasNotDoneAndTheWayOut() {
+        ecu.map[0][0] = 220
+        ecu.factors[3] = 16_384
+        assertTrue(manager.readCurve().optBoolean("ok"))
+        fun message(reason: String): String {
+            val points = JSONArray().put(JSONObject().put("index", 3).put("currentRaw", 16_384).put("targetRaw", 26_000))
+            assertTrue(manager.startBatchWrite(points, reason).optBoolean("ok"))
+            val end = System.nanoTime() + 5_000_000_000L
+            while (manager.isBusy()) { check(System.nanoTime() < end); Thread.sleep(5) }
+            val text = JSONObject(manager.statusJson()).getString("message")
+            assertTrue(manager.readCurve().optBoolean("ok"))
+            return text
+        }
+        assertEquals("Não desfiz: o Mapa K tem valor acima de 200. Baixe o mapa primeiro.", message("Desfazer gravação interrompida da Curva K"))
+        assertEquals("Não restaurei: o Mapa K tem valor acima de 200. Baixe o mapa primeiro.", message("Restaurar backup Curva K x.json"))
+        assertEquals("Não gravei: o Mapa K tem valor acima de 200. Baixe o mapa primeiro.", message("Ajuste manual"))
     }
 }

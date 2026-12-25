@@ -55,6 +55,7 @@
       // Gravação que parou no meio: os pontos pedidos, com o valor de antes, para o Desfazer por toque.
       this.interrupted = null;
       this.undoing = false;
+      this.undoRefusal = '';
       this.bind();
     }
 
@@ -133,7 +134,7 @@
       }
       const strange = changed.filter(item => this.rawAt(item.index) !== item.targetRaw)
         .map(item => `Ponto ${item.index + 1}: ${fmt(this.rawAt(item.index) / 16384, 3)}`);
-      host.innerHTML = `<b>Gravei só uma parte: ${written} de ${wanted.length}. Veja o que ficou na central.</b>${strange.length ? `<span>${strange.join(' · ')} (nem o antes nem o novo)</span>` : ''}<button type="button" class="primary" data-curve-undo>Desfazer</button>`;
+      host.innerHTML = `<b>Gravei só uma parte: ${written} de ${wanted.length}. Veja o que ficou na central.</b>${strange.length ? `<span>${strange.join(' · ')} (nem o antes nem o novo)</span>` : ''}<button type="button" class="primary" data-curve-undo>Desfazer</button>${this.undoRefusal ? `<small>${escapeHtml(this.undoRefusal)}</small>` : ''}`;
       host.querySelector('[data-curve-undo]')?.addEventListener('click', () => this.undoInterrupted());
     }
 
@@ -154,6 +155,7 @@
       const result = this.api.writeCurve(points, 'Desfazer gravação interrompida da Curva K');
       if (!result?.ok || !result?.started) { this.alert(result?.error || 'O Desfazer não começou. Nada foi gravado.'); return; }
       this.undoing = true;
+      this.undoRefusal = '';
       this.writing = true;
       this.root?.classList.add('is-writing');
       globalThis.OmegasApp?.operationStatus?.update('curve', 'Curva · desfazendo', `${points.length} pontos · aguardando confirmação da central.`);
@@ -594,7 +596,9 @@
             const details = operation.details;
             if (!this.undoing && details?.readbackKnown !== undefined && Array.isArray(details.points)) {
               this.interrupted = this.attemptedPoints(details.points);
+              this.undoRefusal = '';
             }
+            if (this.undoing) this.undoRefusal = String(operation.error || operation.message || '');
             this.undoing = false;
             this.data = null;
             if (this.restoreContext) text('curveBackupStatus', 'Restauração não confirmada · releitura obrigatória');
