@@ -897,7 +897,7 @@
       // Em telas estreitas, ocupar altura de verdade sem esticar o traço ou os nós.
       const [width, height, padX, padY] = this.plotPortrait?.matches
         ? [360, 272, 20, 25]
-        : this.plotCompact?.matches ? [565, 258, 30, 28] : [920, 350, 42, 34];
+        : this.plotCompact?.matches ? [565, 258, 30, 18] : [920, 350, 42, 34];
       const factors = points.map(item => finite(this.proposals.get(Number(item.index))?.targetFactor ?? item.factor) || 0);
       const min = Math.max(0.55, Math.min(...factors, ...points.map(item => finite(item.factor) || 0)) - 0.08);
       const max = Math.max(min + 0.2, Math.max(...factors, ...points.map(item => finite(item.factor) || 0)) + 0.08);
