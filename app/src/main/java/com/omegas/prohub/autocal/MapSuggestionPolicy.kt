@@ -16,7 +16,11 @@ import org.json.JSONObject
 object MapSuggestionPolicy {
     enum class Verdict { SUGERIR, SEM_EVIDENCIA, JA_OK }
 
-    fun decide(groups: List<EquivalenceAttribution.Group>, currentMap: JSONObject?, currentSessionId: Long): JSONObject {
+    fun decide(
+        groups: List<EquivalenceAttribution.Group>, currentMap: JSONObject?, currentSessionId: Long,
+        /** Falso = as colunas seriam as de fábrica, não as da central: nenhuma célula é sugerida. */
+        faixasLidas: Boolean = com.omegas.prohub.calibration.KMapLiveAxes.source() == "CENTRAL",
+    ): JSONObject {
         val valid = groups.filter { g ->
             g.key.column in 0 until KMapPhysicalAxes.COLUMNS && g.key.band in EquivalenceLedger.BANDS.indices &&
                 g.pairs > 0 && g.petrolMs.isFinite() && g.petrolMs > 0 && g.gasMs.isFinite() && g.gasMs > 0 &&
@@ -37,7 +41,7 @@ object MapSuggestionPolicy {
                 }
             }
         val cells = JSONArray()
-        if (mapValid) repeat(requested.length()) { i ->
+        if (mapValid && faixasLidas) repeat(requested.length()) { i ->
             val cell = requested.getJSONObject(i)
             val row = cell.getInt("row")
             val column = cell.getInt("column")
@@ -54,6 +58,7 @@ object MapSuggestionPolicy {
         val reason: String
         when {
             valid.isEmpty() -> { verdict = Verdict.SEM_EVIDENCIA; reason = "SEM_PARES" }
+            requested.length() > 0 && !faixasLidas -> { verdict = Verdict.SEM_EVIDENCIA; reason = "FAIXAS_DE_GIRO_NAO_LIDAS" }
             requested.length() > 0 && !mapValid -> { verdict = Verdict.SEM_EVIDENCIA; reason = "MAPA_NAO_CONFIRMADO" }
             cells.length() > 0 -> { verdict = Verdict.SUGERIR; reason = "RESIDUAL_LOCAL" }
             requested.length() > 0 -> { verdict = Verdict.SEM_EVIDENCIA; reason = "LIMITE_DO_MAPA" }
@@ -66,7 +71,7 @@ object MapSuggestionPolicy {
         val byKey = valid.associateBy { it.key }
         val heat = JSONArray()
         EquivalenceLedger.BANDS.forEachIndexed { band, range ->
-            KMapPhysicalAxes.rpmBins().forEachIndexed { column, rpm ->
+            com.omegas.prohub.calibration.KMapLiveAxes.rpmBins().forEachIndexed { column, rpm ->
                 val g = byKey[EquivalenceAttribution.Key(column, band)]
                 heat.put(JSONObject().put("band", band).put("column", column).put("rpm", rpm)
                     .put("fromMs", range.first).put("toMs", range.second)

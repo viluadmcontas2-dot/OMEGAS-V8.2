@@ -209,7 +209,7 @@ class TelemetryForegroundService : Service() {
         equivalence = EquivalenceLedger(File(paths.runtimeRoot, "equivalence_ledger.json"))
         refinementJournal = RefinementJournal(File(paths.runtimeRoot, "refinement_journal.json"))
         refinementAutopilot = RefinementAutopilot(File(paths.runtimeRoot, "refinement_autopilot.json"))
-        refinement = RefinementCycle(equivalence, refinementJournal, refinementAutopilot)
+        refinement = RefinementCycle(equivalence, refinementJournal, refinementAutopilot, faixasLidas = { com.omegas.prohub.calibration.KMapLiveAxes.source() == "CENTRAL" })
         stallWatch = StallWatch(File(paths.runtimeRoot, "stall_watch.json"))
         eqLearner = com.omegas.prohub.autocal.EquivalenceLearner(File(paths.runtimeRoot, "equivalence_learner.json"))
         val documentsMirror = DocumentsSessionMirror(this)
@@ -280,6 +280,8 @@ class TelemetryForegroundService : Service() {
                 sessionRecorder.recordTx(workClass.name, reason, request, reply?.ok ?: false, reply?.status ?: -1, reply?.payload ?: ByteArray(0), ms, error ?: reply?.error ?: "")
             },
         )
+        // Faixas de giro lidas valem só na sessão USB da leitura (cabo solto = desconhecidas).
+        com.omegas.prohub.calibration.KMapLiveAxes.sessionProbe = { if (usb.connected) recordingSerial.currentSessionId() else 0L }
         val calibrationBusy = com.omegas.prohub.calibration.OwnedBusyLock()
         kWriter = KWriteManager(
             runtimeRoot = paths.runtimeRoot,
@@ -386,7 +388,7 @@ class TelemetryForegroundService : Service() {
             record = { type, data -> sessionRecorder.record(type, "k_rpm_bins", data, force = true) },
             onRead = { session, values, trigger ->
                 advancedParams.replaceVector(session, "GIRI_PER_K", com.omegas.prohub.autocal.KRpmBinsCore.ADDRESS, values, trigger)
-                com.omegas.prohub.calibration.KMapLiveAxes.update(values)
+                com.omegas.prohub.calibration.KMapLiveAxes.update(values, session)
                 diagnostico.onParametersRead(advancedParams.json(session))
             },
             busy = { kWriter.isBusy() || kFactor.isBusy() || bufferProbe.statusJson().let { runCatching { JSONObject(it).optBoolean("busy", false) }.getOrDefault(false) } },
@@ -795,7 +797,7 @@ class TelemetryForegroundService : Service() {
         return try {
             val sid = currentEcuSessionId()
             val mapFile = File(paths.runtimeRoot, "k_map_cache.json")
-            val key = "${equivalence.revision()}|$sid|${mapFile.length()}|${mapFile.lastModified()}"
+            val key = "${equivalence.revision()}|$sid|${com.omegas.prohub.calibration.KMapLiveAxes.rpmBins().joinToString()}|${com.omegas.prohub.calibration.KMapLiveAxes.source()}|${mapFile.length()}|${mapFile.lastModified()}"
             mapSuggestionMemo?.takeIf { it.first == key }?.let { return JSONObject(it.second.toString()) }
             val decided = com.omegas.prohub.autocal.MapSuggestionPolicy.decide(equivalence.attribution(), kWriter.cachedMapJson(), sid)
             mapSuggestionMemo = key to decided
@@ -1446,6 +1448,7 @@ class TelemetryForegroundService : Service() {
                                 force = true,
                             )
                             advancedParams.complete(ticket.session, parameters)
+                            com.omegas.prohub.calibration.KMapLiveAxes.fromSnapshot(parameters, ticket.session)
                             val cachedCurve = kFactor.cachedCurveJson()
                             extractKCurvePair(cachedCurve)?.let { (factors, axis) ->
                                 diagnostico.updateKCurveReadOnly(factors, axis, cachedCurve.optString("hash"))

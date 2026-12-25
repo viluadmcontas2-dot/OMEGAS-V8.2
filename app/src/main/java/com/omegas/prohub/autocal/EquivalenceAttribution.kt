@@ -1,6 +1,6 @@
 package com.omegas.prohub.autocal
 
-import com.omegas.prohub.calibration.KMapPhysicalAxes
+import com.omegas.prohub.calibration.KMapLiveAxes
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
@@ -42,7 +42,6 @@ object EquivalenceAttribution {
     const val UNSTABLE = "VISITAS_INSTAVEIS"
     const val SAME_AS_CURVE = "IGUAL_AS_OUTRAS_COLUNAS"
 
-    private val RPM = KMapPhysicalAxes.rpmBins()
     private val BANDS = EquivalenceLedger.BANDS
 
     data class Key(val column: Int, val band: Int)
@@ -64,7 +63,7 @@ object EquivalenceAttribution {
         val local: Boolean,
         val reason: String,
     ) {
-        val rpm: Int get() = RPM[key.column]
+        val rpm: Int get() = KMapLiveAxes.rpmBins()[key.column]
         val fromMs: Double get() = BANDS[key.band].first
         val toMs: Double get() = BANDS[key.band].second
 
@@ -81,8 +80,9 @@ object EquivalenceAttribution {
 
     /** Coluna do Mapa K mais próxima do RPM (empate fica com a de menor RPM). */
     fun column(rpm: Double): Int {
+        val bins = KMapLiveAxes.rpmBins()
         var best = 0
-        for (i in 1 until RPM.size) if (abs(rpm - RPM[i]) < abs(rpm - RPM[best])) best = i
+        for (i in 1 until bins.size) if (abs(rpm - bins[i]) < abs(rpm - bins[best])) best = i
         return best
     }
 

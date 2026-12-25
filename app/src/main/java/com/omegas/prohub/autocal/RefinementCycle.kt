@@ -12,6 +12,8 @@ class RefinementCycle(
     val journal: RefinementJournal,
     val autopilot: RefinementAutopilot,
     private val monotonicMs: () -> Long = { System.nanoTime() / 1_000_000L },
+    /** Faixas de giro do Mapa K lidas da central nesta sessão USB. */
+    private val faixasLidas: () -> Boolean = { true },
     /** Motor de correção (inalterado: AutoMatchSnapshotAnalysis.analyzeRefined); os testes do ciclo trocam por um sintético. */
     private val analyze: (JSONObject, List<Pair<Double, Double>>, DoubleArray?) -> JSONObject =
         { snapshot, pairs, scale -> AutoMatchSnapshotAnalysis.analyzeRefined(snapshot, pairs, scale) },
@@ -211,7 +213,8 @@ class RefinementCycle(
             journal = journal.json(),
             restoreCount = journal.restorePoints().length(),
             proposal = proposal,
-            local = LocalMapPlanner.plan(equivalence.attribution()),
+            // Ajuste local aponta coluna do Mapa K: sem as faixas lidas da central, nenhum candidato.
+            local = LocalMapPlanner.plan(if (faixasLidas()) equivalence.attribution() else emptyList()),
         )
     }
 

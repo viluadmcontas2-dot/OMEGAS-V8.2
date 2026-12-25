@@ -11,7 +11,7 @@ class MapSuggestionPolicyTest {
     private fun map(k: Int = 150, sessionId: Long = session) = JSONObject().put("sessionConfirmed", true).put("complete", true)
         .put("sessionId", sessionId).put("rows", JSONArray(List(12) { List(12) { k } }))
     private fun decide(groups: List<EquivalenceAttribution.Group>, map: JSONObject?, currentSession: Long = session) =
-        MapSuggestionPolicy.decide(groups, map, currentSession)
+        MapSuggestionPolicy.decide(groups, map, currentSession, faixasLidas = true)
     private fun group(error: Double = 0.12, local: Boolean = true, reason: String = EquivalenceAttribution.LOCAL) =
         EquivalenceAttribution.Group(EquivalenceAttribution.Key(0, 1), 9, 3, 5.0, 5.0 * (1 + error),
             ln(1 + error), 12, 0.0, ln(1 + error), local, reason)

@@ -152,6 +152,8 @@ class EquivalenceLedger(private val file: File? = null, private val clock: () ->
     private var loadError: String? = null
     /** Grupos que já eram locais (histerese 5% entra / 4% sai). Persistido. */
     private var localLatch: Set<EquivalenceAttribution.Key> = emptySet()
+    /** Faixas de giro com que o cálculo e a trava local foram feitos: coluna com outro RPM não é reaproveitada. */
+    private var evidenceBins: String? = null
     /** Curva que estava na ECU antes da última gravação do app: leitura velha dela não é "mudou por fora". */
     private var adoptedFrom: String? = null
     /** Última invalidação parcial (só os pontos que a gravação mudou), para a tela explicar. */
@@ -423,6 +425,12 @@ class EquivalenceLedger(private val file: File? = null, private val clock: () ->
         val ecuRef: List<Pair<Double, Double>>
         val latch: Set<EquivalenceAttribution.Key>
         synchronized(lock) {
+            val bins = com.omegas.prohub.calibration.KMapLiveAxes.rpmBins().joinToString()
+            if (evidenceBins != bins) {
+                if (evidenceBins != null) localLatch = emptySet()
+                evidenceBins = bins
+                cachedEvidence = null
+            }
             cachedEvidence?.takeIf { it.first == revision }?.let { return it }
             rev = revision
             petrolCopy = petrol.toList()
