@@ -22,6 +22,18 @@ class ReconexaoDoCaboTest(unittest.TestCase):
         self.assertNotIn("if (permissionPending) return", antes_da_busca,
                          "trava 2: pedido pendente impede ver que o cabo saiu e voltou")
 
+    def test_recusa_ou_espera_de_permissao_nao_avisa_mudanca(self):
+        # healthTick reage ao aviso chamando connect() de novo: avisar sem ter mudado nada vira laço sem fim.
+        connect = SRC[SRC.index("fun connect(requestedDeviceName"):SRC.index("private fun open(device")]
+        repetidos = connect[connect.index("if (permissionPending && activeDeviceName"):
+                            connect.index("permissionPending = true")]
+        self.assertNotIn("onStateChanged()", repetidos)
+
+    def test_porta_que_falha_ao_configurar_nao_avisa_nem_reagenda(self):
+        falha = corpo("openFailed")
+        self.assertIn("scheduleReconnect = false, notify = wasConnected", falha)
+        self.assertNotIn("scheduleReconnect = true", corpo("open"))
+
 
 if __name__ == "__main__":
     unittest.main()
