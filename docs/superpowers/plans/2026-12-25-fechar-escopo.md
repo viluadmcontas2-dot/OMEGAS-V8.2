@@ -102,10 +102,10 @@ Decisões:
 
 **Produces:** `AntiApagaoValores.NIVEIS`, `AntiApagaoValores.nivelDe(values)`, `VoltaGasolina.NIVEIS`, `VoltaGasolina.nivelDe(model)`.
 
-- Anti-apagão, só o campo 0: Baixa 1600 (fábrica), Média 1800, Alta 2000. Nenhum nível de um toque fica abaixo da fábrica; valor menor só em "Avançado". Texto: "nos registros deste carro, mais alto age mais vezes, também à toa". Os três níveis veem os mesmos 11 apagões: não dizer que um protege mais. Fonte `docs/progbase/bins/limiares-em-movimento.md`.
+- Anti-apagão, só o campo 0: Baixa 1600 (fábrica), Média 1800, Alta 2000. Nenhum nível de um toque fica abaixo da fábrica; valor menor só em "Avançado". Texto: "nos registros deste carro, mais alto age mais vezes, também à toa". Os três níveis veem os mesmos 15 apagões: não dizer que um protege mais. Fonte `docs/progbase/bins/limiares-em-movimento.md`.
 - Tocar num nível chama o fluxo existente `vals.ask('level', {0: valor}, usb)` (mesma escrita, ACK, releitura e Desfazer). Os outros 4 números não mudam. Valor diferente dos três = "Personalizado", com o número atual à vista e, se for o caso, "abaixo da fábrica". Valor desconhecido = botões desligados com o motivo.
 - Os 5 cartões com − / + ficam em "Avançado", recolhido.
-- Volta à gasolina: só dois botões, "Mais tarde" (1,00 bar) e "Fábrica" (1,25 bar), com o valor atual ao lado. 1,50 bar saiu: 14,6% do uso normal no gás ficaria abaixo dele se a central comparar a diferença de pressão, o que não está provado. A tela não afirma qual pressão a central compara. Mesmo `voltaSend`; são 30 quadros, e "Gravado" só com todos relidos iguais; falha no meio = "gravou só uma parte". Ajuste fino em "Avançado".
+- Volta à gasolina: só dois botões, "Volta mais cedo" (1,25 bar) e "Volta mais tarde, protege menos" (1,00 bar); não chamar 1,25 de fábrica, porque é só o valor lido neste carro em agosto, com o valor atual ao lado. 1,50 bar saiu: 14,6% do uso normal no gás ficaria abaixo dele se a central comparar a diferença de pressão, o que não está provado. A tela não afirma qual pressão a central compara. Mesmo `voltaSend`; são 30 quadros, e "Gravado" só com todos relidos iguais; falha no meio = "gravou só uma parte". Ajuste fino em "Avançado".
 - [ ] RED com Playwright no padrão de `tests/ui/volta-gasolina-toque.test.cjs`: um toque em "Média" manda só o índice 0 = 1800; preserva [1..4]; Desfazer aparece depois da releitura; personalizado; sem cabo.
 - [ ] Implementar, GREEN em todos os `anti-apagao*`, `volta-gasolina*`, `ferramentas*`; commit.
 
