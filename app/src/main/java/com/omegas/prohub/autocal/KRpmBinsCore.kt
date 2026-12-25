@@ -38,8 +38,14 @@ internal object KRpmBinsCore {
     class Plan(val before: IntArray, val after: IntArray) {
         val noop: Boolean get() = before.contentEquals(after)
         val changedIndices: List<Int> get() = (0 until COUNT).filter { before[it] != after[it] }
-        /** Um quadro por campo alterado, em ordem 0..11 (vazio se noop). */
-        val frames: List<ByteArray> get() = changedIndices.map { frameFor(it, after[it]) }
+        /**
+         * Ordem de envio: primeiro quem SOBE, da última coluna para a primeira; depois quem DESCE, da primeira para a
+         * última. Assim, se o cabo soltar entre dois quadros, a central continua em ordem crescente com folga.
+         */
+        val writeOrder: List<Int> get() = changedIndices.filter { after[it] > before[it] }.sortedDescending() +
+            changedIndices.filter { after[it] < before[it] }
+        /** Um quadro por campo alterado, na ordem de envio (vazio se noop). */
+        val frames: List<ByteArray> get() = writeOrder.map { frameFor(it, after[it]) }
     }
 
     class WriteReply(val acked: Boolean, val transportFailed: Boolean, val replyHex: String, val detail: String)
@@ -88,7 +94,8 @@ internal object KRpmBinsCore {
         return null
     }
 
-    fun plan(current: IntArray, changes: Map<Int, Int>): Plan {
+    /** [undoFirst]: coluna 1 que o "Desfazer" devolve. */
+    fun plan(current: IntArray, changes: Map<Int, Int>, undoFirst: Int? = null): Plan {
         require(valid(current)) { "Bins atuais inválidos: ${current.toList()}" }
         val problem = validate(changes)
         require(problem == null) { problem ?: "" }
@@ -96,6 +103,10 @@ internal object KRpmBinsCore {
         for ((index, value) in changes) after[index] = value
         val vectorProblem = validateVector(after)
         require(vectorProblem == null) { vectorProblem ?: "" }
+        // Regra do dono: a primeira faixa é 500. Aceita também manter o que a central já tem e voltar (fábrica/Desfazer).
+        require(after[0] == current[0] || after[0] == MIN_FIRST || after[0] == FACTORY[0] || after[0] == undoFirst) {
+            "A coluna 1 só pode ficar como está, em $MIN_FIRST rpm ou voltar ao padrão (${FACTORY[0]})."
+        }
         return Plan(current.copyOf(), after)
     }
 
@@ -120,7 +131,7 @@ internal object KRpmBinsCore {
         val sent = ArrayList<ByteArray>()
         val replies = ArrayList<WriteReply>()
         val written = ArrayList<Int>()
-        for (index in plan.changedIndices) {
+        for (index in plan.writeOrder) {
             val frame = frameFor(index, plan.after[index])
             sent += frame
             val reply = try { io.write(frame) } catch (error: Exception) {

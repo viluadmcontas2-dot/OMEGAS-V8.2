@@ -142,7 +142,10 @@ class KRpmBinsWriter(
                         .put("noop", plan.noop),
                 )
             } catch (error: Exception) {
-                publish(JSONObject().put("state", "ERROR").put("message", "Não consegui ler a central. Nada foi enviado. Confira o cabo e tente de novo."))
+                // IllegalArgumentException = regra das faixas (texto pronto para a tela); o resto é falha de leitura.
+                val message = if (error is IllegalArgumentException) error.message
+                else "Não consegui ler a central. Nada foi enviado. Confira o cabo e tente de novo."
+                publish(JSONObject().put("state", "ERROR").put("message", message))
             } finally {
                 if (!published) running.set(false)
             }
