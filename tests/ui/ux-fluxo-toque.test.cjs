@@ -21,9 +21,9 @@ for (const [nome, vp] of Object.entries(VPS)) {
     const { page } = app;
     const foto = n => U.foto(page, `${nome}-${n}`);
     try {
-      // ---- navegação principal: 5 áreas; Sessões fica dentro de Ferramentas
+      // ---- navegação principal: 6 áreas; Sessões fica dentro de Ferramentas
       const rotulos = await page.locator('.side-nav button').allInnerTexts();
-      assert.deepEqual(rotulos.map(t => t.trim()), ['AutoCal', 'Refino', 'Ajuste local', 'Ajuste global', 'Ferramentas']);
+      assert.deepEqual(rotulos.map(t => t.trim()), ['AutoCal', 'Refino', 'Ajuste local', 'Ajuste global', '🩺\nDiagnóstico', 'Ferramentas']);
       for (const b of await page.locator('.side-nav button').all()) assert.ok((await b.boundingBox()).height >= 56, 'alvo da navegação ≥ 56 px');
 
       // ---- Ferramentas, sem central: tudo desligado, motivo escrito
@@ -162,7 +162,7 @@ test('toque duplo RÁPIDO e rajada: gravam UMA vez só', { skip }, async () => {
     await U.abrirMotor(app);
     await page.evaluate(() => window.OmegasApp.scheduler.stop()); // só o teste gira os ciclos: os dois toques caem antes de qualquer ciclo (o que o nome diz)
     await U.clearLog(page);
-    await T.doubleTap(page, '[data-adv-switch]'); await T.pump(page, 10);
+    await T.doubleTap(page, '[data-adv-switch] .sw-track'); await T.pump(page, 10);
     assert.deepEqual(await U.ecuWrites(page), [U.LIGAR], 'toque duplo = exatamente 1 quadro');
   } finally { await app.context.close(); }
 });
