@@ -39,6 +39,11 @@ class UsbAttachWatchPolicyTest {
     }
 
     @Test
+    fun `desconexao pelo botao vale so enquanto o cabo continua la`() {
+        assertEquals(UsbWatchAction.FORGET, decide(present = null, manual = true))
+    }
+
+    @Test
     fun `desconexao manual nunca religa sozinha`() {
         assertEquals(UsbWatchAction.WAIT, decide(permission = true, manual = true))
     }

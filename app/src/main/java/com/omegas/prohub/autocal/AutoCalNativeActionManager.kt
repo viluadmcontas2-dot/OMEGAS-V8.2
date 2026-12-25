@@ -356,7 +356,13 @@ class AutoCalNativeActionManager(
         }
         if (isReset) {
             update("KEEPING_LEARNING", "Conferindo que o aprendizado continua ligado", 60, prepared)
-            keepLearningEnabled(prepared)
+            try {
+                keepLearningEnabled(prepared)
+            } catch (error: Exception) {
+                if (isConnected() && currentSessionId() == prepared.sessionId) throw error
+                // Cabo caiu depois do comando: nada é regravado na sessão nova, quem religa é o toque.
+                throw IllegalStateException("${error.message} · Confira o aprendizado: se aparecer Pausado, toque em Iniciar aquisição.", error)
+            }
         }
         ensureSession(prepared)
         update("READING_AFTER", "Atualizando estado da ECU", 72, prepared)

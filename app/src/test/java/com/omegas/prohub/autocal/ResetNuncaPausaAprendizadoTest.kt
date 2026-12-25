@@ -89,24 +89,61 @@ class ResetNuncaPausaAprendizadoTest {
         assertEquals(3, run.sent.count { it.contentEquals(enableOn) })
     }
 
-    private class Run(val state: String, val message: String, val enable: Int, val sent: List<ByteArray>)
+    @Test
+    fun `reset interrompido pelo cabo nao regrava na sessao nova e pede toque`() {
+        for (ackArrived in listOf(false, true)) {
+            val run = run("RESET_GAS", pausedByReset = true, cableDropsOnReset = true, resetTransportFails = !ackArrived)
+            assertEquals("ack=$ackArrived", "FAILED", run.state)
+            assertTrue(run.message, run.message.contains("Iniciar aquisição"))
+            assertEquals("nada depois do comando de reset", 1, run.sent.size - run.sentBeforeReset)
+        }
+    }
+
+    @Test
+    fun `preparado antes da queda nao grava na sessao nova`() {
+        val sent = CopyOnWriteArrayList<ByteArray>()
+        var session = 1L
+        val manager = AutoCalNativeActionManager(
+            receiptFile = Files.createTempDirectory("sessao-nova").resolve("r.json").toFile(),
+            isConnected = { true },
+            currentSessionId = { session },
+            otherCalibrationBusy = { false },
+            transaction = { request, _, _, _ -> sent += request; ack(request, byteArrayOf(1)) },
+            fieldsForReceipt = allFields,
+        )
+        val prepared = manager.prepare("RESET_GAS")
+        session = 2L
+        runCatching { manager.execute(prepared.getString("preparationId")) }
+        repeat(600) { if (manager.isBusy()) Thread.sleep(10L) }
+        manager.close()
+        assertEquals(0, sent.size)
+    }
+
+    private class Run(val state: String, val message: String, val enable: Int, val sent: List<ByteArray>, val sentBeforeReset: Int)
 
     private fun run(
         name: String,
         pausedByReset: Boolean,
         resetTransportFails: Boolean = false,
         ignoreEnableWrite: Boolean = false,
+        cableDropsOnReset: Boolean = false,
     ): Run {
+        var session = 1L
+        var sentBeforeReset = 0
         val sent = CopyOnWriteArrayList<ByteArray>()
         var enable = 1
         val action = AutoCalNativeActionManager.Action.valueOf(name)
         val manager = AutoCalNativeActionManager(
             receiptFile = Files.createTempDirectory("reset-nunca-pausa").resolve("r.json").toFile(),
             isConnected = { true },
-            currentSessionId = { 1L },
+            currentSessionId = { session },
             otherCalibrationBusy = { false },
             transaction = { request, _, _, _ ->
                 sent += request
+                if (request.contentEquals(action.request)) {
+                    sentBeforeReset = sent.size - 1
+                    if (cableDropsOnReset) session = 2L // o cabo caiu e voltou: sessão nova
+                }
                 when {
                     request.contentEquals(action.request) -> {
                         if (pausedByReset) enable = 0
@@ -129,7 +166,7 @@ class ResetNuncaPausaAprendizadoTest {
         manager.execute(prepared.getString("preparationId"))
         repeat(600) { if (manager.isBusy()) Thread.sleep(10L) }
         val status = manager.statusJson()
-        val result = Run(status.getString("state"), status.optString("message"), enable, sent.toList())
+        val result = Run(status.getString("state"), status.optString("message"), enable, sent.toList(), sentBeforeReset)
         manager.close()
         return result
     }

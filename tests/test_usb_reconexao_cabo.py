@@ -34,6 +34,15 @@ class ReconexaoDoCaboTest(unittest.TestCase):
         self.assertIn("scheduleReconnect = false, notify = wasConnected", falha)
         self.assertNotIn("scheduleReconnect = true", corpo("open"))
 
+    def test_botao_desconectar_deixa_a_vigilancia_ver_o_cabo_sair(self):
+        desconectar = SRC[SRC.index("fun disconnect() {"):SRC.index("fun reconfigure()")]
+        self.assertNotIn("attachWatchTask?.cancel", desconectar)
+        tick = corpo("attachWatchTick")
+        self.assertNotIn("if (manualDisconnect ||", tick)
+        self.assertIn("manualDisconnect = false", tick)
+        aviso = SRC[SRC.index("ACTION_USB_DEVICE_DETACHED ->"):SRC.index("ACTION_USB_DEVICE_ATTACHED ->")]
+        self.assertIn("manualDisconnect = false", aviso)
+
 
 class CentralMudaTest(unittest.TestCase):
     """Cabo ligado e central sem resposta (chave desligada): não há evento USB quando a chave liga."""

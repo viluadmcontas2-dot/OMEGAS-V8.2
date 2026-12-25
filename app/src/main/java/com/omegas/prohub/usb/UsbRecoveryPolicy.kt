@@ -11,9 +11,9 @@ object UsbAttachWatchPolicy {
         pendingDeviceName: String?,
         deniedDeviceName: String,
     ): UsbWatchAction = when {
-        manualDisconnect -> UsbWatchAction.WAIT
-        // Cabo fora: o pedido e a negação morreram com ele, mesmo que o DETACHED não tenha chegado.
+        // Cabo fora: o pedido, a negação e o "desconectar" do botão morreram com ele, mesmo que o DETACHED não tenha chegado.
         presentDeviceName == null -> UsbWatchAction.FORGET
+        manualDisconnect -> UsbWatchAction.WAIT
         hasPermission -> UsbWatchAction.CONNECT
         presentDeviceName == pendingDeviceName || presentDeviceName == deniedDeviceName -> UsbWatchAction.WAIT
         else -> UsbWatchAction.CONNECT

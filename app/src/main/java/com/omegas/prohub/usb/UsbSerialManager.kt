@@ -99,7 +99,10 @@ class UsbSerialManager(
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     val detached = intent.usbDevice()
-                    if (detached != null && OmegasUsbIdentity.matches(detached.vendorId, detached.productId)) permissionRequest.cableLeft(detached.deviceName)
+                    if (detached != null && OmegasUsbIdentity.matches(detached.vendorId, detached.productId)) {
+                        permissionRequest.cableLeft(detached.deviceName)
+                        manualDisconnect = false
+                    }
                     if (detached != null && detached.deviceName == permissionDeniedDeviceName) permissionDeniedDeviceName = ""
                     val detachedIsActive = detached != null && (
                         detached.deviceName == activeDeviceName ||
@@ -151,7 +154,7 @@ class UsbSerialManager(
 
     @Synchronized
     private fun attachWatchTick() {
-        if (manualDisconnect || !settings.autoReconnectUsb) return
+        if (!settings.autoReconnectUsb) return
         if (connected) {
             if (activeDeviceName.isNotBlank() && activeOmegasDevice() == null) {
                 log.add("WARN", "USB", "Interface OMEGAS sumiu sem aviso de remoção; liberando porta e aguardando retorno")
@@ -170,6 +173,7 @@ class UsbSerialManager(
         if (action == UsbWatchAction.FORGET) {
             logOnce.reset()
             permissionRequest.cableLeft(null)
+            manualDisconnect = false
         }
         if (action == UsbWatchAction.FORGET && (permissionPending || permissionDeniedDeviceName.isNotBlank())) {
             permissionPending = false
@@ -318,9 +322,7 @@ class UsbSerialManager(
 
     @Synchronized
     fun disconnect() {
-        manualDisconnect = true
-        attachWatchTask?.cancel(false)
-        attachWatchTask = null
+        manualDisconnect = true // vale até o cabo sair; a vigilância segue olhando
         reconnectTask?.cancel(false)
         hardDisconnect(scheduleReconnect = false, reason = "MANUAL")
         log.add("INFO", "USB", "Desconexão manual")
