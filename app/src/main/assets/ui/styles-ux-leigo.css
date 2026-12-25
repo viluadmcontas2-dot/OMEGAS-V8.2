@@ -650,7 +650,8 @@
 .diag-sum-card small { font-size: 12px; color: var(--muted); }
 .diag-sum-card b { font-size: clamp(14px, 2.6vh, 19px); line-height: 1.2; }
 .diag-sum-card span { font-size: clamp(12px, 2vh, 15px); line-height: 1.25; color: var(--muted); }
-.diag-sum-card b.diag-num { font-size: clamp(26px, 8vh, 72px); line-height: 1.05; }
+.diag-sum-card b.diag-num { font-size: clamp(24px, 7vh, 72px); line-height: 1; }
+.diag-sum-card b.diag-num i { display: block; font-size: 12px; line-height: 1.1; font-style: normal; font-weight: 400; color: var(--muted); }
 .diag-tech > summary { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-weight: 700; cursor: pointer; }
 .diag-tech .diag-close, .diag-tech[open] .diag-open { display: none; }
 .diag-tech[open] .diag-close { display: inline; }
@@ -723,5 +724,5 @@
 
 /* Nina — Ferramentas › Outras: "Tudo que a central informa" aberta empurra os cartões de baixo (a página já rola). */
 /* A linha da grade tinha piso fixo de 150 px e não crescia com o conteúdo. */
-#toolAdvanced .grp-grid:has(> .painel-derivado) { grid-auto-rows: max-content; }
+#toolAdvanced [data-group="outras"] .grp-grid { grid-auto-rows: max-content; }
 #toolAdvanced .derivado-nomes ul { max-height: none; }

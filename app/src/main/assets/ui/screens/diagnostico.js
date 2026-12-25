@@ -175,7 +175,7 @@
       }
       if (saude.estado === 'sem_defeito' && saude.verificadas > 0) {
         const n = saude.verificadas;
-        return { level: 'ok', title: 'Nenhum defeito guardado na central do gás', say: `Ela vigia ${n} ${n === 1 ? 'item' : 'itens'}.` };
+        return { level: 'ok', title: 'Nenhum defeito na leitura feita ao conectar', say: `Ela vigia ${n} ${n === 1 ? 'item' : 'itens'}.` };
       }
       return { level: 'unknown', title: 'Ainda não sei', say: 'Deixe o cabo ligado, ligue o motor e espere a central responder.' };
     }
@@ -196,9 +196,11 @@
 
       const cards = [
         ['Defeitos guardados', saude.defeitos.length ? String(saude.defeitos.length) : saude.verificadas > 0 && saude.estado === 'sem_defeito' ? 'Nenhum' : '—',
-          saude.defeitos.length ? curta(saude.defeitos.map(d => d.nome)) : saude.estado === 'sem_defeito' ? '' : saude.texto],
+          // Os defeitos são lidos uma vez por conexão: a tela diz isso em vez de parecer ao vivo.
+          saude.defeitos.length ? `${curta(saude.defeitos.map(d => d.nome))} · lido ao conectar`
+            : saude.estado !== 'sem_defeito' ? saude.texto : saude.verificadas > 0 ? 'Lido ao conectar' : ''],
         ['Uso do gás', saude.usoGasPct === null ? '—' : `${saude.usoGasPct}%`,
-          saude.usoGasPct === null ? '' : 'do tempo com motor ligado, desde o último zeramento'],
+          saude.usoGasPct === null ? '' : 'do tempo no gás, segundo os contadores da central'],
         ['Avisos de agora', !atual || !avisos ? '—' : nomesAvisos.length ? curta(nomesAvisos) : visiveis.length ? 'Conferindo' : 'Nenhum', ''],
         ['Conexão', !usb ? 'Cabo desligado' : atual ? 'Central respondendo' : 'Sem leitura da central',
           semPermissao ? 'Falta permissão: abra os detalhes' : leitor],
@@ -209,7 +211,7 @@
           ${resposta.say ? `<p>${esc(resposta.say)}</p>` : ''}
         </div>
         <div class="diag-summary">${cards.map(([rotulo, valor, detalhe]) =>
-          `<article class="diag-sum-card"><small>${esc(rotulo)}</small><b${/^\d+%?$/.test(valor) ? ' class="diag-num"' : ''}>${esc(valor)}</b>${detalhe ? `<span>${esc(detalhe)}</span>` : ''}</article>`).join('')}</div>`;
+          `<article class="diag-sum-card"><small>${esc(rotulo)}</small><b${/^\d+%?$/.test(valor) ? ' class="diag-num"' : ''}>${valor.endsWith('%') ? '<i>Cerca de</i>' : ''}${esc(valor)}</b>${detalhe ? `<span>${esc(detalhe)}</span>` : ''}</article>`).join('')}</div>`;
     }
 
     /** Redesenha só as partes que mudaram: o <details> fica no lugar (aberto continua aberto). */

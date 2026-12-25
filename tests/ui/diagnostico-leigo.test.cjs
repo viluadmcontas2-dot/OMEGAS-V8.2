@@ -3,6 +3,8 @@
 // getAdvancedParams().params[NOME] = {state, values}. Sem Chromium PULA.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const T = require('./helpers/browser.cjs');
 
 const skip = T.skipReason() || false;
@@ -43,12 +45,12 @@ const cartoes = app => app.page.locator('.diag-summary .diag-sum-card');
 test('o topo diz o que o registro de defeitos diz, e só ele', { skip }, async () => {
   const app = await abrir([1280, 720]);
   try {
-    assert.match(await resposta(app), /^Nenhum defeito guardado na central do gás\n+Ela vigia 7 itens\.$/);
+    assert.match(await resposta(app), /^Nenhum defeito na leitura feita ao conectar\n+Ela vigia 7 itens\.$/);
     assert.equal(await cartoes(app).count(), 4);
-    assert.match(await cartoes(app).first().innerText(), /^Defeitos guardados\s+Nenhum$/i);
+    assert.match(await cartoes(app).first().innerText(), /^Defeitos guardados\s+Nenhum\s+Lido ao conectar$/i);
     const texto = await app.page.locator('.diag-summary').innerText();
     assert.doesNotMatch(texto, /vigia/);
-    assert.deepEqual((await cartoes(app).nth(1).innerText()).split(/\n+/).map(t => t.trim().toLowerCase()), ['uso do gás', '85%', 'do tempo com motor ligado, desde o último zeramento']);
+    assert.deepEqual((await cartoes(app).nth(1).innerText()).split(/\n+/).map(t => t.trim().toLowerCase()), ['uso do gás', 'cerca de', '85%', 'do tempo no gás, segundo os contadores da central']);
     assert.doesNotMatch(await app.page.locator('[data-screen="diagnostico"]').innerText(), /Tudo certo/);
     assert.deepEqual(app.problems.page, []);
     assert.deepEqual(app.problems.console, []);
@@ -59,7 +61,7 @@ test('sem cabo pede o cabo, mesmo com leitura antiga boa', { skip }, async () =>
   const app = await abrir([800, 480], { usb: false });
   try {
     assert.match(await resposta(app), /^Conecte o cabo da central\n+[^\n]+\.$/);
-    assert.doesNotMatch(await app.page.locator('[data-screen="diagnostico"]').innerText(), /85%|Nenhum defeito/);
+    assert.doesNotMatch(await app.page.locator('[data-screen="diagnostico"]').innerText(), /85%|Nenhum defeito|Lido ao conectar/);
   } finally { await app.context.close(); }
 });
 
@@ -91,7 +93,7 @@ test('leitura parada: os avisos de agora viram "—"; o registro de defeitos con
     });
     await T.pump(app.page, 3);
     assert.match(await app.page.locator('.diag-summary').innerText(), /Avisos de agora\s+—/i);
-    assert.match(await resposta(app), /^Nenhum defeito guardado/);
+    assert.match(await resposta(app), /^Nenhum defeito na leitura feita ao conectar/);
   } finally { await app.context.close(); }
 });
 
@@ -99,7 +101,7 @@ test('defeito guardado: Atenção, nome da peça e o que fazer', { skip }, async
   const app = await abrir([640, 360], { params: { ...BOM, STATO_DIAGNOSI: ok([16, 0, 0, 0, 0]) } });
   try {
     assert.match(await resposta(app), /^Atenção: Sensor de pressão do gás\n+Confira o conector e o fio do sensor de pressão do gás\.$/);
-    assert.deepEqual((await cartoes(app).first().innerText()).split(/\n+/).map(s => s.trim().toLowerCase()), ['defeitos guardados', '1', 'sensor de pressão do gás']);
+    assert.deepEqual((await cartoes(app).first().innerText()).split(/\n+/).map(s => s.trim().toLowerCase()), ['defeitos guardados', '1', 'sensor de pressão do gás · lido ao conectar']);
   } finally { await app.context.close(); }
 });
 
@@ -107,13 +109,13 @@ test('aviso do momento não manda no topo; queda de pressão fica só nos detalh
   const alerta = a => ({ ...SNAP, realtimeIntelligence: { physicalAlerts: { activeAlerts: [a] } } });
   const app = await abrir([800, 480], { snap: alerta({ code: 'PDIFF_BAIXA_CARGA_REDUTOR', title: 'Queda de pressão do redutor em carga', activeNow: true }) });
   try {
-    assert.match(await resposta(app), /^Nenhum defeito guardado/);
+    assert.match(await resposta(app), /^Nenhum defeito na leitura feita ao conectar/);
     assert.match(await app.page.locator('.diag-summary').innerText(), /Avisos de agora\s+Nenhum/i);
     assert.match(await app.page.locator('.diag-tech').textContent(), /Queda de pressão do redutor em carga/);
     await dar(app, { params: BOM, snap: alerta({ code: 'SATURACAO_TEMPO_GAS_BICO', activeNow: true }) });
     await T.pump(app.page, 3, { data: true });
     assert.match(await app.page.locator('.diag-summary').innerText(), /Injetores de gás no limite/);
-    assert.match(await resposta(app), /^Nenhum defeito guardado/);
+    assert.match(await resposta(app), /^Nenhum defeito na leitura feita ao conectar/);
     await dar(app, { params: BOM, snap: alerta({ code: 'NOVO', title: '<img src=x onerror=window.__pwn=1>', activeNow: true }) });
     await T.pump(app.page, 3, { data: true });
     assert.equal(await app.page.evaluate(() => window.__pwn || 0), 0);
@@ -190,9 +192,19 @@ test('atualização automática não fecha os detalhes nem apaga o que foi digit
 
 for (const vp of VIEWPORTS) {
   test(`"Tudo que a central informa" aberta não passa por baixo dos outros cartões @${vp.join('x')}`, { skip }, async () => {
-    const app = await abrir(vp);
+    const muitos = Object.fromEntries(Array.from({ length: 44 }, (_, i) => [`ITEM_${i}`, ok([i])]));
+    const app = await abrir(vp, { params: { ...BOM, ...muitos } });
     try {
       await T.route(app, 'tools');
+      // WebView anterior à 105 ignora qualquer regra com :has. file:// não deixa ler cssRules: troca as folhas pelo texto sem elas.
+      const ui = path.resolve(__dirname, '../../app/src/main/assets/ui');
+      const hrefs = await app.page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.getAttribute('href').split('?')[0]));
+      const css = hrefs.map(h => fs.readFileSync(path.join(ui, h), 'utf8').replace(/[^{}]*:has\([^{}]*\{[^{}]*\}/g, '')).join('\n');
+      await app.page.evaluate(texto => {
+        const estilo = document.createElement('style'); estilo.textContent = texto;
+        document.querySelector('link[rel="stylesheet"]').before(estilo);
+        document.querySelectorAll('link[rel="stylesheet"]').forEach(l => l.remove());
+      }, css);
       await T.tap(app.page, '[data-adv-open="outras"]'); await T.pump(app.page, 3, { data: true });
       await T.tap(app.page, '.derivado-nomes > summary'); await T.pump(app.page, 6, { data: true });
       const m = await app.page.evaluate(() => {
