@@ -44,7 +44,7 @@ A mesma função alimenta as sugestões (`MapSuggestionPolicy.kt:49`).
 
 - **CORRIGIR, Curva K → Mapa K.** A rotina promete não subir célula acima de 200 (`map.js:401`), mas o valor final só respeita 255 (`curve-to-map.js`, `targetValue`). Num mapa inventado de 130 a 195 com curva 1,6, propôs 12 células até 204 e curva final 1,53. A trava nova recusa o mapa, o que está certo, mas a rotina para com "Baixe a curva antes". Conserto: limitar também o valor final a 200.
 - **CORRIGIR, sentido contrário.** Nesta branch, `KFactorManager.startBatchWrite` aceita curva até 1,8 sem olhar o mapa: com célula em 210, dá para subir a curva a 1,6. Conferir na entrega do Raul, que cuida da Curva K.
-- **CORRIGIR, série publicada.** O número continua em `docs/lab/_saida_codex2/registros_decodificados.md`, arquivo versionado (achado 6 da fase 1). O commit cuida das sessões novas, não desse arquivo.
+- **RESOLVIDO, série publicada.** O valor saiu dos arquivos em `c0d4e821`. Resta só o histórico do git, que é decisão do dono.
 - **DECISÃO DO DONO, "Reaprender gasolina".** `REGRAS-DO-DONO.md:16` proíbe só RESET_ALL, mas `AGENTS.md:27` diz "só o reset do GNV". Os textos se contradizem. Se ficar, falta a cópia: `AutoCalNativeActionManager.kt:304` só copia para o GNV.
 
 ## Testes
