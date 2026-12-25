@@ -181,6 +181,36 @@ for (const [nome, vp] of Object.entries(VPS)) {
   });
 }
 
+test('estado do cabo em palavras: solto, permissão, central muda e "Voltou."', { skip }, async () => {
+  const app = await T.openApp(browser, { viewport: VPS['800x480'] });
+  const { page } = app;
+  const faixa = page.locator('#linkBanner');
+  const texto = async () => (await faixa.isVisible()) ? faixa.innerText() : '';
+  try {
+    await T.route(app, 'autocal');
+    assert.equal(await texto(), 'Cabo solto. Recoloque o cabo: volto sozinho.');
+    await page.evaluate(() => {
+      const real = window.OmegasNative.getStatus;
+      window.__extra = { usbPermissionPending: true };
+      window.OmegasNative.getStatus = () => JSON.stringify({ ...JSON.parse(real()), ...window.__extra });
+    });
+    await T.pump(page, 25);
+    assert.equal(await texto(), 'Toque em permitir o cabo (marque usar sempre).');
+    await page.evaluate(() => { window.__extra = {}; window.__bench.plugUsb(); }); await T.pump(page, 25);
+    assert.equal(await texto(), 'Cabo ligado. A central não responde: ligue a chave.');
+    assert.notEqual(await page.locator('#globalEcu').textContent(), 'Central conectada');
+    await T.plugAndDeliver(app); await T.pump(page, 25, { data: true });
+    assert.equal(await texto(), 'Voltou.');
+    assert.equal(await page.locator('#globalEcu').textContent(), 'Central conectada');
+    await page.locator('#linkBanner').evaluate(e => e.click());
+    assert.equal(await faixa.isVisible(), false, 'um toque guarda o "Voltou."');
+    // no primeiro uso o cartão do cabo já diz o que fazer: a faixa não repete por cima dele
+    await page.evaluate(() => window.__bench.unplugUsb()); await T.route(app, 'map'); await T.pump(page, 25);
+    assert.equal(await page.locator('#noCableCard').isVisible(), true);
+    assert.equal(await faixa.isVisible(), false);
+  } finally { await app.context.close(); }
+});
+
 test('exportar sessão: "Salvo" só quando a ponte confirma', { skip }, async () => {
   const app = await T.openApp(browser, { viewport: VPS['800x480'], usb: true });
   const { page } = app;

@@ -1110,3 +1110,8 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 @media (orientation: landscape) and (max-height: 479px) {
   .autocal-legend-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; min-width: 44px; min-height: 44px; border-radius: 22px; font-weight: 800; font-size: 18px; }
 }
+
+/* Lia: estado do cabo por cima do topo da tela; não empurra o conteúdo. */
+.link-banner { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); z-index: 31; max-width: calc(100% - 16px); padding: 6px 12px; border-radius: 10px; font-size: 14px; font-weight: 800; white-space: nowrap; background: #5a4312; color: #fff; border: 1px solid #c89a2b; }
+.link-banner[data-level="ok"] { background: #154d35; border-color: #3fae7e; }
+.link-banner[hidden] { display: none; }

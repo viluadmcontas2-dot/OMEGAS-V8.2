@@ -160,14 +160,15 @@
     const fuelFresh = status.usbConnected === true && Number.isFinite(telemetryAge) && telemetryAge >= 0 && telemetryAge <= 2500;
     const pumped = isTelemetryRoute(state.route);
     const fuel = fuelLabel(fuelFresh ? (pumped ? liveFrom(state).fuel || liveFrom(state).state : null) || status.fuelState : null);
-    const globalSignature = `${status.usbConnected === true ? 1 : 0}:${fuel}`;
+    renderLink(status, state, hideCard);
+    const globalSignature = `${status.usbConnected === true ? 1 : 0}:${status.engineReady === true ? 1 : 0}:${status.usbPermissionPending === true ? 1 : 0}:${fuel}`;
     if (globalSignature !== previousGlobalSignature) {
       previousGlobalSignature = globalSignature;
       const ecu = byId('globalEcu');
       if (ecu) {
         const online = status.usbConnected === true;
         ecu.dataset.online = online ? 'true' : 'false';
-        setText('globalEcu', online ? 'Central conectada' : 'Sem central');
+        setText('globalEcu', !online ? 'Sem central' : status.engineReady === false ? 'Sem resposta' : 'Central conectada');
       }
       const fuelNode = byId('globalFuel');
       if (fuelNode) {
@@ -181,6 +182,22 @@
       previousAlert = state.alert;
       showAlert(state.alert);
     }
+  }
+
+  // Estado do cabo em palavras. "Voltou." só depois de um problema; um toque guarda. Sem relógio: segue o status.
+  let linkProblem = false;
+  function renderLink(status, state, hideCard) {
+    const node = byId('linkBanner');
+    if (!node || typeof status.usbConnected !== 'boolean') return;
+    const problem = state.demo ? '' : status.usbPermissionPending === true ? 'Toque em permitir o cabo (marque usar sempre).'
+      : !status.usbConnected ? 'Cabo solto. Recoloque o cabo: volto sozinho.'
+        : status.engineReady === false ? 'Cabo ligado. A central não responde: ligue a chave.' : '';
+    if (problem) linkProblem = true;
+    const text = problem || (linkProblem ? 'Voltou.' : '');
+    const hidden = !text || !hideCard;
+    if (node.hidden !== hidden) node.hidden = hidden;
+    if (node.textContent !== text) node.textContent = text;
+    if (node.dataset.level !== (problem ? 'warning' : 'ok')) node.dataset.level = problem ? 'warning' : 'ok';
   }
 
   function showAlert(alert) {
@@ -482,6 +499,7 @@
       const el = event.target;
       if (el?.matches?.('input[data-kbd]')) el.setAttribute('inputmode', 'none');
     });
+    byId('linkBanner')?.addEventListener('click', () => { linkProblem = false; byId('linkBanner').hidden = true; });
     byId('alertToast')?.querySelector('button')?.addEventListener('click', () => byId('alertToast')?.classList.remove('show'));
 
     document.addEventListener('visibilitychange', () => {

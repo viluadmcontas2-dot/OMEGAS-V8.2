@@ -103,7 +103,7 @@ async function openAppIn(browser, viewport, state, ui) {
 
 async function motorPage(page, viewport, state, { depois = false } = {}) {
   const where = `${viewport.width}x${viewport.height} ${state}${depois ? ' (depois dos toques)' : ''}`;
-  assert.equal(await text(page, '#globalEcu'), state === 'desconectada' ? 'Sem central' : 'Central conectada', `${where}: estado da central`);
+  assert.equal(await text(page, '#globalEcu'), { desconectada: 'Sem central', lendo: 'Sem resposta', 'com dados': 'Central conectada' }[state], `${where}: estado da central`);
   for (const id of MOTOR) {
     const sel = `#toolAdvanced [data-card="${id}"]`;
     assert.equal(await page.locator(sel).count(), 1, `${where}: cartão ${id} sumiu`);
