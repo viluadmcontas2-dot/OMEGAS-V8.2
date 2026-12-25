@@ -109,7 +109,9 @@ class EcuParameterSnapshotTest {
     @Test fun `volta a gasolina - tabela de pressao RIF 15 u16 e COEFF 15 s16 lidos num grupo proprio (sem o SC 152 da familia LR)`() {
         val rif = entry("RIF_PRESS_DIFF"); val coeff = entry("COEFF_PRESS_DIFF")
         assertEquals(123, rif.address); assertEquals(124, coeff.address)
-        assertTrue("SC 152 nesta central é TINJ_FILTRO, não a pressão LR", EcuParameterSnapshot.CATALOG.none { it.address == 0x0098 })
+        val sc152 = EcuParameterSnapshot.CATALOG.filter { it.address == 0x0098 }
+        assertEquals("SC 152 nesta central é TINJ_FILTRO, não a pressão LR", listOf("TINJ_FILTRO"), sc152.map { it.name })
+        assertEquals(8 to 2, sc152[0].count to sc152[0].width)
         val p = IntArray(30).also { it[0] = 0xE2; it[1] = 0x04; it[28] = 0xD3; it[29] = 0x06 }
         assertEquals(1250, EcuParameterSnapshot.decode(rif, p)!![0])
         val c = IntArray(30).also { it[28] = 0x22; it[29] = 0xFC }
@@ -174,5 +176,45 @@ class EcuParameterSnapshotTest {
         EcuParameterSnapshot.runGroups { group -> vistos += group.size; EcuParameterSnapshot.run(group) { ReadOutcome.Nack(0xCA) } }
         assertEquals(EcuParameterSnapshot.GROUPS.map { it.size }, vistos)
     }
-}
 
+    // ---- leitura completa: o que estava só no aparelho do laboratório vale para todo aparelho, por último ----
+    @Test fun `leitura completa vale para todo aparelho`() {
+        val stato = entry("STATO_DIAGNOSI")
+        assertEquals(0x001D, stato.address)
+        assertEquals(EcuParameterSnapshot.Kind.VECTOR, stato.kind)
+        assertEquals(5 to 1, stato.count to stato.width)
+        assertEquals("29 1D 00 46", EcuParameterSnapshot.request(stato).joinToString(" ") { "%02X".format(it.toInt() and 0xFF) })
+        assertEquals(listOf(0, 0, 0, 0, 0), EcuParameterSnapshot.decode(stato, IntArray(5)))
+        assertEquals(0x001C, entry("ABIL_DIAGNOSI").address)
+        assertEquals(0x0000, entry("SERIAL_NUMBER").address)
+        val names = EcuParameterSnapshot.CATALOG.map { it.name }
+        assertEquals(emptyList<String>(), names.groupBy { it }.filter { it.value.size > 1 }.keys.toList())
+        assertTrue(EcuParameterSnapshot.GROUPS.all { it.size in 1..20 })
+    }
+
+    @Test fun `todo o catalogo so usa opcodes de leitura`() {
+        EcuParameterSnapshot.CATALOG.forEach { e ->
+            val opcode = EcuParameterSnapshot.request(e)[0].toInt() and 0xFF
+            assertTrue("${e.name} manda 0x%02X".format(opcode), opcode in listOf(0x09, 0x29, 0x0A, 0x2A))
+        }
+    }
+
+    @Test fun `o bloco extra vem por ultimo e sai o principal antes dele`() {
+        val extra = LabCatalog.GROUPS.flatten().map { it.name }.toSet()
+        val ordem = EcuParameterSnapshot.CATALOG.map { it.name in extra }
+        assertEquals("extra misturado com o principal", ordem.sorted(), ordem)
+        var lidosNaEntrega = -1
+        var lidos = 0
+        var principal: List<EcuParameterSnapshot.Item> = emptyList()
+        val items = EcuParameterSnapshot.runGroups(aposPrincipal = { principal = it; lidosNaEntrega = lidos }) { group ->
+            lidos += group.size
+            if (group.any { it.name in extra }) throw IllegalStateException("sem resposta")
+            EcuParameterSnapshot.run(group) { ReadOutcome.Ok(IntArray(it.width * it.count) { 1 }) }
+        }
+        assertEquals(EcuParameterSnapshot.CATALOG.size - extra.size, principal.size)
+        assertEquals(principal.size, lidosNaEntrega)
+        assertTrue(principal.all { it.state == "OK" })
+        assertTrue(principal.any { it.entry.name == "ANTI_STALLO" })
+        assertEquals(EcuParameterSnapshot.CATALOG.size, items.size)
+    }
+}

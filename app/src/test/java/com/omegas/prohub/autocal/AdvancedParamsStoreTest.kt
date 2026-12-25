@@ -80,4 +80,27 @@ class AdvancedParamsStoreTest {
         store.markUnknown(6L, "FLAG_CONF3", 0x00FA, "x")
         assertEquals("OK", store.json(7L).getJSONObject("params").getJSONObject("FLAG_CONF3").getString("state"))
     }
+
+    // O principal sai antes do bloco extra: quem tocou e gravou nesse intervalo não pode voltar a ver o valor velho.
+    @Test fun `completar a leitura so acrescenta e nao desfaz o que a gravacao leu de volta`() {
+        val store = AdvancedParamsStore()
+        val principal = snapshot()
+        principal.getJSONObject("params").remove("SERIAL_NUMBER")
+        store.update(7L, principal)
+        store.replaceVector(7L, "FLAG_CONF3", 0x00FA, intArrayOf(0x20, 0), "APOS_GRAVAR")
+        val completo = snapshot()
+        completo.getJSONObject("params").put("SERIAL_NUMBER", JSONObject().put("state", "OK"))
+        store.complete(7L, completo)
+        val json = store.json(7L)
+        assertEquals("APOS_GRAVAR", json.getString("trigger"))
+        assertEquals(0x20, json.getJSONObject("params").getJSONObject("FLAG_CONF3").getJSONArray("values").getInt(0))
+        assertEquals("OK", json.getJSONObject("params").getJSONObject("SERIAL_NUMBER").getString("state"))
+    }
+
+    @Test fun `completar uma sessao ainda sem leitura guarda tudo`() {
+        val store = AdvancedParamsStore()
+        store.complete(8L, snapshot())
+        assertTrue(store.json(8L).getBoolean("read"))
+        assertEquals("AUTO_START", store.json(8L).getString("trigger"))
+    }
 }
