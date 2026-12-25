@@ -11,19 +11,32 @@ BASE = {t["maxima"]: t for t in R["tabela"] if t["velocidade_rpm_s"] == L.VELOCI
 
 
 def test_corpus_inteiro_e_so_quedas_em_movimento():
-    assert R["sessoes"] == 89 and R["apagoes"] == 20 and R["quase_apagoes"] == 35
+    assert R["sessoes"] == 89 and R["apagoes"] == 15 and R["quase_apagoes"] == 31
     assert min(R["picos_dos_apagoes"]) >= L.PICO_MIN  # marcha lenta (~870 rpm) não entra
 
 
-def test_rotacao_maxima_vem_do_dado_e_o_valor_de_fabrica_perde_um_apagao():
-    assert [BASE[m]["apagoes_vistos"] for m in (1400, 1600, 1800, 2000)] == [15, 19, 20, 20]
-    assert L.escolher(R) == 1800
+def test_o_mesmo_apagao_conta_uma_vez():
+    # O giro que oscila durante um apagão abre várias janelas sobrepostas; antes, o mesmo apagão contava várias vezes.
+    for v in L.carregar().values():
+        eps = L.episodios(v)
+        assert all(a["e"] < b["s"] for a, b in zip(eps, eps[1:]))
+
+
+def test_parada_longa_conta_como_apagao():
+    # A janela da queda acaba quando o motor já está parado há tempo; a parada tem que ser procurada desde o começo dela.
+    v = [1500, 1200, 800, 0] + [0] * 9 + [900] * 20
+    assert [e["parou"] for e in L.episodios(v)] == [True]
+
+
+def test_os_dados_nao_separam_os_niveis():
+    assert [BASE[m]["apagoes_vistos"] for m in (1400, 1600, 1800, 2000)] == [15, 15, 15, 15]
+    assert L.escolher(R) is None  # empate: não há número a sugerir
     assert BASE[2000]["quedas_comuns_por_hora"] > BASE[1800]["quedas_comuns_por_hora"] > BASE[1600]["quedas_comuns_por_hora"]
 
 
 def test_relatorio_publicado_esta_em_dia():
     publicado = json.loads((ROOT / "docs/progbase/bins/limiares-em-movimento.json").read_text(encoding="utf-8"))
-    assert publicado["tabela"] == R["tabela"] and publicado["rotacao_maxima_sugerida"] == 1800
+    assert publicado["tabela"] == R["tabela"] and publicado["rotacao_maxima_sugerida"] is None
     assert (ROOT / "docs/progbase/bins/limiares-em-movimento.md").read_text(encoding="utf-8") == L.markdown(R)
 
 

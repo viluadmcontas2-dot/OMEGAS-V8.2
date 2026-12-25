@@ -34,5 +34,7 @@
 - Nunca vimos um bit ligado no carro: a leitura real é `[0,0,0,0,0]`. O nome vem do código do original, não de um defeito provocado.
 - Conforme o modelo da central, o original apaga alguns nomes (posições 1, 2, 3, 6, 7, 8, 11, 12, 13, 16, 25 a 30). Posição sem nome vira "defeito nº N, sem nome conhecido"; nunca se inventa nome.
 - `ABIL_DIAGNOSI` diz quais verificações estão ligadas. Zero defeito com verificação desligada não prova que a peça está boa.
-- Zerar defeitos é escrita sem quadro visto no fio: não implementado.
+- Zerar defeitos: o quadro `13 1D 00 00 00 30` aparece 18 vezes no fio (`docs/progbase/bins/LOG-NOVO-omegasaudit-achados.md:19`), mas a confirmação da central não foi pareada. Fora do escopo: não implementado.
+- Posição 7 só é "temperatura da água" com `FLAG_CONF3` lido e bit 0x0080 desligado; senão, "sem nome conhecido".
+- Posições 25 a 31 têm nome no original, mas a posição exata de cada um não está provada.
 - `TEMPO_GAS` e `TEMPO_BENZINA`: o manual fala em 1/3 de hora, mas a constante de conversão não aparece no pseudocódigo. O app mostra só a proporção, nunca horas.
