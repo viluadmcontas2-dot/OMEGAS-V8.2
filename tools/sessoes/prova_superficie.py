@@ -44,8 +44,8 @@ def quadros():
                 yield f'pac-{nome}', d['monoNs'] / 1e6, q['fuel'], q['rpm'], q['map_bar'], q['petrol_ms'], q['water_c']
 
 
-def leituras():
-    """Leituras estáveis de gasolina quente por sessão, em ordem."""
+def leituras(combustivel='GASOLINA'):
+    """Leituras estáveis por sessão, em ordem (gasolina: só quente; GNV: como o ledger, sem filtro de água)."""
     out = collections.defaultdict(list)
     janela, atual, anterior, troca, hist = [], None, None, {}, []
     for s, t, fuel, rpm, mp, tpet, water in quadros():
@@ -69,7 +69,7 @@ def leituras():
         if max(rs) - min(rs) > 150 or max(ms) - min(ms) > 0.03:
             continue
         w = janela[1][5]
-        if fuel == 'GASOLINA' and w is not None and w >= MIN_WATER_C:
+        if fuel == combustivel and (fuel == 'GNV' or w is not None and w >= MIN_WATER_C):
             out[s].append(Obs(janela[1][0], sum(rs) / 3, sum(ms) / 3, sum(j[4] for j in janela) / 3, w,
                               0, (t - troca) / 1000, max(h[1] for h in hist) - min(h[1] for h in hist)))
         janela = []
@@ -78,10 +78,14 @@ def leituras():
 
 def teto(obs):
     """Teto de 8 leituras por célula (PETROL_FREEZE_SAMPLES)."""
+    return teto_n(obs, 8)
+
+
+def teto_n(obs, cap):
     n, out = collections.Counter(), []
     for o in obs:
         k = (int(o.rpm // 150), int(o.map * 1000 // 20))
-        if n[k] < 8:
+        if n[k] < cap:
             n[k] += 1
             out.append(o)
     return out
