@@ -20,7 +20,7 @@ Caminhos curtos: `ui/` = `app/src/main/assets/ui/`, `kt/` = `app/src/main/java/c
 
 ### 3. Dizer qual pressão faz voltar à gasolina — ADOTAR
 - **Problema:** `ui/core/volta-gasolina.js:48` diz "Pressão do gás abaixo da qual…". O topo mostra duas: `PRESS. dif.` e `PRESS.` (`ui/index.html:64-65`). O leigo pode comparar com a errada ou com o relógio do cilindro.
-- **Fontes:** [manual Landi OMEGAS 2.16.4](https://landi.pl/assets/files/OMEGAS/MANUALE_SW_2164C_gb1.pdf): pressão é "differential between the intake manifold and the gas". [Manual de instalação Landi](https://hybridsupply.de/wp-content/uploads/hsd_9459.pdf): redutor entrega "0.95 bar (95 kPa) more than the pressure in the intake manifolds" (**relativa ao coletor**).
+- **Fontes:** [manual Landi OMEGAS 2.16.4](https://landi.pl/assets/files/OMEGAS/MANUALE_SW_2164C_gb1.pdf): pressão é "differential between the intake manifold and the gas". Ou seja: **relativa ao coletor**.
 - **Proposta:** "Compare com PRESS. dif. no topo (não é o relógio do cilindro)."
 - **Os níveis 1,0 / 1,25 / 1,5 bar não se contradizem:** o mesmo manual de software aceita 0,4 a 2 bar e cita trabalho de 2 bar em GNV; a central do dono já foi lida com 1,25 (`docs/progbase/protocolo/volta-automatica-gasolina.md` §5). Nenhuma fonte diz que 1,0/1,5 são "o certo": mostrar como escolha, não como recomendação de fábrica.
 - **Custo:** 1 frase. **Teste:** o cartão contém "PRESS. dif.".
