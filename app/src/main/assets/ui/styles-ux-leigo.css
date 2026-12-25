@@ -710,5 +710,7 @@
   #toolAdvanced .grp-grid.niveis-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #toolAdvanced .grp-grid.niveis-grid.dois { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.4fr)); }
   #toolAdvanced .niveis-view .grp-grid.niveis-grid > .grp-card.grp-switch p { display: none !important; }  /* vence o "sempre visível" dos cartões de Ferramentas */
-  #toolAdvanced .niveis-grid > .grp-card .tool-switch { padding-block: 2px; flex: 0 0 auto; }
+  #toolAdvanced .niveis-grid > .grp-card .tool-switch { padding: 2px 4px; gap: 4px; flex: 0 0 auto; }
+  #toolAdvanced .niveis-grid > .grp-card .tool-switch .sw-track { flex: 0 0 auto; width: 36px; }
+  #toolAdvanced .niveis-grid > .grp-card .tool-switch .sw-caption b { font-size: 14px; }
 }

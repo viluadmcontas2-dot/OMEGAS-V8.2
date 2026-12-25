@@ -69,7 +69,8 @@ async function semRolagem(page) {
 /** Controle que passa da borda do próprio cartão aparece cortado, mesmo sem rolagem. */
 const cortados = page => page.evaluate(() => [...document.querySelectorAll('#toolAdvanced .niveis-grid > .grp-card')].flatMap(card => {
   const c = card.getBoundingClientRect();
-  return [...card.querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 44 || r.top < c.top - 1 || r.bottom > c.bottom + 1; }).map(b => b.textContent.trim());
+  return [...card.querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return r.height < 44 || r.top < c.top - 1 || r.bottom > c.bottom + 1
+      || [...b.querySelectorAll('b')].filter(t => t.offsetParent).some(t => { const x = document.createRange(); x.selectNodeContents(t); return x.getBoundingClientRect().right > r.right - 4; }); }).map(b => b.textContent.trim());
 }));
 
 for (const [nome, vp] of Object.entries(VPS)) {
