@@ -766,17 +766,6 @@
                 <summary>Preferências</summary>
                 <div class="autocal-pref-popover" data-pref-body aria-label="Preferências AutoCal"></div>
               </details>
-              <details class="autocal-reset-menu">
-                <summary>Ações avançadas</summary>
-                <div class="autocal-reset-popover" aria-label="Ações avançadas AutoCal">
-                  <section class="autocal-reset-group" data-reset-scope="advanced">
-                    <small>CONTROLE MANUAL</small>
-                    <button type="button" data-autocal-action="RESET_K_FACTOR">Curva K toda em 1,0</button>
-                    <button type="button" data-autocal-action="RESET_ALL" class="danger-primary">Recomeçar tudo</button>
-                    <p>A central faz os ajustes automáticos sozinha. Curva K toda em 1,0: volta a curva ao neutro. Recomeçar tudo: apaga o que a central aprendeu. Nenhum destes botões pausa o aprendizado.</p>
-                  </section>
-                </div>
-              </details>
             </div>
 
             <details class="autocal-secondary-details" open>

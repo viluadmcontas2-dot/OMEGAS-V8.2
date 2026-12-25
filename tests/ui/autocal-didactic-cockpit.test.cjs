@@ -237,8 +237,8 @@ assert.match(source, /autocalReferenceSource[^\n]*referenceSourceLabel|reference
   'render deve expor a fonte selecionada pela projeção Kotlin');
 assert.equal(source.includes('AUTOMATCH ECU'), false);
 assert.equal(source.includes('EVENTOS MADUROS'), false);
-assert.equal(source.includes('RESET_ALL'), true);
-assert.equal(source.includes('RESET_K_FACTOR'), true);
+assert.equal(source.includes('data-autocal-action="RESET_ALL"'), false);
+assert.equal(source.includes('data-autocal-action="RESET_K_FACTOR"'), false);
 assert.equal(source.includes('setInterval'), false);
 
 assert.equal(css.includes('overflow-x: auto'), false, 'AutoCal não deve criar rolagem horizontal aninhada');

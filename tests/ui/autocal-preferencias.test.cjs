@@ -89,7 +89,7 @@ test('preferências locais: 200 a 2000, cores e linha K', () => {
 test('tela: Preferências antes de Ações avançadas; sem @keyframes nem CHANGE_NETWORK_STATE; sem selo decorativo', () => {
   const js = fs.readFileSync(path.join(UI, 'screens', 'autocal-cockpit.js'), 'utf8');
   assert.ok(js.indexOf('<summary>Preferências</summary>') > 0);
-  assert.ok(js.indexOf('<summary>Preferências</summary>') < js.indexOf('<summary>Ações avançadas</summary>'));
+  assert.ok(!js.includes('<summary>Ações avançadas</summary>'), 'o menu avançado saiu (reset completo não é exposto)');
   assert.ok(js.includes('data-pref-body'));
   const mod = fs.readFileSync(path.join(UI, 'core', 'autocal-preferencias.js'), 'utf8');
   const css = fs.readFileSync(path.join(UI, 'styles-autocal-cockpit.css'), 'utf8');

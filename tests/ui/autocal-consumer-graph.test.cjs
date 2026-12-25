@@ -50,6 +50,6 @@ assert.match(cockpit, /prepare\(action\)[\s\S]*this\.api\.prepare\(action\)[\s\S
 assert.match(cockpit, /confirmPrepared\(\)[\s\S]*this\.api\.execute\(prepared\.preparationId\)/, 'executa exatamente a preparação feita no mesmo toque');
 assert.match(actions, /ENABLE_AUTO_CAL[\s\S]*setEnabled\(true\)/, 'iniciar aquisição deve usar ação nativa existente');
 assert.match(actions, /DISABLE_AUTO_CAL[\s\S]*setEnabled\(false\)/, 'pausar aquisição deve usar ação nativa existente');
-assert.equal(actions.includes('RESET_ALL('), true, 'RESET_ALL do ProgBase deve permanecer exposto atrás da confirmação crítica');
+assert.equal(cockpit.includes('data-autocal-action="RESET_ALL"'), false, 'RESET_ALL não é exposto na tela (trava do AGENTS.md)');
 
 console.log('AUTOCAL_CONSUMER_GRAPH=PASS');

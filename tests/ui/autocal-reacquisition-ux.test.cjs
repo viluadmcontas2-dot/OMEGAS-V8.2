@@ -14,32 +14,26 @@ assert.match(cockpit, /class="autocal-reacquire-action" data-autocal-action="RES
 assert.match(cockpit, /class="autocal-reacquire-action" data-autocal-action="RESET_PETROL">Reaprender gasolina <span class="autocal-action-note">\(apaga o atual\)<\/span><\/button>/,
   'Reset Petrol deve aparecer como intenção humana de reaprender gasolina');
 assert.ok(
-  cockpit.indexOf('data-autocal-action="RESET_PETROL"') < cockpit.indexOf('<summary>Ações avançadas</summary>'),
+  cockpit.indexOf('data-autocal-action="RESET_PETROL"') < cockpit.indexOf('<summary>Preferências</summary>'),
   'reaquisição diária deve aparecer antes do reset pesado'
 );
-assert.match(cockpit, /<summary>Ações avançadas<\/summary>/,
-  'AutoMatch manual, Curva K e reset completo devem ficar em complexidade sob demanda');
-assert.match(cockpit, /data-reset-scope="advanced"/,
-  'ações pesadas devem formar uma unidade semântica separada');
+assert.doesNotMatch(cockpit, /<summary>Ações avançadas<\/summary>|data-reset-scope="advanced"/,
+  'o menu de ações pesadas saiu inteiro (trava: reset completo não é exposto)');
 assert.match(cockpit, /MANUAL_AUTOMATCH/); // dono, 2026-10-17: o AutoMatch manual voltou (escondido até a cota automática da central)
 assert.doesNotMatch(cockpit, /data-autocal-action="FINISH_AUTOCAL"/,
   'Finish AutoCal original nasce desabilitado e não deve virar etapa diária');
 assert.doesNotMatch(cockpit, /data-autocal-action="FINISH_AUTOMATCH"/,
   'Finish AutoMatch pertence ao PanelDbg oculto do ProgBase e não deve aparecer na superfície diária');
-// (dono, 2026-10-11: texto para leigo)
-assert.match(cockpit, /A central faz os ajustes automáticos sozinha\./,
-  'a UX deve explicar que o AutoMatch normal é ECU-owned, separado do AutoMatch manual');
-assert.match(cockpit, /data-autocal-action="RESET_K_FACTOR">Curva K toda em 1,0<\/button>/,
-  'Reset K deve usar a semântica provada do ProgBase/MUL_ACT');
-assert.match(cockpit, /data-autocal-action="RESET_ALL"[^>]*>Recomeçar tudo<\/button>/);
+assert.doesNotMatch(cockpit, /data-autocal-action="RESET_K_FACTOR"/, 'Curva K em 1,0 fica só no Ajuste global, que guarda cópia');
+assert.doesNotMatch(cockpit, /data-autocal-action="RESET_ALL"|Recomeçar tudo/);
 assert.doesNotMatch(cockpit, /AUTO_CAL_ENABLE=0/, 'o texto do menu não mostra código cru');
 assert.match(cockpit, /prepare\(action\) \{[^}]*this\.api\.prepare\(action\)[\s\S]{0,420}this\.confirmPrepared\(\);/,
   'backup nunca é gate do reset: um toque prepara e executa (dono, 2026-10-11)');
 assert.doesNotMatch(cockpit.slice(cockpit.indexOf('    prepare(action) {'), cockpit.indexOf('    confirmPrepared() {')), /backup/i,
   'o caminho do toque não pede nem espera backup');
 assert.ok(
-  cockpit.indexOf('data-autocal-action="RESET_GAS"') < cockpit.indexOf('<summary>Ações avançadas</summary>') &&
-  cockpit.indexOf('data-autocal-action="RESET_PETROL"') < cockpit.indexOf('<summary>Ações avançadas</summary>'),
+  cockpit.indexOf('data-autocal-action="RESET_GAS"') < cockpit.indexOf('<summary>Preferências</summary>') &&
+  cockpit.indexOf('data-autocal-action="RESET_PETROL"') < cockpit.indexOf('<summary>Preferências</summary>'),
   'a interface deve manter a readquisição diária fora do menu avançado'
 );
 assert.doesNotMatch(cockpit, />Reset GNV<\/button>/);
