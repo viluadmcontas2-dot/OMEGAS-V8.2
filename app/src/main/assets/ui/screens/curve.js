@@ -21,7 +21,10 @@
   // Mesmos dígitos de antes (sem arredondar o alvo normalizado pela central), só a vírgula muda.
   function factorText(value) {
     const n = finite(value);
-    return n === null ? '' : String(n).replace('.', ',');
+    if (n === null) return '';
+    // Valor da central (Q14) tem cauda longa: mostra 4 casas, que cabem no campo. Valor curto fica como é.
+    const short = n.toFixed(4);
+    return (Number(short) === n ? String(n) : short).replace('.', ',');
   }
   function parseFactor(value) {
     return finite(typeof value === 'string' ? value.trim().replace(',', '.') : value);
@@ -78,6 +81,13 @@
       document.getElementById('curvePreparePoint')?.addEventListener('click', () => this.prepareActivePoint());
       // Fator digitado e confirmado já vira prévia (em tela baixa não há botão "Preparar"). Nada é gravado.
       document.getElementById('curveTargetFactor')?.addEventListener('change', () => this.prepareActivePoint());
+      // Botão apagado não tira o foco sozinho: qualquer toque fora do campo o solta, e o valor digitado vira prévia.
+      this.root?.addEventListener?.('pointerdown', event => {
+        const input = document.getElementById('curveTargetFactor');
+        // Gravar que estava apagado neste toque só prepara: gravar exige um toque com o botão já aceso.
+        this.skipReviewClick = event.target?.id === 'curveReviewButton' && event.target.disabled === true;
+        if (input && document.activeElement === input && event.target !== input) input.blur();
+      }, true);
       document.querySelectorAll('[data-curve-nudge]').forEach(button => button.addEventListener('click', () => this.nudgeActive(Number(button.dataset.curveNudge) || 0)));
       document.getElementById('curveClearProposals')?.addEventListener('click', () => {
         this.cancelRestorePreview('Restauração descartada · nenhuma escrita enviada');
@@ -89,7 +99,10 @@
         this.renderChart();
         this.renderProposalList();
       });
-      document.getElementById('curveReviewButton')?.addEventListener('click', () => this.writePrepared());
+      document.getElementById('curveReviewButton')?.addEventListener('click', () => {
+        if (this.skipReviewClick) { this.skipReviewClick = false; return; }
+        this.writePrepared();
+      });
       this.bindDrag();
       this.plotPortrait = globalThis.matchMedia?.('(orientation: portrait)');
       this.plotCompact = globalThis.matchMedia?.('(orientation: landscape) and (max-height: 480px)');
@@ -791,7 +804,10 @@
         this.cancelRestorePreview('Prévia de restauração descartada por edição manual');
         this.proposals.clear();
       }
-      const requested = parseFactor(document.getElementById('curveTargetFactor')?.value);
+      const typed = document.getElementById('curveTargetFactor')?.value;
+      const shown = this.proposals.get(this.activeIndex)?.targetFactor ?? this.points().find(item => Number(item.index) === this.activeIndex)?.factor;
+      // Campo intocado mostra o valor arredondado: a prévia usa o valor inteiro, sem criar diferença de arredondamento.
+      const requested = typed === factorText(shown) ? finite(shown) : parseFactor(typed);
       if (requested === null) { this.alert('Informe o fator K desejado.'); return; }
       const preview = this.api.previewCurvePoint(this.activeIndex, requested);
       if (!preview?.ok) { this.alert(preview?.error || 'Prévia da Curva K inválida.'); return; }
