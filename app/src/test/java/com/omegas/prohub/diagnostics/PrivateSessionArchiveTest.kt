@@ -77,7 +77,10 @@ class PrivateSessionArchiveTest {
         assertTrue(archive.importVerified("s1/p.zip", bytes.size.toLong()) { ByteArrayInputStream(bytes) })
         assertEquals("conteudo", File(root, "s1/p.zip").readText())
         // Já importado com o mesmo tamanho: não reescreve, só confirma.
-        assertTrue(archive.importVerified("s1/p.zip", bytes.size.toLong()) { error("não deveria abrir de novo") })
+        assertTrue(archive.importVerified("s1/p.zip", bytes.size.toLong()) { ByteArrayInputStream(bytes) })
+        // Mesmo tamanho, conteúdo diferente: não confirma (a origem não pode ser apagada) e não sobrescreve.
+        assertFalse(archive.importVerified("s1/p.zip", bytes.size.toLong()) { ByteArrayInputStream("CONTEUDO".toByteArray()) })
+        assertEquals("conteudo", File(root, "s1/p.zip").readText())
         // Cópia truncada: recusa e não deixa arquivo parcial.
         assertFalse(archive.importVerified("s2/q.zip", 100L) { ByteArrayInputStream(bytes) })
         assertFalse(File(root, "s2/q.zip").exists())
@@ -108,6 +111,45 @@ class PrivateSessionArchiveTest {
         val again = PrivateSessionArchive(root).migrateDirectory(legacy)
         assertEquals(0, again.moved)
         assertEquals("zip1", File(root, "s1/s1_parte_0001.zip").readText())
+    }
+
+    @Test
+    fun so_move_o_que_o_app_antigo_criava_e_o_resto_fica_byte_a_byte() {
+        val root = tmp(); val legacy = tmp()
+        val sessao = "session_2026-10-01_08-30-00_abcd1234"
+        fun poe(caminho: String, texto: String) = File(legacy, caminho).apply { parentFile!!.mkdirs(); writeText(texto) }
+        val movidos = listOf(
+            "MANUAL-1760000000000-0a1b2c3d.json", "$sessao/${sessao}_parte_0001.zip", "$sessao/$sessao.zip",
+            "$sessao/events_0001.jsonl", "$sessao/events_0001.jsonl (31).json", "$sessao/manifest.json",
+            "$sessao/README_PARA_IA.txt",
+        )
+        val ficam = listOf(
+            "nota-da-oficina.pdf", "guardado.zip", "events_0001.jsonl", "fotos/fotos.zip", "fotos/manifest.json",
+            "outra/${sessao}_parte_0001.zip", "$sessao/nota.pdf", "$sessao/guardado.zip",
+            "$sessao/sub/${sessao}_parte_0001.zip", "mudancas/changelog.jsonl", "MANUAL-nota.json",
+        )
+        (movidos + ficam).forEach { poe(it, "c:$it") }
+        File(legacy, "vazia-da-pessoa").mkdirs()
+
+        val report = PrivateSessionArchive(root).migrateDirectory(legacy)
+
+        assertEquals(movidos.size, report.moved)
+        assertEquals(0, report.failed)
+        movidos.forEach { assertEquals("c:$it", File(root, it).readText()); assertFalse(it, File(legacy, it).exists()) }
+        ficam.forEach { assertEquals("c:$it", File(legacy, it).readText()); assertFalse(it, File(root, it).exists()) }
+        assertTrue("pasta vazia que não é nossa fica", File(legacy, "vazia-da-pessoa").isDirectory)
+    }
+
+    @Test
+    fun destino_com_mesmo_nome_e_tamanho_mas_outro_conteudo_nao_apaga_a_origem() {
+        val root = tmp(); val legacy = tmp()
+        File(root, "MANUAL-1.json").writeText("AAAA")
+        File(legacy, "MANUAL-1.json").writeText("BBBB")
+        val report = PrivateSessionArchive(root).migrateDirectory(legacy)
+        assertEquals(0, report.moved)
+        assertEquals(1, report.failed)
+        assertEquals("BBBB", File(legacy, "MANUAL-1.json").readText())
+        assertEquals("AAAA", File(root, "MANUAL-1.json").readText())
     }
 
     @Test

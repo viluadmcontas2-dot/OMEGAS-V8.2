@@ -19,7 +19,7 @@ import java.io.File
  * acesso a arquivos lia (dados do carro, horários, GPS). Agora só o OMEGAS lê; para levar a sessão para
  * fora, o dono toca "Exportar" e escolhe o destino (Drive, cabo, e-mail). Cada sessão continua em partes
  * ZIP imutáveis (`Omegas/<sessão>/<sessão>_parte_NNNN.zip`, ver SessionPartPlanner) e as cópias antigas
- * da pasta pública são trazidas para dentro sem perda (copia, confere o tamanho, só então apaga a pública).
+ * da pasta pública são trazidas para dentro sem perda (copia, confere o conteúdo, só então apaga a pública).
  * A captura continua do SessionRecorder; esta classe não cria polling, captura paralela nem pruning.
  */
 class DocumentsSessionMirror(private val context: Context) {
@@ -104,7 +104,7 @@ class DocumentsSessionMirror(private val context: Context) {
     }
 
     /**
-     * Traz para dentro o que versões antigas deixaram em `Download/Omegas`. Copia, confere o tamanho e só
+     * Traz para dentro o que versões antigas deixaram em `Download/Omegas`. Copia, confere o conteúdo e só
      * então apaga a pública; o que falhar fica onde está e tenta de novo na próxima abertura. Sem permissão
      * (Android ≤ 9) não faz nada: nada é perdido.
      */
@@ -132,7 +132,10 @@ class DocumentsSessionMirror(private val context: Context) {
         return JSONObject().put("ok", failed == 0).put("moved", moved).put("failed", failed)
     }
 
-    /** Android 10+: só enxerga os arquivos que o próprio OMEGAS criou em Download/Omegas (sem permissão extra). */
+    /**
+     * Android 10+. Sem permissão extra o MediaStore só mostra o que o OMEGAS criou; com "todos os arquivos"
+     * autorizado mostra a pasta inteira. Por isso só se mexe no que [PrivateSessionArchive.podeMover] aceita.
+     */
     private fun migrateScoped(): Pair<Int, Int> {
         val resolver = context.contentResolver
         val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -155,11 +158,8 @@ class DocumentsSessionMirror(private val context: Context) {
                 val uri = ContentUris.withAppendedId(collection, cursor.getLong(idCol))
                 val folder = cursor.getString(pathCol).orEmpty().removePrefix("$LEGACY_DOWNLOAD_ROOT/").trimEnd('/')
                 val name = cursor.getString(nameCol).orEmpty()
-                if (name.isEmpty() || name.startsWith(".")) continue
-                // Preserva sessões públicas do diagnóstico e histórico de mudanças/aprendizado/modelos (nunca apagar de Download/Omegas).
-                if (name == "README_SESSOES.md") continue
-                if (folder.startsWith("sessao_") || folder.startsWith("mudancas") || folder.startsWith("aprendizado") || folder.startsWith("modelos") || folder.startsWith("patches")) continue
                 val relative = if (folder.isEmpty()) name else "$folder/$name"
+                if (!PrivateSessionArchive.podeMover(relative)) continue
                 val ok = archive.importVerified(relative, cursor.getLong(sizeCol)) { resolver.openInputStream(uri) }
                 if (ok && resolver.delete(uri, null, null) > 0) moved += 1
                 else { failed += 1; lastError = "Não consegui mover $relative de $LEGACY_DOWNLOAD_ROOT" }

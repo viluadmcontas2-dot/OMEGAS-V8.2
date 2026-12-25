@@ -323,8 +323,9 @@ class MainActivity : AppCompatActivity() {
         android.app.AlertDialog.Builder(this)
             .setTitle("Salvar sessões fora do app")
             .setMessage(
-                "Para que suas sessões, eventos e aprendizado na gasolina nunca se percam mesmo se o aplicativo for desinstalado, " +
-                    "autorize o acesso a todos os arquivos. Os dados ficam salvos em Download/Omegas/.",
+                "Com o acesso a todos os arquivos, o diagnóstico grava em Download/Omegas/, e isso continua lá se o " +
+                    "aplicativo for desinstalado. As gravações de viagem e as cópias da Curva K ficam dentro do " +
+                    "aplicativo e são apagadas na desinstalação: para guardar, toque em Exportar.",
             )
             .setPositiveButton("Autorizar agora") { _, _ -> requestAllFilesAccess() }
             .setNegativeButton("Depois", null)
