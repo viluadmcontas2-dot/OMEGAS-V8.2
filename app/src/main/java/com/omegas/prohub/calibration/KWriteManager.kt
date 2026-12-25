@@ -1,5 +1,6 @@
 package com.omegas.prohub.calibration
 
+import com.omegas.prohub.autocal.AutoRefinePolicy
 import com.omegas.prohub.util.AtomicJsonFile
 import com.omegas.prohub.ecu.Mp48Protocol
 import com.omegas.prohub.ecu.Mp48SerialScheduler
@@ -35,6 +36,8 @@ class KWriteManager(
     /** Mapa K lido por inteiro pelo dono (leitura manual): vai para a sessão exportada (tipo k_read_map). */
     private val onMapRead: (JSONObject) -> Unit = {},
     private val busy: OwnedBusyLock = OwnedBusyLock(),
+    /** Maior ponto (raw) da Curva K lida NESTA sessão; null = não lida. */
+    private val curveMaxRaw: () -> Int? = { null },
 ) {
     companion object {
         const val MAP_K_ADDRESS = 0x0054
@@ -45,6 +48,13 @@ class KWriteManager(
         const val EXTRA_ROW = KMapPhysicalAxes.WRITABLE_ROWS
         const val TOTAL_ROW_COUNT = KMapPhysicalAxes.PROTOCOL_ROWS
         const val MIN_SAFE_K = 100
+
+        fun maiorPontoDaCurva(cache: JSONObject, sessionId: Long): Int? {
+            if (!cache.optBoolean("complete") || !cache.optBoolean("sessionConfirmed")) return null
+            if (cache.optLong("sessionId", -1L) != sessionId) return null
+            val raw = cache.optJSONArray("factorsRaw") ?: return null
+            return (0 until raw.length()).maxOfOrNull { raw.optInt(it) }?.takeIf { it > 0 }
+        }
         const val MAX_BATCH_CELLS = ROW_COUNT * COLUMN_COUNT
     }
 
@@ -306,6 +316,17 @@ class KWriteManager(
             normalized.put(JSONObject()
                 .put("row", row).put("column", column)
                 .put("current", current).put("target", target))
+        }
+        // Regra do dono: Mapa K > 200 ⇒ Curva K ≤ 1,5. Só trava o que SOBE; baixar é sempre permitido.
+        val sobe = (0 until normalized.length()).map { normalized.getJSONObject(it) }
+            .filter { it.getInt("target") > it.getInt("current") }
+            .maxOfOrNull { it.getInt("target") } ?: 0
+        if (sobe > AutoRefinePolicy.HIGH_MAP_CELL) {
+            val curva = curveMaxRaw()
+                ?: return error("Leia a Curva K antes de subir o Mapa K acima de ${AutoRefinePolicy.HIGH_MAP_CELL}.")
+            if (curva > AutoRefinePolicy.ceilingRaw(sobe)) {
+                return error("A Curva K está acima de 1,5: o Mapa K não pode passar de ${AutoRefinePolicy.HIGH_MAP_CELL}. Baixe a curva antes.")
+            }
         }
         val token = busy.tryAcquire()
         if (token == 0L) return error("Outra operação K está em andamento")

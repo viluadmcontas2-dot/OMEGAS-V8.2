@@ -289,6 +289,7 @@ class TelemetryForegroundService : Service() {
             stopEngine = { true },
             startEngine = { true },
             busy = calibrationBusy,
+            curveMaxRaw = { KWriteManager.maiorPontoDaCurva(kFactor.cachedCurveJson(), recordingSerial.currentSessionId()) },
             onBusyChanged = { onCalibrationBusyChanged() },
             // Chamado ao fim de TODA leitura completa e de toda gravação confirmada do mapa: nunca pede releitura
             // (a gravação já tem ACK + leitura de volta; pedir aqui fazia a leitura automática se repetir sem fim).
