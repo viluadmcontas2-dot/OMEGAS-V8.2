@@ -126,6 +126,12 @@
         host.innerHTML = '<b>Não sei como ficou na central. Reconecte o cabo para eu conferir.</b>';
         return;
       }
+      // Outra central, ou a curva mudou depois: os valores guardados não valem para ela. Sem Desfazer.
+      if (this.curveChanged) {
+        this.interrupted = null;
+        host.innerHTML = '<b>A curva mudou desde a gravação que parou. Confira antes de mexer.</b>';
+        return;
+      }
       const wanted = this.interrupted;
       const changed = this.changedByInterrupted();
       const written = wanted.filter(item => this.rawAt(item.index) === item.targetRaw).length;
@@ -559,6 +565,7 @@
           this.selectPoint(this.activeIndex ?? 0);
         }
         // Pendência guardada em arquivo (app fechado no meio): vem junto da leitura.
+        this.curveChanged = operation.interrupted?.curveChanged === true;
         if (!this.interrupted && operation.interrupted?.points?.length) this.interrupted = this.attemptedPoints(operation.interrupted.points);
         this.renderInterrupted();
         this.store.patch({ curve: { ...this.store.get().curve, state: 'ready', data: operation, status: {} } });

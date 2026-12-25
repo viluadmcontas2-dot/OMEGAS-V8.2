@@ -165,3 +165,20 @@ test('Desfazer recusado pela trava: o motivo aparece no aviso e o pedido não se
   h.undo().click();
   assert.equal(h.writes.length, 2);
 });
+
+test('curva que mudou fora do lote (outra central): sem Desfazer e sem "gravei só uma parte"', () => {
+  const h = harness();
+  h.screen.startRead();
+  h.finish({ ...curve({ 3: 18000, 10: 18000 }), interrupted: { points: attempted, curveChanged: true } });
+  assert.match(h.shown(), /A curva mudou desde a gravação que parou\. Confira antes de mexer\./);
+  assert.doesNotMatch(h.shown(), /data-curve-undo|Gravei só uma parte/);
+  assert.equal(h.writes.length, 0);
+});
+
+test('app aberto, cabo trocado para outra central: a releitura tira o Desfazer que estava na memória', () => {
+  const h = harness();
+  interrupted(h, { readbackKnown: false, partial: true });
+  h.finish({ ...curve({ 10: 18000 }), interrupted: { points: attempted, curveChanged: true } });
+  assert.match(h.shown(), /A curva mudou desde a gravação que parou/);
+  assert.doesNotMatch(h.shown(), /data-curve-undo/);
+});

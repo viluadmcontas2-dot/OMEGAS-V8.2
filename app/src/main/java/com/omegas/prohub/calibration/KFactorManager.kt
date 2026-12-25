@@ -190,7 +190,8 @@ class KFactorManager(
             val result = JSONObject(cache.toString()).put("ok", true).put("manualOnly", true)
             // Só conta o que ficou de uma gravação interrompida; nunca regrava.
             loadPending()?.let {
-                result.put("interrupted", JSONObject().put("points", it))
+                result.put("interrupted", JSONObject().put("points", it.getJSONArray("points"))
+                    .put("curveChanged", curveChanged(it, factorsRaw)))
                 resolvePending(factorsRaw)
             }
             result
@@ -451,7 +452,7 @@ class KFactorManager(
                 val live = ecuBefore.copyOf()
                 initialHash = hash(live)
                 requireMapAllows(unit, points, reason)
-                rememberAttempt(points)
+                rememberAttempt(points, ecuBefore)
 
                 repeat(points.length()) { pointPosition ->
                     val point = points.getJSONObject(pointPosition)
@@ -692,31 +693,57 @@ class KFactorManager(
         log.add("INFO", "K-FACTOR", "$adjustmentId confirmado • ${points.length()} pontos")
     }
 
-    private fun loadPending(): JSONArray? = try {
-        if (pendingFile.isFile) JSONObject(pendingFile.readText(Charsets.UTF_8)).getJSONArray("points") else null
+    /** Arquivo fora do formato vale como ausente: nunca trava a leitura da curva. */
+    private fun loadPending(): JSONObject? = try {
+        if (!pendingFile.isFile) null else JSONObject(pendingFile.readText(Charsets.UTF_8)).takeIf { saved ->
+            val curve = saved.getJSONArray("curve")
+            val points = saved.getJSONArray("points")
+            (0 until curve.length()).map { curve.getInt(it) }.size == KFactorProtocol.POINT_COUNT &&
+                (0 until points.length()).map { points.getJSONObject(it) }.all {
+                    it.getInt("index") in 0 until KFactorProtocol.POINT_COUNT && it.getInt("currentRaw") > 0 && it.getInt("targetRaw") > 0
+                }
+        }
     } catch (_: Exception) { null }
 
+    private fun attempted(saved: JSONObject): List<JSONObject> =
+        saved.getJSONArray("points").let { list -> (0 until list.length()).map { list.getJSONObject(it) } }
+
     /**
-     * Guarda {antes, alvo} antes do primeiro quadro, para o aviso sobreviver ao fechamento do app. Sem arquivo, não grava.
-     * Um lote que só devolve pontos ao "antes" guardado (Desfazer) mantém o arquivo original.
+     * A leitura não é mais a curva daquela gravação (outra central, ou mudou depois)? Vale um ponto diferente FORA do lote.
+     * Lote com os 30 pontos não tem "fora": aí vale um valor que não é nem o antes nem o alvo.
      */
-    private fun rememberAttempt(points: JSONArray) {
-        val old = loadPending()
-        val before = old?.let { list -> (0 until list.length()).map { list.getJSONObject(it) }.associate { it.getInt("index") to it.getInt("currentRaw") } }
+    private fun curveChanged(saved: JSONObject, readback: IntArray): Boolean {
+        val batch = attempted(saved).associateBy { it.getInt("index") }
+        val curve = saved.getJSONArray("curve")
+        return readback.indices.any { index ->
+            val point = batch[index]
+            if (point == null) readback[index] != curve.getInt(index)
+            else batch.size == readback.size && readback[index] != point.getInt("currentRaw") && readback[index] != point.getInt("targetRaw")
+        }
+    }
+
+    /**
+     * Guarda {antes, alvo} e a curva inteira de antes, antes do primeiro quadro, para o aviso sobreviver ao fechamento do app.
+     * Sem arquivo, não grava. Um lote que só devolve pontos ao "antes" guardado (Desfazer) mantém o arquivo original.
+     */
+    private fun rememberAttempt(points: JSONArray, ecuBefore: IntArray) {
+        val old = loadPending()?.takeIf { !curveChanged(it, ecuBefore) }
+        val before = old?.let { saved -> attempted(saved).associate { it.getInt("index") to it.getInt("currentRaw") } }
         val undo = before != null && (0 until points.length()).map { points.getJSONObject(it) }
             .all { before[it.getInt("index")] == it.getInt("targetRaw") }
         if (undo) return
         try {
-            AtomicJsonFile.write(pendingFile, JSONObject().put("points", points).toString(), keepBackup = false)
+            val curve = JSONArray().also { list -> ecuBefore.forEach { list.put(it) } }
+            AtomicJsonFile.write(pendingFile, JSONObject().put("points", points).put("curve", curve).toString(), keepBackup = false)
         } catch (_: Exception) {
             throw IllegalStateException("Não consegui guardar o que ia ser gravado. Nada foi enviado.")
         }
     }
 
-    /** Tudo no "antes" ou tudo no alvo: não há mais o que avisar. */
+    /** Na mesma curva, tudo no "antes" ou tudo no alvo: não há mais o que avisar. */
     private fun resolvePending(readback: IntArray) {
-        val list = loadPending() ?: return
-        val points = (0 until list.length()).map { list.getJSONObject(it) }
+        val saved = loadPending()?.takeIf { !curveChanged(it, readback) } ?: return
+        val points = attempted(saved)
         if (points.all { readback[it.getInt("index")] == it.getInt("currentRaw") } ||
             points.all { readback[it.getInt("index")] == it.getInt("targetRaw") }
         ) pendingFile.delete()

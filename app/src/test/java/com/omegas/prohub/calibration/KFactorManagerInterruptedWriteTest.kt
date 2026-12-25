@@ -180,6 +180,46 @@ class KFactorManagerInterruptedWriteTest {
         assertFalse(manager.readCurve().has("interrupted"))
     }
 
+    private fun reopen(): JSONObject {
+        manager.close()
+        manager = KFactorManager(dir, ecu, RingLog(), {})
+        return manager.readCurve()
+    }
+
+    @Test fun pendingFromAnotherCurveIsFlaggedSoNothingIsUndone() {
+        ecu.forced[frame(5)] = FakeKEcuScheduler.TIMEOUT
+        write()
+        assertFalse(manager.readCurve().getJSONObject("interrupted").optBoolean("curveChanged"))
+        ecu.factors[10] = 18_000 // outra central, ou a curva mudou depois: ponto fora do lote
+        assertTrue(reopen().getJSONObject("interrupted").getBoolean("curveChanged"))
+        // mesmo que o lote pareça "todo no antes", a pendência não é dada como resolvida
+        ecu.factors[3] = 16_384
+        assertTrue(manager.readCurve().getJSONObject("interrupted").getBoolean("curveChanged"))
+        ecu.factors[10] = 16_384
+        manager.readCurve() // esta leitura ainda conta o que houve e encerra a pendência
+        assertFalse(manager.readCurve().has("interrupted"))
+    }
+
+    @Test fun batchWithAllThirtyPointsFlagsAValueThatIsNeitherBeforeNorTarget() {
+        ecu.forced[frame(5)] = FakeKEcuScheduler.TIMEOUT
+        val points = JSONArray()
+        repeat(30) { points.put(JSONObject().put("index", it).put("currentRaw", 16_384).put("targetRaw", 18_000)) }
+        assertTrue(manager.startBatchWrite(points).optBoolean("ok"))
+        val end = System.nanoTime() + 5_000_000_000L
+        while (manager.isBusy()) { check(System.nanoTime() < end); Thread.sleep(5) }
+        ecu.factors[20] = 24_576
+        assertTrue(reopen().getJSONObject("interrupted").getBoolean("curveChanged"))
+    }
+
+    @Test fun malformedPendingFileNeverBreaksTheRead() {
+        for (bad in listOf("{\"points\":[{\"currentRaw\":1}]}", "{\"points\":[{\"index\":30,\"currentRaw\":1,\"targetRaw\":2}]}", "{\"points\":7}")) {
+            File(dir, "k_factor_pending.json").writeText(bad)
+            val read = manager.readCurve()
+            assertTrue(bad, read.getBoolean("ok"))
+            assertFalse(bad, read.has("interrupted"))
+        }
+    }
+
     @Test fun noPendingFileMeansNoWrite() {
         File(dir, "k_factor_pending.json").apply { mkdirs(); File(this, "x").writeText("x") }
         val status = write()
