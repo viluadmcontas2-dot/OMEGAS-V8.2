@@ -3,19 +3,19 @@
 Gerado por `python3 tools/sessoes/limiares_em_movimento.py --escrever`. Evidência DERIVADA dos logs; nada é gravado na central.
 
 Lidas 89 sessões (12.3 h). Só contam quedas que partem de 1200 rpm ou mais (em movimento); motor morrendo em marcha lenta ficou de fora.
-Achados: **20 apagões** (motor caiu abaixo de 350 rpm e ficou), 35 quase-apagões e 3646 quedas comuns (troca de marcha, desaceleração).
+Achados: **15 apagões** (motor caiu abaixo de 350 rpm e ficou), 31 quase-apagões e 2880 quedas comuns (troca de marcha, desaceleração).
 
 | Rotação máxima | Apagões que a função veria | Quase-apagões vistos | Quedas comuns que a acionariam (por hora) |
 |---|---|---|---|
-| 1400 | 15 de 20 | 35 de 35 | 152.2 |
-| 1600 | 19 de 20 | 35 de 35 | 187.4 |
-| 1800 | 20 de 20 | 35 de 35 | 221.9 |
-| 2000 | 20 de 20 | 35 de 35 | 249.4 |
-| 2200 | 20 de 20 | 35 de 35 | 267.5 |
+| 1400 | 15 de 15 | 31 de 31 | 140.3 |
+| 1600 | 15 de 15 | 31 de 31 | 158.6 |
+| 1800 | 15 de 15 | 31 de 31 | 178.3 |
+| 2000 | 15 de 15 | 31 de 31 | 195.6 |
+| 2200 | 15 de 15 | 31 de 31 | 208.5 |
 
-**Número sugerido para Rotação máxima: 1800 rpm** — o menor valor que vê todos os apagões em movimento. Acima disso só aumenta o acionamento à toa.
+**Sem número sugerido:** todos os valores testados veem os mesmos apagões. Os registros só provam que valor mais alto aciona mais vezes à toa.
 
-Tempo que o motor ficou abaixo de 700 rpm nos quase-apagões: metade até 0.5 s, 90% até 2.0 s, o pior 5.0 s. É a medida que sustenta olhar a Espera para sair do gás (hoje 1500 ms); sem prova de efeito, **não** é sugestão de mudança.
+Tempo que o motor ficou abaixo de 700 rpm nos quase-apagões: metade até 0.5 s, 90% até 0.75 s, o pior 5.0 s. É a medida que sustenta olhar a Espera para sair do gás (hoje 1500 ms); sem prova de efeito, **não** é sugestão de mudança.
 
 ## Limites
 

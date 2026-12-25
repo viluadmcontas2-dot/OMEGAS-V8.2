@@ -34,9 +34,11 @@ def episodios(v):
             e = i
             while e + 1 < n and v[e + 1] <= v[e] + 30 and e - s < 12: e += 1
             if v[s] - v[e] >= QUEDA_MIN:
+                parou = sum(1 for x in v[s:e + 12] if x < 350) >= 3
+                if out and s <= out[-1]['e']:  # giro oscilando na mesma queda: é o mesmo episódio
+                    anterior = out.pop(); s = anterior['s']; parou = parou or anterior['parou']
                 fundo = min(v[s:e + 1])
-                parou = sum(1 for x in v[e:e + 12] if x < 350) >= 3
-                out.append(dict(s=s, e=e, pico=v[s], fundo=fundo, parou=parou, quase=(not parou) and fundo < 500))
+                out.append(dict(s=s, e=e, pico=max(v[s:e + 1]), fundo=fundo, parou=parou, quase=(not parou) and fundo < 500))
             i = e + 1
         else: i += 1
     return out
@@ -80,11 +82,11 @@ def analisar(raiz=RAIZ):
 
 
 def escolher(r):
-    """Menor Rotação máxima que vê todos os apagões à velocidade mais baixa testada (o valor é do dado, não de um chute)."""
+    """Menor Rotação máxima que vê todos os apagões; None se a menor testada já vê todos (os dados não separam os valores)."""
     n = r['apagoes']
     for M in MAXIMAS:
         linha = next(t for t in r['tabela'] if t['maxima'] == M and t['velocidade_rpm_s'] == VELOCIDADES[0])
-        if linha['apagoes_vistos'] == n: return M
+        if linha['apagoes_vistos'] == n: return M if M != MAXIMAS[0] else None
     return None
 
 
@@ -98,7 +100,9 @@ def markdown(r):
          '| Rotação máxima | Apagões que a função veria | Quase-apagões vistos | Quedas comuns que a acionariam (por hora) |', '|---|---|---|---|']
     for m in MAXIMAS:
         t = base[m]; L.append(f"| {m} | {t['apagoes_vistos']} de {r['apagoes']} | {t['quase_apagoes_vistos']} de {r['quase_apagoes']} | {t['quedas_comuns_por_hora']} |")
-    L += ['', f"**Número sugerido para Rotação máxima: {M} rpm** — o menor valor que vê todos os apagões em movimento. Acima disso só aumenta o acionamento à toa.", '',
+    conclusao = (f"**Número sugerido para Rotação máxima: {M} rpm** — o menor valor que vê todos os apagões em movimento." if M else
+                 '**Sem número sugerido:** todos os valores testados veem os mesmos apagões. Os registros só provam que valor mais alto aciona mais vezes à toa.')
+    L += ['', conclusao, '',
           f"Tempo que o motor ficou abaixo de 700 rpm nos quase-apagões: metade até {r['tempo_abaixo_de_700_nos_quase_apagoes_s']['p50']} s, 90% até {r['tempo_abaixo_de_700_nos_quase_apagoes_s']['p90']} s, o pior {r['tempo_abaixo_de_700_nos_quase_apagoes_s']['max']} s. É a medida que "
           'sustenta olhar a Espera para sair do gás (hoje 1500 ms); sem prova de efeito, **não** é sugestão de mudança.', '',
           '## Limites', '',
