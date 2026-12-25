@@ -683,3 +683,30 @@
 .diag-conf-baixa { background: #3a1d22; color: #ff9ca8; border: 1px solid #6a313a; }
 
 
+
+/* Nina — Diagnóstico que responde "está tudo bem?": resposta, 4 cartões e detalhes fechados, sem rolar. */
+.diag-answer { padding: clamp(6px, 1.6vh, 18px) 16px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); }
+.diag-answer h2 { margin: 0; font-size: clamp(20px, 5vh, 34px); line-height: 1.1; }
+.diag-answer p { margin: 4px 0 0; font-size: clamp(14px, 2.6vh, 19px); line-height: 1.25; }
+.diag-answer[data-level="ok"] { border-color: var(--ok); }
+.diag-answer[data-level="warn"] { border-color: var(--warn); }
+.diag-answer[data-level="warn"] h2 { color: var(--warn); }
+.diag-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.diag-sum-card { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); overflow-wrap: anywhere; }
+.diag-sum-card small { font-size: 12px; color: var(--muted); }
+.diag-sum-card b { font-size: clamp(14px, 2.6vh, 19px); line-height: 1.2; }
+.diag-sum-card span { font-size: clamp(12px, 2vh, 15px); line-height: 1.25; color: var(--muted); }
+.diag-tech { flex: 0 0 auto; }
+.diag-tech > summary { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-weight: 700; cursor: pointer; }
+.diag-tech > div { margin-top: 10px; }
+.diag-tech [data-diag="live"] { display: flex; flex-direction: column; gap: 12px; }
+@media (max-height: 520px) {
+  .screen.diagnostico-screen { padding-block: 6px; }
+  .diag-wrap { gap: 6px; padding-bottom: 0; }
+  .diag-summary { margin-top: 6px; gap: 6px; }
+  .diag-sum-card { padding: 6px 8px; }
+}
+/* Nina — Ferramentas › Outras: "Tudo que a central informa" aberta empurra os cartões de baixo (a página já rola). */
+/* A linha da grade tinha piso fixo de 150 px e não crescia com o conteúdo. */
+#toolAdvanced .grp-grid:has(> .painel-derivado) { grid-auto-rows: max-content; }
+#toolAdvanced .derivado-nomes ul { max-height: none; }
