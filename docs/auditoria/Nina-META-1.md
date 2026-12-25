@@ -1,4 +1,22 @@
-# Nina: Diagnóstico, commit `09fec252`
+# Nina: Diagnóstico
+
+## Volta 2, commit `0fb58f81`: APROVADO
+
+| Pedido | Resultado |
+|---|---|
+| Leitura velha (bloqueio) | Resolvido: "Nenhum defeito na leitura feita ao conectar"; o cartão diz "Lido ao conectar", com ou sem defeito |
+| "85%" como fato | Resolvido: "Cerca de 85% do tempo no gás, segundo os contadores da central" |
+| `:has` em WebView antiga | Resolvido: a regra não usa mais `:has`. O teste tira essas regras e abre 44 itens em três tamanhos de tela, sem cobrir nada. |
+| Contagem repetida | Resolvido |
+
+- **Ataque novo:** 1 e 40 defeitos em cinco tamanhos de tela, de 640×360 a 1920×720. Nenhum cartão cortado, e "Detalhes" sempre visível.
+- **Testes:** os dela, 32 de 32. Telas, 667 passaram e 18 falharam. Python, 7 falhas e 2 erros. São os mesmos totais de falha da volta 1.
+- **Continua aberto, com o Téo:** reler os defeitos ao abrir a tela e juntar o `876d2781` do Bento.
+- **Não verificado:** WebView antiga de verdade, central real e carro.
+
+---
+
+## Volta 1, commit `09fec252`
 
 **Veredito: REPROVADO, volta 1.** Um bloqueio, na frase principal. O resto passou ou é ajuste de texto. Nada foi testado em carro ou aparelho.
 
