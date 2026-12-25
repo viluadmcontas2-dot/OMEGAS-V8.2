@@ -28,7 +28,9 @@ class FakeKEcuScheduler : Mp48SerialScheduler {
     val entered = Collections.synchronizedMap(mutableMapOf<String, CountDownLatch>())
 
     override fun isConnected(): Boolean = true
-    override fun currentSessionId(): Long = 7L
+    /** Sessão USB atual; o teste troca para simular o cabo caindo e voltando. */
+    @Volatile var session = 7L
+    override fun currentSessionId(): Long = session
 
     fun count(frame: ByteArray): Int = synchronized(sent) { sent.count { it.contentEquals(frame) } }
 
@@ -87,7 +89,14 @@ class FakeKEcuScheduler : Mp48SerialScheduler {
         expectedSessionId: Long,
         workClass: Mp48WorkClass,
         telemetryAfter: Boolean,
-    ): UsbProtocolReply = answer(request, reason)
+    ): UsbProtocolReply {
+        refuseStaleSession(expectedSessionId)
+        return answer(request, reason)
+    }
+
+    /** Como o núcleo real: trabalho pedido para uma sessão que já mudou é recusado antes de sair no cabo. */
+    private fun refuseStaleSession(expectedSessionId: Long) =
+        check(expectedSessionId <= 0L || expectedSessionId == session) { "Sessão USB mudou" }
 
     override fun <T> unit(
         reason: String,
@@ -96,8 +105,10 @@ class FakeKEcuScheduler : Mp48SerialScheduler {
         telemetryAfter: Boolean,
         waitTimeoutMs: Long,
         block: (Mp48SerialUnit) -> T,
-    ): T = waitIfHeld(reason).let { block(object : Mp48SerialUnit {
-        override val sessionId: Long = 7L
+    ): T = waitIfHeld(reason).let {
+        refuseStaleSession(expectedSessionId)
+        block(object : Mp48SerialUnit {
+        override val sessionId: Long = session
         override fun transaction(request: ByteArray, reason: String, timeoutMs: Int, purgeBefore: Boolean) = answer(request, reason)
     }) }
 
