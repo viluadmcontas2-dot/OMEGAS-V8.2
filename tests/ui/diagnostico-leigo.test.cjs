@@ -28,19 +28,35 @@ async function dar(app, { params, snap }) {
     window.OmegasNative.getDiagnosticoSnapshot = () => JSON.stringify(snap);
   }, { params, snap });
 }
+/** Vai passando de página até o elemento ficar inteiro dentro da área visível dos detalhes. */
+async function irAte(app, seletor) {
+  const dentro = () => app.page.evaluate(sel => {
+    const a = document.querySelector('.diag-view').getBoundingClientRect(); const b = document.querySelector(sel).getBoundingClientRect();
+    return b.left >= a.left - 1 && b.right <= a.right + 1;
+  }, seletor);
+  for (let i = 0; i < 60 && !(await dentro()); i += 1) await T.tap(app.page, '[data-diag-action="page-next"]');
+  assert.ok(await dentro(), `não alcancei ${seletor}`);
+}
 const resposta = app => app.page.locator('.diag-answer').innerText();
 const cartoes = app => app.page.locator('.diag-summary .diag-sum-card');
 
-test('tudo certo só com cabo, leitura atual, sem defeito e sem alerta', { skip }, async () => {
+test('o topo diz o que o registro de defeitos diz, e só ele', { skip }, async () => {
   const app = await abrir([1280, 720]);
   try {
-    assert.match(await resposta(app), /^Tudo certo\n+Nada a fazer agora\.$/);
+    assert.match(await resposta(app), /^Nenhum defeito guardado na central do gás\n+Ela vigia 7 itens\.$/);
     assert.equal(await cartoes(app).count(), 4);
     const texto = await app.page.locator('.diag-summary').innerText();
-    assert.match(texto, /Nenhum defeito guardado\s+A central vigia 7 itens\./);
-    assert.match(texto, /85% do tempo de motor no gás/);
+    assert.match(texto, /85% do tempo de motor no gás, desde que os contadores foram zerados/);
+    assert.doesNotMatch(await app.page.locator('[data-screen="diagnostico"]').innerText(), /Tudo certo/);
     assert.deepEqual(app.problems.page, []);
     assert.deepEqual(app.problems.console, []);
+  } finally { await app.context.close(); }
+});
+
+test('sem a leitura das verificações, a frase dos itens some', { skip }, async () => {
+  const app = await abrir([800, 480], { params: { STATO_DIAGNOSI: ok([0, 0, 0, 0, 0]) } });
+  try {
+    assert.equal((await resposta(app)).trim(), 'Nenhum defeito guardado na central do gás');
   } finally { await app.context.close(); }
 });
 
@@ -48,16 +64,14 @@ test('sem cabo pede o cabo, mesmo com leitura antiga boa', { skip }, async () =>
   const app = await abrir([800, 480], { usb: false });
   try {
     assert.match(await resposta(app), /^Conecte o cabo da central\n+[^\n]+\.$/);
-    assert.doesNotMatch(await app.page.locator('[data-screen="diagnostico"]').innerText(), /Tudo certo|85%|Nenhum defeito/);
+    assert.doesNotMatch(await app.page.locator('[data-screen="diagnostico"]').innerText(), /85%|Nenhum defeito/);
   } finally { await app.context.close(); }
 });
 
-test('falta de leitura nunca vira "Tudo certo"', { skip }, async () => {
+test('falta de leitura dos defeitos = "Ainda não sei"', { skip }, async () => {
   const casos = {
     'central recusou os defeitos': { params: { STATO_DIAGNOSI: { state: 'NAK', values: null } } },
     'nada lido ainda': { params: {} },
-    'sem quadro da central': { snap: { ...SNAP, live: { hasMp48: false } } },
-    'alertas não informados': { snap: { ok: true, live: { hasMp48: true } } },
     'central não vigia nada': { params: { ...BOM, ABIL_DIAGNOSI: ok([0, 0, 0, 0, 0]) } },
   };
   for (const [nome, caso] of Object.entries(casos)) {
@@ -68,10 +82,10 @@ test('falta de leitura nunca vira "Tudo certo"', { skip }, async () => {
   }
 });
 
-test('leitura parada (velha) deixa de valer', { skip }, async () => {
+test('leitura parada: os avisos de agora viram "—"; o registro de defeitos continua', { skip }, async () => {
   const app = await abrir([800, 480]);
   try {
-    assert.match(await resposta(app), /^Tudo certo/);
+    assert.match(await app.page.locator('.diag-summary').innerText(), /Avisos de agora\s+Nenhum/i);
     await app.page.evaluate(() => {
       const velho = () => JSON.stringify({ ok: true, changed: true, revision: 999, data: { valid: true, sequence: 999, telemetryAgeMs: 60000, live: {} } });
       for (const ponte of [window.OmegasNative, window.OmegasV7]) {
@@ -79,7 +93,8 @@ test('leitura parada (velha) deixa de valer', { skip }, async () => {
       }
     });
     await T.pump(app.page, 3);
-    assert.match(await resposta(app), /^Ainda não sei\n/);
+    assert.match(await app.page.locator('.diag-summary').innerText(), /Avisos de agora\s+—/i);
+    assert.match(await resposta(app), /^Nenhum defeito guardado/);
   } finally { await app.context.close(); }
 });
 
@@ -91,16 +106,42 @@ test('defeito guardado: Atenção, nome da peça e o que fazer', { skip }, async
   } finally { await app.context.close(); }
 });
 
-test('alerta do momento: Atenção em português, sem sigla, texto hostil escapado', { skip }, async () => {
+test('aviso do momento não manda no topo; queda de pressão fica só nos detalhes; texto hostil escapado', { skip }, async () => {
   const alerta = a => ({ ...SNAP, realtimeIntelligence: { physicalAlerts: { activeAlerts: [a] } } });
-  const app = await abrir([800, 480], { snap: alerta({ code: 'PDIFF_BAIXA_CARGA_REDUTOR', title: 'x', activeNow: true }) });
+  const app = await abrir([800, 480], { snap: alerta({ code: 'PDIFF_BAIXA_CARGA_REDUTOR', title: 'Queda de pressão do redutor em carga', activeNow: true }) });
   try {
-    assert.match(await resposta(app), /^Atenção: pressão do gás caiu ao acelerar\n+Leve o carro a um instalador de GNV antes de mexer nos ajustes\.$/);
-    assert.match(await app.page.locator('.diag-summary').innerText(), /Pressão do gás caiu ao acelerar/);
+    assert.match(await resposta(app), /^Nenhum defeito guardado/);
+    assert.match(await app.page.locator('.diag-summary').innerText(), /Avisos de agora\s+Nenhum/i);
+    assert.match(await app.page.locator('.diag-tech').textContent(), /Queda de pressão do redutor em carga/);
+    await dar(app, { params: BOM, snap: alerta({ code: 'SATURACAO_TEMPO_GAS_BICO', activeNow: true }) });
+    await T.pump(app.page, 3, { data: true });
+    assert.match(await app.page.locator('.diag-summary').innerText(), /Injetores de gás no limite/);
+    assert.match(await resposta(app), /^Nenhum defeito guardado/);
     await dar(app, { params: BOM, snap: alerta({ code: 'NOVO', title: '<img src=x onerror=window.__pwn=1>', activeNow: true }) });
     await T.pump(app.page, 3, { data: true });
-    assert.match(await resposta(app), /^Atenção: aviso da central/);
     assert.equal(await app.page.evaluate(() => window.__pwn || 0), 0);
+  } finally { await app.context.close(); }
+});
+
+test('nada sem prova: preço não informado = "—", possível causa, sem 999 cc, sem botão de reconectar', { skip }, async () => {
+  const snap = { ...SNAP, config: { priceGasolineBrl: 6.2, priceGnvBrl: 4.6 }, metrics: { costPerKmBrl: 0.31, gnvMethod: 'x' }, trip: { totalCostBrl: 9.5 },
+    obd: { connected: false, state: 'conectando' }, events: [{ label: 'Apagão', causeText: 'pressão do gás baixa', rpmMin: 300 }] };
+  const app = await abrir([1280, 720], { snap });
+  try {
+    assert.match(await app.page.locator('.diag-summary').innerText(), /Procurando o leitor do carro sozinho/);
+    const tudo = await app.page.locator('[data-screen="diagnostico"]').textContent();
+    assert.doesNotMatch(tudo, /0,31|9,50|999|Reconectar/);
+    assert.match(tudo, /Possível causa: pressão do gás baixa/);
+    assert.equal((tudo.match(/Efeito não comprovado no seu carro/g) || []).length, 4);
+    assert.equal(await app.page.locator('[data-diag-action="reconnect-obd"]').count(), 0);
+    await T.tap(app.page, '.diag-tech > summary'); await T.pump(app.page, 2, { data: true });
+    await irAte(app, '#diagPriceGas');
+    await app.page.locator('#diagPriceGas').fill('6,00');
+    await app.page.locator('#diagPriceGnv').fill('4,00');
+    await irAte(app, '[data-diag-action="save-config"]');
+    await app.page.evaluate(() => { window.OmegasNative.setDiagnosticoSettings = () => JSON.stringify({ ok: true }); });
+    await T.tap(app.page, '[data-diag-action="save-config"]'); await T.pump(app.page, 3, { data: true });
+    assert.match(await app.page.locator('[data-screen="diagnostico"]').textContent(), /0,31/);
   } finally { await app.context.close(); }
 });
 
@@ -137,7 +178,7 @@ test('atualização automática não fecha os detalhes nem apaga o que foi digit
   try {
     await T.tap(app.page, '.diag-tech > summary');
     const preco = app.page.locator('#diagPriceGas');
-    await preco.scrollIntoViewIfNeeded();
+    await irAte(app, '#diagPriceGas');
     await preco.fill('7,77');
     for (const [rpm, foco] of [[900, true], [1500, false]]) {
       if (!foco) await preco.evaluate(el => el.blur());
@@ -166,6 +207,64 @@ for (const vp of VIEWPORTS) {
       assert.equal(m.aberta, true, 'continua aberta depois das atualizações');
       assert.ok(m.lista <= m.fim + 1, `lista vaza do quadro: ${m.lista} > ${m.fim}`);
       assert.ok(m.proximo >= m.fim - 1, `próximo cartão por cima: ${m.proximo} < ${m.fim}`);
+    } finally { await app.context.close(); }
+  });
+}
+
+const lista = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const CHEIO = {
+  params: { ...BOM, STATO_DIAGNOSI: ok([255, 255, 255, 255, 255]) },
+  snap: { ...SNAP, storage: { allFilesAccess: false }, obd: { connected: false, state: 'sem_permissao' },
+    events: lista(20, i => ({ label: `Evento ${i}`, causeText: 'pressão do gás baixa na retomada em subida longa', rpmMin: 400, mapBar: 0.5 })),
+    suggestions: lista(12, i => ({ parameter: `Parâmetro ${i}`, currentValue: 120, suggestedValue: 126, reason: 'motivo comprido '.repeat(8), evidenceSummary: 'x'.repeat(90) })),
+    drivers: lista(12, i => ({ outcome: 'DESFECHO', condition: `c${i}`, summary: 'resumo '.repeat(12) })),
+    equivalenceCorrection: { mapCells: lista(18, i => ({ rpmBin: 2000 + i, petrolBinMs: 4.5, currentK: 120, suggestedK: 126, stepPct: 5, remainingPct: 2, pairCount: 9, message: 'dados insuficientes' })),
+      curvePoints: lista(18, i => ({ pointIndex: i, petrolMs: 3 + i / 10, currentFactor: 1.1, suggestedFactor: 1.2, stepPct: 5, message: 'dados insuficientes' })) },
+    realtimeIntelligence: { physicalAlerts: { activeAlerts: lista(3, i => ({ code: `X${i}`, title: `Aviso ${i}`, message: 'mensagem '.repeat(20), activeNow: true })) },
+      kMapSteps: { steps: lista(12, i => ({ kLeft: 160, kRight: 176, jump: 16, petrolMs: 4, rpmLeft: 2000, rpmRight: 2500, plainSummary: 'degrau '.repeat(10) })),
+        rampProposals: lista(24, i => ({ petrolMs: 4, rpmBin: 2000 + i, currentK: 160, proposedK: 164, deltaK: 4 })) } } },
+};
+
+for (const vp of VIEWPORTS) {
+  test(`detalhes abertos com muita coisa: tudo alcançável por páginas, nada cortado, nada rola @${vp.join('x')}`, { skip }, async () => {
+    const app = await abrir(vp, CHEIO);
+    try {
+      await T.tap(app.page, '.diag-tech > summary'); await T.pump(app.page, 3, { data: true });
+      const m = await app.page.evaluate(() => {
+        const view = document.querySelector('.diag-view'); const flow = view.querySelector('.diag-flow');
+        const caixa = view.getBoundingClientRect(); const origem = flow.getBoundingClientRect().left;
+        const passo = view.clientWidth + parseFloat(getComputedStyle(flow).columnGap);
+        const rects = [];
+        const walker = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!n.textContent.trim()) continue;
+          const range = document.createRange(); range.selectNodeContents(n);
+          for (const r of range.getClientRects()) rects.push([r, n.textContent.trim().slice(0, 30)]);
+        }
+        for (const el of flow.querySelectorAll('button, input')) for (const r of el.getClientRects()) rects.push([r, el.id || el.textContent]);
+        const cortados = []; let ultima = 0;
+        for (const [r, nome] of rects) {
+          const x = r.left - origem; const pagina = Math.floor((x + 1) / passo); ultima = Math.max(ultima, pagina);
+          if (x - pagina * passo + r.width > view.clientWidth + 1 || r.top < caixa.top - 1 || r.bottom > caixa.bottom + 1) cortados.push(nome);
+        }
+        const tela = document.querySelector('[data-screen="diagnostico"]');
+        return { total: rects.length, cortados: cortados.slice(0, 5), paginas: ultima + 1, rola: tela.scrollHeight > tela.clientHeight + 1 || tela.scrollWidth > tela.clientWidth + 1,
+          baixo: document.querySelector('.diag-pager').getBoundingClientRect().bottom <= tela.getBoundingClientRect().bottom + 1,
+          alvos: [...document.querySelectorAll('.diag-pager button, .diag-tech > summary')].every(b => b.getBoundingClientRect().height >= 44) };
+      });
+      assert.ok(m.total > 300, `muitos itens: ${m.total}`);
+      assert.deepEqual(m.cortados, []);
+      assert.equal(m.rola, false);
+      assert.ok(m.baixo && m.alvos, 'botões de página à vista e com 44 px');
+      const contador = () => app.page.locator('.diag-page-n').innerText();
+      const [, total] = (await contador()).match(/^1 de (\d+)$/);
+      assert.ok(Number(total) >= m.paginas, `o contador (${total}) alcança a última página com texto (${m.paginas})`);
+      for (let i = 1; i < Number(total); i += 1) await T.tap(app.page, '[data-diag-action="page-next"]');
+      assert.equal(await contador(), `${total} de ${total}`);
+      assert.equal(await app.page.locator('[data-diag-action="page-next"]').isDisabled(), true);
+      await T.tap(app.page, '.diag-tech > summary');
+      assert.equal(await app.page.locator('.diag-tech').evaluate(d => d.open), false);
+      assert.match(await resposta(app), /^Atenção: /);
     } finally { await app.context.close(); }
   });
 }

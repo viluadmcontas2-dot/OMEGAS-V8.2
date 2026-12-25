@@ -38,10 +38,12 @@
   };
   const bitsLigados = v => v.flatMap((byte, i) => [0, 1, 2, 3, 4, 5, 6, 7].filter(bit => byte & (1 << bit)).map(bit => i * 8 + bit));
 
-  function defeito(posicao) {
-    const [nome, peca] = DEFEITOS[posicao] || [`Defeito nº ${posicao}, sem nome conhecido`, null];
+  function defeito(posicao, aguaConfirmada) {
+    // Sem FLAG_CONF3 com o bit 0x0080 desligado, a posição 7 pode ser outra peça (fluido do protetor de válvulas).
+    const conhecido = posicao === 7 && !aguaConfirmada ? null : DEFEITOS[posicao];
+    const [nome, peca] = conhecido || [`Defeito nº ${posicao}, sem nome conhecido`, null];
     const oQueFazer = peca ? `Confira o conector e o fio ${peca}.`
-      : DEFEITOS[posicao] ? 'Se continuar, leve o carro a um instalador de GNV.'
+      : conhecido ? 'Se continuar, leve o carro a um instalador de GNV.'
         : 'Anote o número e leve o carro a um instalador de GNV.';
     return { posicao, nome, oQueFazer };
   }
@@ -66,7 +68,9 @@
     const verificadas = abil ? bitsLigados(abil).length : null;
     const base = { verificadas, usoGasPct: usoGas(p), serie: numeroSerie(p) };
     if (!stato) return { estado: 'desconhecido', titulo: TRACO, texto: 'A central ainda não informou os defeitos.', defeitos: [], ...base };
-    const defeitos = bitsLigados(stato).map(defeito);
+    const conf3 = inteiros(p.FLAG_CONF3);
+    const aguaConfirmada = !!conf3?.length && !(conf3[0] & 0x0080);
+    const defeitos = bitsLigados(stato).map(posicao => defeito(posicao, aguaConfirmada));
     if (!defeitos.length) {
       const texto = verificadas === null ? '' : `A central vigia ${verificadas} ${verificadas === 1 ? 'item' : 'itens'}.`;
       return { estado: 'sem_defeito', titulo: 'Nenhum defeito guardado', texto, defeitos, ...base };

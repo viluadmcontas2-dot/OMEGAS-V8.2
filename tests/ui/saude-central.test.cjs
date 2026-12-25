@@ -55,6 +55,12 @@ test('vários defeitos: título no plural', () => {
   assert.deepEqual(r.defeitos.map(d => d.posicao), [0, 32]);
 });
 
+test('posição 7 só é "temperatura da água" com FLAG_CONF3 lido e bit 0x0080 desligado', () => {
+  const nome = conf => resumo({ STATO_DIAGNOSI: ok([128, 0, 0, 0, 0]), ...(conf ? { FLAG_CONF3: conf } : {}) }).defeitos[0].nome;
+  assert.equal(nome(ok([32, 0])), 'Sensor de temperatura da água');
+  for (const conf of [null, ok([128 + 32, 0]), { state: 'NAK', values: [32, 0] }, ok([])]) assert.equal(nome(conf), 'Defeito nº 7, sem nome conhecido');
+});
+
 test('leitura recusada, faltando ou torta = desconhecido e "—"', () => {
   const casos = [undefined, {}, { STATO_DIAGNOSI: { state: 'NAK', values: null } },
     { STATO_DIAGNOSI: { state: 'NAK', values: [0, 0, 0, 0, 0] } }, { STATO_DIAGNOSI: ok([0, 0, 0, 0]) },
