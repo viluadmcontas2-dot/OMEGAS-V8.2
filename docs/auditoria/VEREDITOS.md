@@ -8,7 +8,7 @@ Atualizado a cada julgamento. Vale sempre a versão da branch `claude/omegas-ver
 
 | Entrega | Veredito | Relatório |
 |---|---|---|
-| Nina `0fb58f81` | APROVADO, volta 2 | `Nina-META-1.md` |
+| Nina `bc3e03aa` | APROVADO, volta 2 (inclui o ajuste de texto depois do `0fb58f81`) | `Nina-META-1.md` |
 | Caio `677f2621` | APROVADO | `2026-12-25-Caio-Raul-Iara.md` |
 | Iara `6e56c8d6` | APROVADO | `2026-12-25-Caio-Raul-Iara.md` |
 | Raul `562acbbc` | REPROVADO, volta 1; já recebeu o conserto | `2026-12-25-Caio-Raul-Iara.md` |
