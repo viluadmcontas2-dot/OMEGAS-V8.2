@@ -9,7 +9,7 @@ Os quatro comparam a mesma coisa: injeção no GNV contra injeção na gasolina,
 | `EquivalenceLedger` (~720) | serviço | Refino, sugestão do Mapa K, Curva K | **vivo**: é o principal |
 | `EquivalenceCorrectionGenerator` (~1190) | `DiagnosticoCoordinator` | tela Diagnóstico, sugestões do diagnóstico, exportar patch | vivo |
 | `GnvRealtimeIntelligenceEngine` (~1230) | `DiagnosticoCoordinator` | tela Diagnóstico | vivo |
-| `EquivalenceLearner` (~140) | serviço, a cada quadro | **ninguém** | **morto** |
+| `EquivalenceLearner` (~140) | serviço, a cada quadro | **ninguém** | **apagado** (o `equivalence_learner.json` antigo fica no aparelho, sem leitor) |
 
 ## Onde se contradizem
 
@@ -34,4 +34,4 @@ Efeito possível: Refino e Diagnóstico respondem diferente sobre o mesmo ponto.
 
 `Generator` e `Realtime` alimentam a tela Diagnóstico. Juntá-los ao Ledger muda o que o motorista vê: é decisão do orquestrador, com replay antes. Se for feito, a regra que deve sobrar é a do Ledger (mais exigente na comparação e que descarta calibração antiga).
 
-Não verificado: o arquivo `equivalence_learner.json` já gravado em aparelhos; nada foi testado no carro.
+Item 1 feito. Nada foi testado no carro.

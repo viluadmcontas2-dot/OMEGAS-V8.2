@@ -185,7 +185,6 @@ class TelemetryForegroundService : Service() {
     private var healthFailures = 0
     @Volatile private var stopping = false
     private var liveFile: com.omegas.prohub.obd.LiveFile? = null
-    private lateinit var eqLearner: com.omegas.prohub.autocal.EquivalenceLearner
     private var obdLink: com.omegas.prohub.obd.ObdLink? = null
     @Volatile private var obdState = "desconectado"
     @Volatile private var obdError: String? = null
@@ -212,7 +211,6 @@ class TelemetryForegroundService : Service() {
         refinement = RefinementCycle(equivalence, refinementJournal, refinementAutopilot)
         stallWatch = StallWatch(File(paths.runtimeRoot, "stall_watch.json"))
         com.omegas.prohub.autocal.LabCatalog.enabled = File(getExternalFilesDir(null), "lab/obd.enabled").exists()
-        eqLearner = com.omegas.prohub.autocal.EquivalenceLearner(File(paths.runtimeRoot, "equivalence_learner.json"))
         val documentsMirror = DocumentsSessionMirror(this)
         sessionRecorder = SessionRecorder(paths, settings, documentsMirror)
         sessionRecorder.recoverDocumentsMirrorAsync()
@@ -268,7 +266,6 @@ class TelemetryForegroundService : Service() {
             onReadHandshakeStalled = ::onReadHandshakeStalled,
             onRawFrame = { telemetry, metrics ->
                 sessionRecorder.recordRawFrame(telemetry.raw, telemetry.capturedAtElapsedMs, metrics.telemetryFrames, metrics.telemetryFailures)
-                eqLearner.offer(telemetry.rpm, telemetry.mapBar, telemetry.petrolMs, telemetry.fuel.wireName, telemetry.rpmPerCycle, System.currentTimeMillis())
                 liveFile?.put("mp48", JSONObject().put("monoNs", android.os.SystemClock.elapsedRealtimeNanos())
                     .put("hex", telemetry.raw.joinToString("") { "%02X".format(it.toInt() and 0xff) }))
             },
@@ -593,8 +590,6 @@ class TelemetryForegroundService : Service() {
             obdSignals.keys().asSequence().toList().forEach(obdSignals::remove)
         }
     }
-
-    fun equivalenceJson(): JSONObject = eqLearner.snapshot()
 
     fun obdStatus(): JSONObject = synchronized(obdSignalsLock) {
         val root = telemetryStore.liveObject()

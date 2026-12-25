@@ -357,6 +357,7 @@ class AutoCalJavascriptBridge(activity: MainActivity) {
         service.equivalence.index()
             .put("denseBands", service.equivalence.denseBandsJson())
             .put("typicalBands", service.equivalence.typicalBandsJson())
+            .put("nextStep", service.equivalence.nextStep())
             .put("refinement", service.refinementJournal.json())
             .put("restorePoints", service.refinementJournal.restorePoints())
             .put("autopilot", service.refinementAutopilot.json())

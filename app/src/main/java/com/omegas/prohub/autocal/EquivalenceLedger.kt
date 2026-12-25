@@ -140,6 +140,7 @@ class EquivalenceLedger(private val file: File? = null, private val clock: () ->
     private var airRpmBar = 0.0
     private var dirty = false
     private var cachedIndex: JSONObject? = null
+    private var cachedNextStep: Pair<Long, String>? = null
     /** index(since) por instante, válido enquanto a revisão não muda (o diário pede o mesmo "depois" várias vezes). */
     private val sinceCache = HashMap<Long, JSONObject>()
     private var sinceCacheRevision = -1L
@@ -447,8 +448,18 @@ class EquivalenceLedger(private val file: File? = null, private val clock: () ->
 
     /** A condição de gasolina que mais destrava o GNV guardado ([NextLearningStep]); a tela só mostra o JSON. */
     fun nextStep(): JSONObject {
-        val (petrolCopy, gasCopy) = synchronized(lock) { petrol.toList() to gas.toList() }
-        return NextLearningStep.next(petrolCopy, gasCopy)
+        val rev: Long
+        val petrolCopy: List<Obs>
+        val gasCopy: List<Obs>
+        synchronized(lock) {
+            cachedNextStep?.takeIf { it.first == revision }?.let { return JSONObject(it.second) }
+            rev = revision
+            petrolCopy = petrol.toList()
+            gasCopy = gas.toList()
+        }
+        val step = NextLearningStep.next(petrolCopy, gasCopy).toString()
+        synchronized(lock) { cachedNextStep = rev to step }
+        return JSONObject(step)
     }
 
     /** Todos os casamentos com gasolina própria, grupos locais incluídos (diagnóstico e evidência do ajuste local). */
