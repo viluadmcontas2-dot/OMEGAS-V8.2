@@ -1051,3 +1051,8 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 /* Mensagem e botões ficam presos embaixo: não é preciso rolar para achar Conferir ou Gravar. */
 .map-screen .rpm-bins-foot { position: sticky; bottom: -6px; padding-bottom: 6px; background: var(--surface); }
 @media (max-height: 520px) and (orientation: landscape) { .map-screen .rpm-bins-why { display: none; } }
+
+/* Lia: seis abas em 901–1150 px de largura; com 18 px "Diagnóstico" e "Ferramentas" ficavam cortadas. */
+@media (min-width: 901px) and (max-width: 1150px) and (orientation: landscape) {
+  .app-shell .side-nav button span { font-size: 14px; }
+}

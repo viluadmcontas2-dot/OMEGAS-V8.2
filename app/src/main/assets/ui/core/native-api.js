@@ -354,7 +354,6 @@
     equivalence() { return this.demo ? { rows: [] } : invoke(this.native, 'getEquivalence', [], { rows: [] }); }
     obdStatus() { return this.demo ? { state: 'desconectado', signals: {} } : invoke(this.native, 'getObdStatus', [], { state: 'indisponível', signals: {} }); }
     toggleObd() { return this.demo ? false : invoke(this.native, 'toggleObd', [], false); }
-    reconnectObd() { return this.demo ? { ok: true, demo: true } : invoke(this.native, 'reconnectObd', [], { ok: false }); }
     diagnosticoSnapshot() {
       if (this.demo) {
         return {
