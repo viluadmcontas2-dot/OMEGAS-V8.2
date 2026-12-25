@@ -17,7 +17,7 @@ Como provei: leitura do Kotlin e o cartão real (`screens/map-rpm-bins.js`) roda
 
 ## "A primeira faixa é sempre 500"?
 
-Sem prova no repositório. O programa original gravou **1.000** e **850** na primeira faixa (`14 3D 00 00 E8 03 3C` e `14 3D 00 00 52 03 A6`, `_log_leituras.json:589` e `:769`). O 500 só aparece no "Preset 208" e no limite mínimo do app. Não travar em 500 sem dizer de onde vem a regra: isso recusaria o valor que está na central (850).
+Sem prova no repositório. O programa original gravou **1.000** e **850** na primeira faixa (`14 3D 00 00 E8 03 3C` e `14 3D 00 00 52 03 A6`, `_log_leituras.json:589` e `:769`). O 500 só aparece no "Preset 208" e no limite mínimo do app. Resposta da orquestradora: é regra do dono para o que o app propõe, não medida. A regra final aceita o valor já lido, 500, e o que Desfazer ou fábrica restauram. Assim o 850 da central não é recusado.
 
 ## Achados
 
