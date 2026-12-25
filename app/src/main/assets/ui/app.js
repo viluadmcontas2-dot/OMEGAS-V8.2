@@ -255,18 +255,12 @@
         previousTelemetrySignature = signature;
         store.patch({ telemetry, presentRevision: Number(envelope.revision || 0) });
         const state = store.get();
-    if (route === 'diagnostico') {
-      ensureScreen('diagnostico')?.refresh?.();
-    }
         if (route === 'map') renderLightLiveContext(state, route);
       } else if (envelope.ok === false && previousTelemetrySignature !== 'ponte-fora') {
         // Ponte/serviço fora: o último quadro não pode ficar na tela como se fosse vivo (com idade "40 ms" congelada).
         previousTelemetrySignature = 'ponte-fora';
         store.patch({ telemetry: {} });
         const state = store.get();
-    if (route === 'diagnostico') {
-      ensureScreen('diagnostico')?.refresh?.();
-    }
         if (route === 'map') renderLightLiveContext(state, route);
       }
     }
@@ -299,9 +293,6 @@
       store.patch({ status, demo: api.isDemo() });
     }
     const state = store.get();
-    if (route === 'diagnostico') {
-      ensureScreen('diagnostico')?.refresh?.();
-    }
   }
 
   function toolsEditing() {
@@ -316,9 +307,6 @@
   /** Único pump de ScienceSnapshot; rebuild pesado acontece fora da WebView no Android. */
   function refreshContext() {
     const state = store.get();
-    if (route === 'diagnostico') {
-      ensureScreen('diagnostico')?.refresh?.();
-    }
     const route = state.route;
     const patch = {};
     // Só Ferramentas lê a ciência (cartão Aprendizado); Mapa K e Curva K não precisam dela (poda, 2026-10-13).
