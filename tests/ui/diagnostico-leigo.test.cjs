@@ -45,9 +45,10 @@ test('o topo diz o que o registro de defeitos diz, e só ele', { skip }, async (
   try {
     assert.match(await resposta(app), /^Nenhum defeito guardado na central do gás\n+Ela vigia 7 itens\.$/);
     assert.equal(await cartoes(app).count(), 4);
-    assert.match(await cartoes(app).first().innerText(), /^Defeitos guardados\s+Nenhum\s+A central vigia 7 itens\.$/i);
+    assert.match(await cartoes(app).first().innerText(), /^Defeitos guardados\s+Nenhum$/i);
     const texto = await app.page.locator('.diag-summary').innerText();
-    assert.match(texto, /85% do tempo de motor no gás, desde que os contadores foram zerados/);
+    assert.doesNotMatch(texto, /vigia/);
+    assert.deepEqual((await cartoes(app).nth(1).innerText()).split(/\n+/).map(t => t.trim().toLowerCase()), ['uso do gás', '85%', 'do tempo com motor ligado, desde o último zeramento']);
     assert.doesNotMatch(await app.page.locator('[data-screen="diagnostico"]').innerText(), /Tudo certo/);
     assert.deepEqual(app.problems.page, []);
     assert.deepEqual(app.problems.console, []);
@@ -264,3 +265,26 @@ for (const vp of VIEWPORTS) {
     } finally { await app.context.close(); }
   });
 }
+
+test('o número é grande e, a partir de 1024 de largura, os cartões usam a altura da tela', { skip }, async () => {
+  const fonte = {};
+  for (const viewport of [[640, 360], [1024, 600], [1280, 720], [1920, 720]]) {
+    const app = await abrir(viewport);
+    try {
+      const m = await app.page.evaluate(() => {
+        const px = el => parseFloat(getComputedStyle(el).fontSize);
+        const gas = document.querySelectorAll('.diag-sum-card')[1];
+        const wrap = document.querySelector('.diag-wrap').getBoundingClientRect();
+        const fim = document.querySelector('.diag-tech > summary').getBoundingClientRect().bottom;
+        const cortado = [...document.querySelectorAll('.diag-sum-card')].some(c => c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1);
+        return { numero: px(gas.querySelector('b')), legenda: px(gas.querySelector('span')), sobra: wrap.bottom - fim, cortado };
+      });
+      fonte[viewport[0]] = m.numero;
+      assert.ok(m.numero >= m.legenda * 1.6, `número pequeno em ${viewport}: ${JSON.stringify(m)}`);
+      assert.equal(m.cortado, false, `cartão cortado em ${viewport}`);
+      assert.ok(m.sobra >= -1, `passou da tela em ${viewport}`);
+      if (viewport[0] >= 1024) assert.ok(m.sobra <= 16, `sobra ${m.sobra}px vazia em ${viewport}`);
+    } finally { await app.context.close(); }
+  }
+  assert.ok(fonte[1280] > fonte[640], JSON.stringify(fonte));
+});

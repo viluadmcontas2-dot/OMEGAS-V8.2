@@ -196,8 +196,9 @@
 
       const cards = [
         ['Defeitos guardados', saude.defeitos.length ? String(saude.defeitos.length) : saude.verificadas > 0 && saude.estado === 'sem_defeito' ? 'Nenhum' : '—',
-          saude.defeitos.length ? curta(saude.defeitos.map(d => d.nome)) : saude.texto],
-        ['Uso do gás', saude.usoGasPct === null ? '—' : `${saude.usoGasPct}% do tempo de motor no gás, desde que os contadores foram zerados`, ''],
+          saude.defeitos.length ? curta(saude.defeitos.map(d => d.nome)) : saude.estado === 'sem_defeito' ? '' : saude.texto],
+        ['Uso do gás', saude.usoGasPct === null ? '—' : `${saude.usoGasPct}%`,
+          saude.usoGasPct === null ? '' : 'do tempo com motor ligado, desde o último zeramento'],
         ['Avisos de agora', !atual || !avisos ? '—' : nomesAvisos.length ? curta(nomesAvisos) : visiveis.length ? 'Conferindo' : 'Nenhum', ''],
         ['Conexão', !usb ? 'Cabo desligado' : atual ? 'Central respondendo' : 'Sem leitura da central',
           semPermissao ? 'Falta permissão: abra os detalhes' : leitor],
@@ -208,7 +209,7 @@
           ${resposta.say ? `<p>${esc(resposta.say)}</p>` : ''}
         </div>
         <div class="diag-summary">${cards.map(([rotulo, valor, detalhe]) =>
-          `<article class="diag-sum-card"><small>${esc(rotulo)}</small><b>${esc(valor)}</b>${detalhe ? `<span>${esc(detalhe)}</span>` : ''}</article>`).join('')}</div>`;
+          `<article class="diag-sum-card"><small>${esc(rotulo)}</small><b${/^\d+%?$/.test(valor) ? ' class="diag-num"' : ''}>${esc(valor)}</b>${detalhe ? `<span>${esc(detalhe)}</span>` : ''}</article>`).join('')}</div>`;
     }
 
     /** Redesenha só as partes que mudaram: o <details> fica no lugar (aberto continua aberto). */
