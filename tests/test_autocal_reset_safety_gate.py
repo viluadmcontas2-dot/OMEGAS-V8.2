@@ -24,7 +24,7 @@ class AutoCalResetSafetyGateTest(unittest.TestCase):
         self.assertIn("unsafeMutationReason()", text)
         self.assertIn('update("SENDING_ACTION"', text)
         self.assertIn('update("READING_AFTER", "Atualizando estado da ECU"', text)
-        self.assertIn('.put("automaticBackup", gasCopyName != null)', text)
+        self.assertIn('.put("automaticBackup", pointCopyName != null)', text)
         self.assertNotIn("persistPreMutationBackup", text)
         self.assertNotIn("PERSISTING_BACKUP", text)
 

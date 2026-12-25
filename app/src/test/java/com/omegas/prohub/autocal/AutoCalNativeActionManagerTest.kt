@@ -167,7 +167,7 @@ class AutoCalNativeActionManagerTest {
             fieldsForReceipt = witnesses,
         ) { request, _, _, _ ->
             if (request.contentEquals(AutoCalNativeActionManager.Action.RESET_GAS.request)) {
-                assertEquals("cópia no disco antes do comando", 1, copiasDoGnv(receiptFile).size)
+                assertEquals("cópia no disco antes do comando", 1, copiasDosPontos(receiptFile).size)
                 calls += "RESET_GAS"
                 reply(request, byteArrayOf())
             } else {
@@ -199,7 +199,7 @@ class AutoCalNativeActionManagerTest {
             },
         )
         assertTrue(receipt.getBoolean("automaticBackup"))
-        val copia = copiasDoGnv(receiptFile).single()
+        val copia = copiasDosPontos(receiptFile).single()
         assertEquals(copia.name, receipt.getString("preMutationBackup"))
         val guardado = org.json.JSONObject(copia.readText())
         assertFalse("é registro: não há comando provado para devolver os pontos", guardado.getBoolean("restauravel"))
@@ -211,31 +211,54 @@ class AutoCalNativeActionManagerTest {
     }
 
     @Test
-    fun `copia que nao grava ou leitura que falha nao envia o reset do GNV`() {
-        for (caso in listOf("disco", "leitura")) {
+    fun `copia que nao grava ou leitura que falha nao envia o reset de GNV nem de gasolina`() {
+        val acoes = listOf("RESET_GAS" to gasReadbackFields(), "RESET_PETROL" to petrolReadbackFields())
+        for ((acao, witnesses) in acoes) for (caso in listOf("disco", "leitura")) {
+            val rotulo = "$acao/$caso"
             val receiptFile = temporaryFile()
-            if (caso == "disco") File(receiptFile.parentFile, "autocal_gas_backups").writeText("não é pasta")
-            val witnesses = gasReadbackFields()
+            if (caso == "disco") File(receiptFile.parentFile, "autocal_point_backups").writeText("não é pasta")
             val sent = java.util.concurrent.CopyOnWriteArrayList<ByteArray>()
             val manager = manager(receiptFile = receiptFile, fieldsForReceipt = witnesses) { request, _, _, _ ->
                 sent += request
                 if (caso == "leitura") UsbProtocolReply(false, request = request, error = "timeout")
                 else reply(request, validReadPayload(request, witnesses))
             }
-            val prepared = manager.prepare("RESET_GAS")
+            val prepared = manager.prepare(acao)
             manager.execute(prepared.getString("preparationId"))
             awaitIdle(manager)
 
-            assertEquals(caso, "FAILED", manager.statusJson().getString("state"))
-            assertFalse(caso, manager.statusJson().getBoolean("mutationMayHaveStarted"))
-            assertTrue("$caso: só leituras", sent.all { (it[0].toInt() and 0xFF) in listOf(0x09, 0x29, 0x0A) })
-            assertTrue(caso, manager.statusJson().getString("message").contains("Nada foi apagado"))
+            assertEquals(rotulo, "FAILED", manager.statusJson().getString("state"))
+            assertFalse(rotulo, manager.statusJson().getBoolean("mutationMayHaveStarted"))
+            assertTrue("$rotulo: só leituras", sent.all { (it[0].toInt() and 0xFF) in listOf(0x09, 0x29, 0x0A) })
+            assertTrue(rotulo, manager.statusJson().getString("message").contains("Nada foi apagado"))
             manager.close()
         }
     }
 
-    private fun copiasDoGnv(receiptFile: File): List<File> =
-        File(receiptFile.parentFile, "autocal_gas_backups").listFiles()?.toList().orEmpty()
+    @Test
+    fun `reset de gasolina guarda copia dos pontos antes de enviar`() {
+        val receiptFile = temporaryFile()
+        val witnesses = petrolReadbackFields()
+        val manager = manager(receiptFile = receiptFile, fieldsForReceipt = witnesses) { request, _, _, _ ->
+            if (request.contentEquals(AutoCalNativeActionManager.Action.RESET_PETROL.request)) {
+                assertEquals("cópia no disco antes do comando", 1, copiasDosPontos(receiptFile).size)
+                reply(request, byteArrayOf())
+            } else reply(request, validReadPayload(request, witnesses))
+        }
+        val prepared = manager.prepare("RESET_PETROL")
+        manager.execute(prepared.getString("preparationId"))
+        awaitIdle(manager)
+
+        assertEquals("CONFIRMED", manager.statusJson().getString("state"))
+        val copia = copiasDosPontos(receiptFile).single()
+        val campos = org.json.JSONObject(copia.readText()).getJSONObject("snapshot").toString()
+        witnesses.forEach { assertTrue("falta ${it.key} na cópia", it.key in campos) }
+        assertEquals(copia.name, manager.receiptsJson().getJSONObject(0).getString("preMutationBackup"))
+        manager.close()
+    }
+
+    private fun copiasDosPontos(receiptFile: File): List<File> =
+        File(receiptFile.parentFile, "autocal_point_backups").listFiles()?.toList().orEmpty()
 
     @Test
     fun `pasta de backup indisponivel nao bloqueia reset`() {
