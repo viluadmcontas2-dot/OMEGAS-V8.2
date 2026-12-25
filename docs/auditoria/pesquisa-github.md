@@ -120,6 +120,29 @@ Usamos 3.8.1 (`app/build.gradle.kts:147`). As [versões 3.9.0 a 3.12.0](https://
 
 ---
 
+## Pergunta extra: "não sei o que ficou gravado" (reforça os itens 1 e 2)
+
+**Sim, há projetos abertos que tratam isso.** O padrão comum: **parar de gravar, reler, mostrar, deixar a pessoa decidir.** Nenhum regrava sozinho nos trechos lidos.
+
+| Projeto | O que faz | Como avisa (texto real) |
+|---|---|---|
+| rusEFI, modo de suporte remoto (GPLv3 com termos extras) | Resultado duvidoso **congela** novas gravações até a revisão ([OwnerMutationGate.java#L129-L140](https://github.com/rusefi/rusefi/blob/46a5738f37271f663797af431a3f327c8fa9ec49/java_console/io/src/main/java/com/rusefi/io/OwnerMutationGate.java#L129-L140)) | "Review the ECU tune before editing. The last remote change couldn’t be confirmed." ([LocalSupportPairingDialog.java#L529](https://github.com/rusefi/rusefi/blob/46a5738f37271f663797af431a3f327c8fa9ec49/java_console/ui/src/main/java/com/rusefi/ui/console/LocalSupportPairingDialog.java#L529)) |
+| rusEFI, ao reconectar ([PR #10862](https://github.com/rusefi/rusefi/pull/10862), 19/12/2026) | Relê a central, compara com o que a pessoa tinha editado; só envia o que ela marcar | "Unchecked settings keep their ECU values. Burn separately to save changes after power off." ([TuneReviewDialog.java#L260-L261](https://github.com/rusefi/rusefi/blob/46a5738f37271f663797af431a3f327c8fa9ec49/java_console/ui/src/main/java/com/rusefi/ui/widgets/tune/TuneReviewDialog.java#L260-L261)) |
+| flashrom, grava BIOS (GPL-2.0-ou-posterior) | Falhou: **relê** e separa três casos: nada mudou / algo mudou / nem consigo ler ([flashrom.c#L2296-L2314](https://github.com/flashrom/flashrom/blob/a0e66b8843ffd13ef61d26b9e7d406459cb1a906/flashrom.c#L2296-L2314)) | "Your flash chip is in an unknown state." e, no chip da própria placa, "DO NOT REBOOT OR POWEROFF!" ([flashrom.c#L1710-L1720](https://github.com/flashrom/flashrom/blob/a0e66b8843ffd13ef61d26b9e7d406459cb1a906/flashrom.c#L1710-L1720)) |
+
+**O que já temos.** Depois de falha, a Curva K exige reler antes de gravar de novo (`…/calibration/KFactorManager.kt:564-565`, `:391-396`) e o Mapa K trava se não confirma a saída do modo de inserção (`KWriteManager.kt:84-85`). **O que falta:** avisar a pessoa e lembrar depois que o app fecha.
+
+**Copiar os três casos do flashrom, em português (ADOTAR, dentro do item 1):**
+1. Nada mudou → "A gravação falhou. A central continua como antes."
+2. Mudou em parte → "Gravei só uma parte: N de M. Veja o que ficou na central."
+3. Não consegui reler → "Não sei como ficou na central. Reconecte o cabo para eu conferir."
+
+Na reconexão (item 2): conferir sozinho (só leitura), mostrar antes / queria / está agora, e um botão para voltar. Gravar, só com toque.
+
+Não verificado: o fwupd não mostrou, nos arquivos que abri, o que faz nesse caso; fica fora.
+
+---
+
 ## Onde está a resposta de cada pergunta
 
 1. Gravação segura: itens 1, 2, 3, 10.
