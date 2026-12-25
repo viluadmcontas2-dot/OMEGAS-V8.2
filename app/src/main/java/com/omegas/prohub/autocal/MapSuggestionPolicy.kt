@@ -44,7 +44,10 @@ object MapSuggestionPolicy {
             // Célula fora da grade gravável nunca derruba a sugestão: é ignorada.
             val current = rows?.optJSONArray(row)?.opt(column) as? Number ?: return@repeat
             val currentValue = current.toInt()
-            val target = MapKManualPlanner.target(currentValue, "percent", cell.getDouble("deltaPercent"))
+            // Ajuste que o limite do mapa inverteria é recusado pelo planner: a célula fica sem sugestão.
+            val target = runCatching {
+                MapKManualPlanner.target(currentValue, "percent", cell.getDouble("deltaPercent"))
+            }.getOrNull() ?: return@repeat
             if (target != currentValue) cells.put(JSONObject(cell.toString()).put("current", currentValue).put("target", target))
         }
         val verdict: Verdict
