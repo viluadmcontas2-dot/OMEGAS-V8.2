@@ -8,7 +8,7 @@
 | 1,25 | 0,44 % | 28 | 36 |
 | 1,50 | 14,61 % | 64 | 1.156 |
 
-Pela pressão do gás sozinha, os três dão 0,01 %. Qual das duas a central compara continua sem prova.
+Pela pressão do gás sozinha, os três dão 0,01 %. Segundo o manual, conta a diferença, se o sensor MAP estiver configurado; neste carro não foi confirmado (`pressao-e-servico-android.md`).
 
 ## Condições
 
