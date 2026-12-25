@@ -294,6 +294,7 @@
             <span class="ao-key"><svg viewBox="0 0 26 14"><path class="ao-g-near" d="M13,2 l6,5 l-6,5 l-6,-5 z"/></svg><b>Quase apagou</b></span>
           </div>
           <div class="refino-action-bar" data-refino-actions role="toolbar" aria-label="Ações do refino">
+            <span class="warm-note">Regule com o motor já quente.</span>
             <button type="button" class="autocal-primary-action" data-kind="review" data-refino-preview hidden>Ver alterações</button>
             <button type="button" class="secondary autocal-primary-action" data-kind="manual" data-refino-manual hidden>Refinar por minha conta</button>
             <button type="button" class="secondary autocal-primary-action" data-kind="undo" data-refino-undo hidden>Desfazer</button>

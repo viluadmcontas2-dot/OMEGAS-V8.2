@@ -259,7 +259,7 @@
         catch (error) { this.alert(error.message); }
       });
       document.getElementById('mapClearSelection')?.addEventListener('click', () => {
-        this.editor.clearSelection(); this.review = null; this.renderEditor(); this.renderGrid();
+        this.editor.clearSelection(); this.refusal = ''; this.review = null; this.renderEditor(); this.renderGrid();
       });
       document.getElementById('mapAdjustmentMode')?.addEventListener('change', () => this.applyAdjustment());
       document.getElementById('mapAdjustmentValue')?.addEventListener('input', () => this.applyAdjustment());
@@ -666,6 +666,8 @@
       const value = finite(document.getElementById('mapAdjustmentValue')?.value);
       if (value === null) return;
       try {
+        this.refusal = '';
+        this.limitedCount = 0;
         this.editor.setAdjustment(mode, value);
         // Somar/percentual 0 não muda nada (dono, 2026-10-11): sem prévia, sem aviso, "Gravar" fica desabilitado.
         const noChange = value === 0 && mode !== 'target';
@@ -673,11 +675,19 @@
           const preview = this.api.previewMapAdjustment(this.editor.selectedCells(), mode, value);
           if (!preview?.ok || !Array.isArray(preview.items)) throw new Error(preview?.error || 'Prévia do Mapa K indisponível.');
           this.editor.applyNativePreview(preview.items);
+          this.limitedCount = finite(preview.limitedCount) || 0;
         }
         this.review = null;
         this.renderGrid();
         this.renderEditor();
-      } catch (error) { this.alert(error.message); }
+      } catch (error) {
+        // Recusado: a grade volta ao valor lido, o motivo fica à vista e não há o que gravar.
+        this.refusal = error.message;
+        this.review = null;
+        this.renderGrid();
+        this.renderEditor();
+        this.alert(error.message);
+      }
     }
 
     renderGrid() {
@@ -735,7 +745,7 @@
     /** Antes → depois do rascunho (menor–maior das células que mudam). */
     renderShortcuts(count, changes) {
       document.querySelectorAll('[data-map-shortcut]').forEach(button => { button.disabled = count === 0; });
-      let message = 'Toque nas células do mapa e depois em um atalho.';
+      let message = 'Regule com o motor já quente. Toque nas células do mapa e depois em um atalho.';
       if (count && changes) {
         const items = this.editor.buildReview().items;
         const range = key => {
@@ -744,11 +754,13 @@
           const high = Math.max(...values);
           return low === high ? String(low) : `${low} a ${high}`;
         };
-        message = `Antes → depois: ${range('current')} → ${range('target')}. Ainda não gravado.`;
+        const cut = this.limitedCount ? ` ${this.limitedCount} ${this.limitedCount === 1 ? 'célula cortada' : 'células cortadas'} no limite.` : '';
+        message = `Antes → depois: ${range('current')} → ${range('target')}.${cut} Ainda não gravado.`;
       } else if (count) {
         const tried = finite(document.getElementById('mapAdjustmentValue')?.value);
         message = tried ? 'Já está no limite: nada muda.' : 'Escolha quanto mudar.';
       }
+      if (this.refusal) message = this.refusal;
       text('mapShortcutSummary', message);
     }
 

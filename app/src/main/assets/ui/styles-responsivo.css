@@ -1031,3 +1031,10 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 @media (orientation: landscape) and (max-width: 900px) {
   .app-shell .side-rail .side-nav button span { font-size: min(0.85rem, 1.7vw); }
 }
+.warm-note { flex: 0 1 auto; min-width: 0; align-self: center; font-size: 12px; line-height: 1.2; color: var(--muted); }
+
+/* Lia: Refino em 640×360. Sem isto os botões ficavam atrás da barra de abas. O gráfico cede a altura. */
+@media (max-width: 799px) and (max-height: 420px) and (orientation: landscape) {
+  .app-shell.autocal-focus .refino-cockpit .refino-chart { min-height: 0 !important; height: 118px !important; }
+  .app-shell.autocal-focus section.autocal-cockpit.refino-cockpit { grid-template-rows: auto auto auto 118px auto !important; grid-template-areas: "head" "next" "legend" "chart" "actions" !important; }
+}

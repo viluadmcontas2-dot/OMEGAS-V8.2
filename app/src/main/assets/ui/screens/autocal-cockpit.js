@@ -709,6 +709,7 @@
               <div class="autocal-focus-title">
                 <div class="autocal-title-line">
                   <h3>AutoCal · Gasolina e GNV</h3>
+                  <span class="warm-note">Regule com o motor já quente.</span>
                   <span id="autocalLiveFuel" class="autocal-fuel-chip" data-fuel-state="unknown">—</span>
                 </div>
                 <p id="autocalHeadline" class="autocal-headline sr-only">Aguardando AutoCal</p>

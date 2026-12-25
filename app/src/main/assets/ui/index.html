@@ -61,7 +61,7 @@
         <div class="live-cell" data-live="map" title="MAP: a pressão do ar na entrada do motor, em bar. Sobe quando você acelera."><small>MAP</small><b>—</b><em>bar</em></div>
         <div class="live-cell" data-live="petrol" title="T.inj: quanto tempo a injeção da gasolina fica aberta, em milissegundos. É a referência para o gás igualar."><small>T.inj</small><b>—</b><em>ms</em></div>
         <div class="live-cell" data-live="rpm" title="RPM: giros do motor por minuto."><small>RPM</small><b>—</b></div>
-        <div class="live-cell" data-live="gasDiff" title="PRESS. dif.: pressão do gás menos a do ar na entrada. É a leitura que decide a volta à gasolina."><small>PRESS. dif.</small><b>—</b><em>bar</em></div>
+        <div class="live-cell" data-live="gasDiff" title="PRESS. dif.: pressão do gás menos a do ar na entrada. Segundo o manual, é a que conta para a volta à gasolina; neste carro ainda não foi confirmado."><small>PRESS. dif.</small><b>—</b><em>bar</em></div>
         <div class="live-cell" data-live="gasAbs" title="PRESS.: pressão do gás medida pela central. Não é a pressão do cilindro."><small>PRESS.</small><b>—</b><em>bar</em></div>
         <div class="live-cell" data-live="gasTemp" title="TEMP.: temperatura do gás."><small>TEMP.</small><b>—</b><em>°C</em></div>
         <div class="live-cell live-level" data-live="level" data-state="unknown" role="img" aria-label="Nível do gás" title="Nível do gás: reserva (vermelha), ¼, ½, ¾ e cheio. Escala provisória."><small>Nível</small><i></i><i></i><i></i><i></i><i></i><b>—</b></div>
@@ -87,7 +87,7 @@
                 <span>Menos gás</span><button type="button" data-map-shortcut="-2" disabled>Pouco</button><button type="button" data-map-shortcut="-4" disabled>Médio</button><button type="button" data-map-shortcut="-6" disabled>Muito</button>
                 <span>Mais gás</span><button type="button" data-map-shortcut="2" disabled>Pouco</button><button type="button" data-map-shortcut="4" disabled>Médio</button><button type="button" data-map-shortcut="6" disabled>Muito</button>
               </div>
-              <p id="mapShortcutSummary" class="map-shortcut-summary" role="status">Toque nas células do mapa e depois em um atalho.</p>
+              <p id="mapShortcutSummary" class="map-shortcut-summary" role="status">Regule com o motor já quente. Toque nas células do mapa e depois em um atalho.</p>
               <button id="mapFineToggle" type="button" class="quiet-button" aria-pressed="false">Ajuste fino</button>
               <label class="field-label"><span>Como ajustar</span><select id="mapAdjustmentMode"><option value="percent">Percentual</option><option value="delta">Somar valor</option><option value="target">Definir valor</option></select></label>
               <label class="field-label"><span>Valor</span><input id="mapAdjustmentValue" type="number" inputmode="none" data-kbd="decimal" step="1" value="0"><button type="button" class="kbd-pencil" data-kbd-open aria-label="Digitar o valor">✎</button></label>
@@ -176,8 +176,9 @@
         </section>
         <div id="noCableCard" class="no-cable-card" role="status" hidden>
           <h2>Conecte o cabo da central</h2>
-          <ol><li>Ligue o cabo USB da multimídia na central do gás.</li><li>Ligue a ignição.</li><li>Se o Android perguntar, toque em Permitir.</li></ol>
+          <ol><li>Ligue o cabo USB da multimídia na central do gás.</li><li>Ligue a ignição.</li><li>Quando o Android perguntar, marque a opção de usar sempre e toque em OK.</li></ol>
           <p>A tela volta sozinha quando a central responder.</p>
+          <p>Instalação e inspeção do GNV: oficina registrada no Inmetro.</p>
         </div>
       </main>
     </section>

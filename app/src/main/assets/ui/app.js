@@ -504,7 +504,7 @@
     }, true);
     root.addEventListener('omegas-export', event => {
       const { ok, name, error } = event.detail || {};
-      setText('sessExportStatus', ok === true ? (name ? `Salvo em ${name}` : 'Salvo') : `Não foi salvo${error ? `: ${error}` : ''}`);
+      setText('sessExportStatus', ok === true ? (name ? `Salvo: ${name}` : 'Arquivo salvo') : `Não foi salvo${error ? `: ${error}` : ''}`);
     });
 
     root.addEventListener('omegas-refresh', () => {

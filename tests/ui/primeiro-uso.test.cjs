@@ -134,6 +134,53 @@ test('limite do planejador: célula no teto diz que nada muda e não libera Grav
   } finally { await app.context.close(); }
 });
 
+test('limite e recusa do planejador aparecem ao lado dos atalhos', { skip }, async () => {
+  const app = await T.openApp(browser, { viewport: VPS['800x480'], usb: true });
+  const { page } = app;
+  const resumo = () => page.locator('#mapShortcutSummary').innerText();
+  try {
+    await T.route(app, 'map'); await T.pump(page, 12, { data: true });
+    await T.tap(page, '[data-select-row="0"]'); await T.pump(page, 2);
+    await page.evaluate(() => {
+      const real = window.OmegasV7.previewMapAdjustment.bind(window.OmegasNative);
+      window.OmegasV7.previewMapAdjustment = (...args) => JSON.stringify({ ...JSON.parse(real(...args)), limitedCount: 3 });
+    });
+    await T.tap(page, '[data-map-shortcut="6"]'); await T.pump(page, 2);
+    assert.match(await resumo(), /3 células cortadas no limite/);
+    await page.evaluate(() => { window.OmegasV7.previewMapAdjustment = () => JSON.stringify({ ok: false, error: 'A célula em 95 não aceita esse ajuste.' }); });
+    await T.tap(page, '[data-map-shortcut="-2"]'); await T.pump(page, 2);
+    assert.match(await resumo(), /A célula em 95 não aceita esse ajuste\./);
+    assert.equal(await page.locator('#mapReviewButton').isDisabled(), true, 'recusado: nada para gravar');
+    assert.equal(await page.locator('.map-k-cell[data-row="0"][data-column="0"] b').innerText(), '166');
+    assert.deepEqual(await writes(page), []);
+  } finally { await app.context.close(); }
+});
+
+for (const [nome, vp] of Object.entries(VPS)) {
+  test(`avisos de primeiro uso: motor quente, oficina e "usar sempre" @${nome}`, { skip }, async () => {
+    const app = await T.openApp(browser, { viewport: vp });
+    const { page } = app;
+    try {
+      await T.route(app, 'map');
+      const cartao = await page.locator('#noCableCard').innerText();
+      assert.match(cartao, /marque a opção de usar sempre e toque em OK/);
+      assert.match(cartao, /Instalação e inspeção do GNV: oficina registrada no Inmetro\./);
+      const fim = await page.locator('#noCableCard > :last-child').boundingBox();
+      const rail = await page.locator('.side-rail').boundingBox();
+      assert.ok(fim.y + fim.height <= rail.y + 1, 'cartão inteiro, sem rolar');
+      await T.plugAndDeliver(app);
+      for (const rota of ['autocal', 'refino', 'map']) {
+        await T.route(app, rota); await T.pump(page, 8, { data: true });
+        const aviso = page.locator('.screen.active .warm-note, .screen.active #mapShortcutSummary').filter({ hasText: 'Regule com o motor já quente.' }).first();
+        assert.equal(await aviso.isVisible(), true, rota);
+        const b = await aviso.boundingBox();
+        assert.ok(b.x >= -1 && b.x + b.width <= vp.width + 1 && b.y + b.height <= rail.y + 1, `${rota}: aviso inteiro ${JSON.stringify(b)}`);
+        assert.ok(await aviso.evaluate(e => e.scrollWidth <= e.clientWidth + 1 && parseFloat(getComputedStyle(e).fontSize) >= 12), rota + ': 12 px, sem corte');
+      }
+    } finally { await app.context.close(); }
+  });
+}
+
 test('exportar sessão: "Salvo" só quando a ponte confirma', { skip }, async () => {
   const app = await T.openApp(browser, { viewport: VPS['800x480'], usb: true });
   const { page } = app;
@@ -148,11 +195,14 @@ test('exportar sessão: "Salvo" só quando a ponte confirma', { skip }, async ()
     await T.tap(page, '[data-export-session]'); await T.pump(page, 2);
     assert.equal(await status.innerText(), '', 'o toque sozinho não diz que salvou');
     await ponte({ ok: true, name: 'OMEGAS_Sessao_2026.zip' });
-    assert.equal(await status.innerText(), 'Salvo em OMEGAS_Sessao_2026.zip');
+    assert.equal(await status.innerText(), 'Salvo: OMEGAS_Sessao_2026.zip');
     await T.tap(page, '[data-export-summary]'); await T.pump(page, 2);
     assert.equal(await status.innerText(), '', 'novo pedido apaga o aviso antigo');
-    await ponte({ ok: true });
-    assert.equal(await status.innerText(), 'Salvo');
+    await ponte({ ok: true, name: '' });
+    assert.equal(await status.innerText(), 'Arquivo salvo');
+    await ponte({ ok: true, name: '<b>x</b>.zip' });
+    assert.equal(await status.innerText(), 'Salvo: <b>x</b>.zip');
+    assert.equal(await status.locator('b').count(), 0);
     await ponte({ ok: false, error: '<img src=x onerror=1>' });
     assert.equal(await status.innerText(), 'Não foi salvo: <img src=x onerror=1>');
     assert.equal(await status.locator('img').count(), 0);
