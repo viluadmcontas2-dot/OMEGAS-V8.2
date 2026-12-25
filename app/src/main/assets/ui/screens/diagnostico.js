@@ -173,9 +173,9 @@
         const mais = saude.defeitos.length > 1 ? ` e mais ${saude.defeitos.length - 1}` : '';
         return { level: 'warn', title: `Atenção: ${saude.defeitos[0].nome}${mais}`, say: saude.defeitos[0].oQueFazer };
       }
-      if (saude.estado === 'sem_defeito' && saude.verificadas !== 0) {
+      if (saude.estado === 'sem_defeito' && saude.verificadas > 0) {
         const n = saude.verificadas;
-        return { level: 'ok', title: 'Nenhum defeito guardado na central do gás', say: n === null ? '' : `Ela vigia ${n} ${n === 1 ? 'item' : 'itens'}.` };
+        return { level: 'ok', title: 'Nenhum defeito guardado na central do gás', say: `Ela vigia ${n} ${n === 1 ? 'item' : 'itens'}.` };
       }
       return { level: 'unknown', title: 'Ainda não sei', say: 'Deixe o cabo ligado, ligue o motor e espere a central responder.' };
     }
@@ -195,7 +195,8 @@
       const semPermissao = snap.storage?.allFilesAccess === false || snap.obd?.state === 'sem_permissao';
 
       const cards = [
-        ['Defeitos guardados', saude.titulo, saude.defeitos.length ? curta(saude.defeitos.map(d => d.nome)) : (usb ? saude.texto : '')],
+        ['Defeitos guardados', saude.defeitos.length ? String(saude.defeitos.length) : saude.verificadas > 0 && saude.estado === 'sem_defeito' ? 'Nenhum' : '—',
+          saude.defeitos.length ? curta(saude.defeitos.map(d => d.nome)) : saude.texto],
         ['Uso do gás', saude.usoGasPct === null ? '—' : `${saude.usoGasPct}% do tempo de motor no gás, desde que os contadores foram zerados`, ''],
         ['Avisos de agora', !atual || !avisos ? '—' : nomesAvisos.length ? curta(nomesAvisos) : visiveis.length ? 'Conferindo' : 'Nenhum', ''],
         ['Conexão', !usb ? 'Cabo desligado' : atual ? 'Central respondendo' : 'Sem leitura da central',

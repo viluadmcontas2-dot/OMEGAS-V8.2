@@ -55,24 +55,18 @@
     return soma > 0 ? Math.round((100 * gas[0]) / soma) : null;
   }
 
-  function numeroSerie(params) {
-    const v = bytes(params.SERIAL_NUMBER);
-    const texto = v ? v.filter(n => n >= 32 && n <= 126).map(n => String.fromCharCode(n)).join('').trim() : '';
-    return texto || null;
-  }
-
   function resumo(params) {
     const p = params || {};
     const stato = bytes(p.STATO_DIAGNOSI, 5);
     const abil = bytes(p.ABIL_DIAGNOSI, 5);
     const verificadas = abil ? bitsLigados(abil).length : null;
-    const base = { verificadas, usoGasPct: usoGas(p), serie: numeroSerie(p) };
+    const base = { verificadas, usoGasPct: usoGas(p) };
     if (!stato) return { estado: 'desconhecido', titulo: TRACO, texto: 'A central ainda não informou os defeitos.', defeitos: [], ...base };
     const conf3 = inteiros(p.FLAG_CONF3);
     const aguaConfirmada = !!conf3?.length && !(conf3[0] & 0x0080);
     const defeitos = bitsLigados(stato).map(posicao => defeito(posicao, aguaConfirmada));
     if (!defeitos.length) {
-      const texto = verificadas === null ? '' : `A central vigia ${verificadas} ${verificadas === 1 ? 'item' : 'itens'}.`;
+      const texto = !verificadas ? '' : `A central vigia ${verificadas} ${verificadas === 1 ? 'item' : 'itens'}.`;
       return { estado: 'sem_defeito', titulo: 'Nenhum defeito guardado', texto, defeitos, ...base };
     }
     const titulo = defeitos.length === 1 ? '1 defeito guardado' : `${defeitos.length} defeitos guardados`;

@@ -81,10 +81,24 @@ test('uso do gás: proporção, nunca horas; soma zero ou sem leitura = null', (
   assert.equal(resumo({ TEMPO_GAS: ok([10]), TEMPO_BENZINA: { state: 'NAK', values: null } }).usoGasPct, null);
 });
 
-test('número de série: só ASCII imprimível; vazio = null', () => {
-  assert.equal(resumo({ SERIAL_NUMBER: ok([65, 66, 49, 50, 0, 0, 255]) }).serie, 'AB12');
-  assert.equal(resumo({ SERIAL_NUMBER: ok([0, 0, 0]) }).serie, null);
-  assert.equal(resumo({}).serie, null);
+test('o resumo só devolve o que a tela usa', () => {
+  assert.deepEqual(Object.keys(resumo({ SERIAL_NUMBER: ok([65, 66]) })).sort(), ['defeitos', 'estado', 'texto', 'titulo', 'usoGasPct', 'verificadas']);
+});
+
+test('"contas da viagem": certeza em palavras, sem código nem "ciclo"', () => {
+  const itens = [
+    { rotulo: 'Retomada', valor: '40', unidade: 'rpm/ciclo', status: 'MEDIDO', detalhe: 'Última retomada.' },
+    { rotulo: 'Temperatura do gás', valor: '31', unidade: '°C', status: 'INDICIO', detalhe: 'Tabela da central. O cru menos 20 não é usado.' },
+    { rotulo: 'Torque', valor: null, unidade: 'Nm', status: 'ABERTO' },
+    { rotulo: 'Leitura 0x0164', valor: null, unidade: '', status: 'ABERTO', detalhe: 'A central recusa esta leitura.' },
+  ];
+  for (const live of [null, { painel: { itens } }]) {
+    const texto = load().PainelDerivado.html(live, {}).replace(/<[^>]*>/g, ' ');
+    assert.doesNotMatch(texto, /INDÍCIO|INDICIO|ABERTO|MEDIDO|0x[0-9A-F]|ciclo|\bcru\b/);
+  }
+  const html = load().PainelDerivado.html({ painel: { itens } }, {});
+  assert.deepEqual([...html.matchAll(/class="derivado-status">([^<]*)</g)].map(m => m[1]), ['comprovado', 'estimativa', 'ainda não sei']);
+  assert.match(html, /giros/);
 });
 
 test('"Tudo que a central informa": recolhida, com valor real ou "—", sem a lista de nomes sem valor', () => {

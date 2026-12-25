@@ -45,18 +45,12 @@ test('o topo diz o que o registro de defeitos diz, e só ele', { skip }, async (
   try {
     assert.match(await resposta(app), /^Nenhum defeito guardado na central do gás\n+Ela vigia 7 itens\.$/);
     assert.equal(await cartoes(app).count(), 4);
+    assert.match(await cartoes(app).first().innerText(), /^Defeitos guardados\s+Nenhum\s+A central vigia 7 itens\.$/i);
     const texto = await app.page.locator('.diag-summary').innerText();
     assert.match(texto, /85% do tempo de motor no gás, desde que os contadores foram zerados/);
     assert.doesNotMatch(await app.page.locator('[data-screen="diagnostico"]').innerText(), /Tudo certo/);
     assert.deepEqual(app.problems.page, []);
     assert.deepEqual(app.problems.console, []);
-  } finally { await app.context.close(); }
-});
-
-test('sem a leitura das verificações, a frase dos itens some', { skip }, async () => {
-  const app = await abrir([800, 480], { params: { STATO_DIAGNOSI: ok([0, 0, 0, 0, 0]) } });
-  try {
-    assert.equal((await resposta(app)).trim(), 'Nenhum defeito guardado na central do gás');
   } finally { await app.context.close(); }
 });
 
@@ -72,12 +66,14 @@ test('falta de leitura dos defeitos = "Ainda não sei"', { skip }, async () => {
   const casos = {
     'central recusou os defeitos': { params: { STATO_DIAGNOSI: { state: 'NAK', values: null } } },
     'nada lido ainda': { params: {} },
+    'verificações não lidas': { params: { STATO_DIAGNOSI: ok([0, 0, 0, 0, 0]) } },
     'central não vigia nada': { params: { ...BOM, ABIL_DIAGNOSI: ok([0, 0, 0, 0, 0]) } },
   };
   for (const [nome, caso] of Object.entries(casos)) {
     const app = await abrir([800, 480], caso);
     try {
       assert.match(await resposta(app), /^Ainda não sei\n/, nome);
+      assert.match(await app.page.locator('.diag-summary').innerText(), /Defeitos guardados\s+—/i, nome);
     } finally { await app.context.close(); }
   }
 });
@@ -102,7 +98,7 @@ test('defeito guardado: Atenção, nome da peça e o que fazer', { skip }, async
   const app = await abrir([640, 360], { params: { ...BOM, STATO_DIAGNOSI: ok([16, 0, 0, 0, 0]) } });
   try {
     assert.match(await resposta(app), /^Atenção: Sensor de pressão do gás\n+Confira o conector e o fio do sensor de pressão do gás\.$/);
-    assert.match(await app.page.locator('.diag-summary').innerText(), /1 defeito guardado/);
+    assert.deepEqual((await cartoes(app).first().innerText()).split(/\n+/).map(s => s.trim().toLowerCase()), ['defeitos guardados', '1', 'sensor de pressão do gás']);
   } finally { await app.context.close(); }
 });
 
