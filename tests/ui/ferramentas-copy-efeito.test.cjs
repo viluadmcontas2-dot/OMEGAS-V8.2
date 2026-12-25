@@ -1,6 +1,6 @@
 'use strict';
 // As páginas de Ferramentas descrevem efeitos de fonte conhecida.
-// Os quatro ajustes experimentais do anti-apagão mostram o valor bruto e explicam a incerteza.
+// Os campos 1 a 4 do anti-apagão citam o programa original e não afirmam efeito no carro.
 // Teste sem navegador: carrega os módulos reais e confere os textos que a tela desenha.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,7 +41,8 @@ test('anti-apagão: cinco campos visíveis e efeito comprovado só na Rotação 
   assert.match(rotation.effect, /Se aumentar:.*Se diminuir:/);
   for (const field of experimental) {
     assert.equal(field.effect, null, field.label);
-    assert.equal(field.unit, 'bruto', field.label);
+    assert.equal(field.unit, field.index === 2 ? 'ms' : 'giros', field.label);
+    assert.match(field.what, /^Segundo o programa original: /, field.label);
     assert.match(field.help, /não (?:foram|está) confirmad/i, field.label);
   }
   assert.equal(V.COUNT, 5);
