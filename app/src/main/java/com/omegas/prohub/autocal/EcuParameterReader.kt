@@ -12,11 +12,12 @@ import org.json.JSONObject
 
 /** Liga o leitor de parâmetros à serial. SÓ LEITURA (classe READ_ONLY, comandos `09`/`29`/`0A`); nenhuma escrita existe aqui. */
 class EcuParameterReader(private val serial: Mp48SerialScheduler) {
-    fun readOnce(trigger: String): JSONObject {
+    /** [aoLerPrincipal] recebe o snapshot sem o LabCatalog, assim que ele termina. */
+    fun readOnce(trigger: String, aoLerPrincipal: (JSONObject) -> Unit = {}): JSONObject {
         val sessionId = serial.currentSessionId().takeIf { serial.isConnected() && it > 0L }
             ?: throw IllegalStateException("USB desconectado")
         // Uma unidade curta por grupo (Avançado separado do núcleo): estourar um grupo não perde o param_snapshot inteiro.
-        val items = EcuParameterSnapshot.runGroups { group ->
+        val items = EcuParameterSnapshot.runGroups({ aoLerPrincipal(EcuParameterSnapshot.toJson(it, trigger)) }) { group ->
             serial.unit(
                 reason = "leitura de parâmetros da ECU (só leitura)",
                 expectedSessionId = sessionId,

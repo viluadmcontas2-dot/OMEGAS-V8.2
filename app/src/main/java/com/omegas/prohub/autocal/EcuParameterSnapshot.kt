@@ -169,8 +169,8 @@ object EcuParameterSnapshot {
     /** 0x0164: a central responde 0xCA. O item fica nulo e a tela mostra —. */
     private val AUSENTE: List<Entry> = listOf(v("VECT_AUTOCAL_EE", 0x0164, 4, 2))
 
-    private val BASE_GROUPS: List<List<Entry>> = listOf(NUCLEO, CORTE, APRENDIZADO, AVANCADO, VOLTA, NIVEL, CALIBRACAO, CALIBRACAO_B, AUSENTE)
-    val GROUPS: List<List<Entry>> get() = if (LabCatalog.enabled) BASE_GROUPS + LabCatalog.GROUPS else BASE_GROUPS
+    private val PRINCIPAL: List<List<Entry>> = listOf(NUCLEO, CORTE, APRENDIZADO, AVANCADO, VOLTA, NIVEL, CALIBRACAO, CALIBRACAO_B, AUSENTE)
+    val GROUPS: List<List<Entry>> = PRINCIPAL + LabCatalog.GROUPS
 
     /** Pedido (com checksum) de uma leitura do catálogo: só opcodes de LEITURA (`09` escalar, `29` vetor, `0A` indexado, `2A` linha). */
     fun request(entry: Entry): ByteArray = when (entry.kind) {
@@ -200,15 +200,21 @@ object EcuParameterSnapshot {
 
     /**
      * Lê grupo a grupo (cada `readGroup` = uma unidade da serial). Se um grupo estoura ou a unidade falha, as leituras dele
-     * ficam ERRO_TRANSPORTE (desconhecido, nunca 0) e os demais grupos seguem.
+     * ficam ERRO_TRANSPORTE (desconhecido, nunca 0) e os demais grupos seguem. [aposPrincipal] recebe o que já foi lido
+     * antes do LabCatalog.
      */
-    fun runGroups(readGroup: (List<Entry>) -> List<Item>): List<Item> = GROUPS.flatMap { group ->
-        try {
-            readGroup(group)
-        } catch (error: Exception) {
-            val detail = error.message ?: error.javaClass.simpleName
-            group.map { Item(it, "ERRO_TRANSPORTE", null, detail) }
+    fun runGroups(aposPrincipal: (List<Item>) -> Unit = {}, readGroup: (List<Entry>) -> List<Item>): List<Item> {
+        fun read(groups: List<List<Entry>>) = groups.flatMap { group ->
+            try {
+                readGroup(group)
+            } catch (error: Exception) {
+                val detail = error.message ?: error.javaClass.simpleName
+                group.map { Item(it, "ERRO_TRANSPORTE", null, detail) }
+            }
         }
+        val principal = read(PRINCIPAL)
+        aposPrincipal(principal)
+        return principal + read(LabCatalog.GROUPS)
     }
 
     fun run(read: (Entry) -> ReadOutcome): List<Item> = run(CATALOG, read)

@@ -4,19 +4,32 @@
   const ns = root.OmegasUi = root.OmegasUi || {};
 
   const GLOSSARY = [
-    ['Anti-apagão [0] — Rotação máxima para agir', 'Só entra em ação quando os giros do motor estão abaixo deste limite (ex.: parando ou pisando na embreagem).'],
-    ['Anti-apagão [1] — Queda de rpm por ciclo para ligar', 'Quanto a rotação precisa despencar em duas voltas do motor para a proteção acionar.'],
-    ['Anti-apagão [2] — Tempo fora do gás (ms)', 'Quantos milissegundos o motor fica na gasolina cada vez que a proteção age (1.500 ms = 1,5 s).'],
-    ['Anti-apagão [3] — Histerese (folga)', 'Margem perto do limite para a proteção não ficar ligando e desligando sem parar.'],
-    ['Anti-apagão [4] — Queda para desligar', 'Quando a rotação para de cair (queda menor que este número por ciclo), o gás pode voltar.'],
+    ['Anti-apagão [0] — Rotação máxima para agir', 'Só entra em ação quando os giros do motor estão abaixo deste limite.'],
+    ['Anti-apagão [1] — Queda de giros a cada 2 voltas do motor para ligar', 'Efeito não comprovado no seu carro.'],
+    ['Anti-apagão [2] — Tempo fora do gás (ms)', 'Efeito não comprovado no seu carro.'],
+    ['Anti-apagão [3] — Histerese (folga)', 'Efeito não comprovado no seu carro.'],
+    ['Anti-apagão [4] — Queda para desligar', 'Efeito não comprovado no seu carro.'],
     ['RIF_PRESS_DIFF[0] — Pressão p/ voltar à gasolina', 'Pressão diferencial mínima do gás (em bar). Abaixo dela pelo tempo configurado, volta para a gasolina.'],
     ['TEMPO_RITORNO_BENZINA — Espera p/ voltar', 'Quantos segundos a pressão do gás pode ficar baixa antes de voltar à gasolina (255 = função desligada).'],
     ['MAP — Pressão na entrada do motor', 'Pressão do ar que entra no motor (em bar ou kPa). Sobe quando você pisa no acelerador.'],
     ['T.inj — Tempo de injeção da gasolina', 'Quanto tempo a central original do carro mantém o bico aberto (ms). É a referência para o gás igualar.'],
     ['Mapa K e Curva K', 'Multiplicadores que ajustam a quantidade de gás em cada região (Mapa K local) ou por tempo de injeção (Curva K global).'],
     ['Sonda O2 e Trims (STFT / LTFT)', 'Sensor do escapamento que mostra se a mistura está pobre (<0,2 V), rica (>0,8 V) ou equilibrada (oscilando). STFT/LTFT são as correções da ECU do carro.'],
-    ['VE (Eficiência Volumétrica) e Avanço', 'VE mostra quanto ar entra em relação ao tamanho do motor (999 cc). Avanço indica o ponto da faísca; atraso forte sob carga aparece como alerta.'],
+    ['VE (Eficiência Volumétrica) e Avanço', 'VE mostra quanto ar entra em relação ao tamanho do motor. Avanço indica o ponto da faísca; atraso forte sob carga aparece como alerta.'],
   ];
+
+  // Aviso do momento em palavras de quem dirige. Código fora da lista não ganha nome inventado.
+  const AVISOS = {
+    PDIFF_ALTA_MARCHA_LENTA: 'Pressão do gás alta na marcha lenta',
+    PDIFF_BAIXA_CARGA_REDUTOR: 'Pressão do gás caiu ao acelerar',
+    SATURACAO_TEMPO_GAS_BICO: 'Injetores de gás no limite',
+  };
+  // Dispara em uso normal (limite sem prova): aparece só nos Detalhes técnicos.
+  const AVISO_SO_NOS_DETALHES = 'PDIFF_BAIXA_CARGA_REDUTOR';
+  const PRECOS_INFORMADOS = 'omegas.diag.precos';
+  function precosGuardados() { try { return root.localStorage?.getItem(PRECOS_INFORMADOS) === '1'; } catch (_) { return false; } }
+  const emObservacao = a => String(a?.code || '').endsWith('_OBSERVANDO');
+  const curta = nomes => nomes.slice(0, 2).join(' · ') + (nomes.length > 2 ? ` e mais ${nomes.length - 2}` : '');
 
   function esc(v) {
     return String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -58,6 +71,9 @@
       this.lastSignature = '';
       this.feedback = '';
       this.bound = false;
+      this.draft = {};   // o que a pessoa digitou e ainda não salvou
+      this.page = 0;     // página dos Detalhes técnicos
+      this.parts = {};   // último HTML de cada parte: só a que mudou é redesenhada
     }
 
     onEnter() {
@@ -68,25 +84,29 @@
     ensureScaffold() {
       if (!this.host || this.bound) return;
       this.bound = true;
+      this.host.addEventListener('toggle', () => { this.page = 0; this.layout(); }, true);
+      root.addEventListener?.('resize', () => this.layout());
+      this.host.addEventListener('input', ev => {
+        if (ev.target?.id) this.draft[ev.target.id] = ev.target.value;
+      });
       this.host.addEventListener('click', ev => {
         const btn = ev.target.closest?.('[data-diag-action]');
         if (!btn) return;
         const action = btn.dataset.diagAction;
-        if (action === 'antigravity') {
+        if (action === 'page-prev' || action === 'page-next') {
+          this.page += action === 'page-next' ? 1 : -1;
+          this.layout();
+        } else if (action === 'pedir-analise') {
           const res = this.api.exportToAntigravityInbox();
           this.feedback = res && res.ok
             ? `Pacote copiado (${res.filesCopied || 0} arquivos) para ${res.path || 'Estudo do GNV/omegas_inbox/'}.`
             : (res?.error || 'Não foi possível copiar o pacote.');
           this.refresh(true);
-        } else if (action === 'export-patch') {
+        } else if (action === 'salvar-sugestoes') {
           const res = this.api.exportEquivalencePatch();
           this.feedback = res && res.ok
-            ? `Patch salvo em ${res.mdPath || 'Download/Omegas/patches/'}.`
-            : (res?.error || 'Não foi possível salvar o patch.');
-          this.refresh(true);
-        } else if (action === 'reconnect-obd') {
-          this.api.reconnectObd();
-          this.feedback = 'Reconexão do adaptador OBD solicitada.';
+            ? `Sugestões salvas em ${res.mdPath || 'Download/Omegas'}.`
+            : (res?.error || 'Não foi possível salvar as sugestões.');
           this.refresh(true);
         } else if (action === 'grant-files') {
           this.api.requestAllFilesAccess();
@@ -115,27 +135,123 @@
       if (payload.obdDeviceName) clean.obdDeviceName = payload.obdDeviceName;
       if (payload.obdDeviceAddress) clean.obdDeviceAddress = payload.obdDeviceAddress;
       const res = this.api.setDiagnosticoSettings(clean);
+      if (res && res.ok) {
+        this.draft = {};
+        if (clean.priceGasolineBrl && clean.priceGnvBrl) { try { root.localStorage?.setItem(PRECOS_INFORMADOS, '1'); } catch (_) {} }
+      }
       this.feedback = res && res.ok
         ? 'Preferências locais salvas (preços e adaptador OBD).'
         : (res?.error || 'Não foi possível salvar.');
       this.refresh(true);
     }
 
-    isEditingConfig() {
-      const active = document.activeElement;
-      return !!(this.host && active && this.host.contains(active) && ['INPUT', 'SELECT'].includes(active.tagName));
+    params() {
+      try { return JSON.parse(root.OmegasAutoCal.getAdvancedParams()).params || {}; } catch (_) { return {}; }
+    }
+
+    /** Cabo ligado e quadro atual da central (mesma regra de "dado velho" da barra do topo). */
+    connection() {
+      const state = this.store?.get?.() || {};
+      const usb = state.status?.usbConnected === true;
+      return { usb, fresh: usb && !!ns.LiveBarModel && ns.LiveBarModel.read(state.telemetry).sourceState !== 'none' };
     }
 
     refresh(force = false) {
       if (!this.host) return;
       this.ensureScaffold();
-      if (!force && this.isEditingConfig()) return;
-
       const snap = this.api.diagnosticoSnapshot() || {};
-      const sig = JSON.stringify(snap) + '|' + this.feedback;
+      const sig = JSON.stringify([snap, this.connection(), this.params(), this.feedback]);
       if (!force && sig === this.lastSignature) return;
       this.lastSignature = sig;
       this.render(snap);
+    }
+
+    /** A resposta única. Só o registro de defeitos lido da central decide; aviso do momento não manda no topo. */
+    answer(saude, usb) {
+      if (!usb) return { level: 'off', title: 'Conecte o cabo da central', say: 'Ligue o cabo USB na central e no aparelho, com a chave ligada.' };
+      if (saude.defeitos.length) {
+        const mais = saude.defeitos.length > 1 ? ` e mais ${saude.defeitos.length - 1}` : '';
+        return { level: 'warn', title: `Atenção: ${saude.defeitos[0].nome}${mais}`, say: saude.defeitos[0].oQueFazer };
+      }
+      if (saude.estado === 'sem_defeito' && saude.verificadas > 0) {
+        const n = saude.verificadas;
+        return { level: 'ok', title: 'Nenhum defeito na leitura feita ao conectar', say: `A central vigia ${n} ${n === 1 ? 'item' : 'itens'}.` };
+      }
+      return { level: 'unknown', title: 'Ainda não sei', say: 'Deixe o cabo ligado, ligue o motor e espere a central responder.' };
+    }
+
+    topHtml(snap) {
+      const { usb, fresh } = this.connection();
+      const atual = fresh && snap.live?.hasMp48 === true;
+      const lido = usb && ns.SaudeCentral ? ns.SaudeCentral.resumo(this.params()) : null;
+      const saude = lido || { estado: 'desconhecido', titulo: '—', texto: '', defeitos: [], verificadas: null, usoGasPct: null };
+      const lista = snap.realtimeIntelligence?.physicalAlerts?.activeAlerts;
+      const avisos = Array.isArray(lista) ? lista : null;
+      const resposta = this.answer(saude, usb);
+      const visiveis = (avisos || []).filter(a => a.code !== AVISO_SO_NOS_DETALHES);
+      const nomesAvisos = visiveis.filter(a => !emObservacao(a)).map(a => AVISOS[a.code] || 'Aviso da central');
+      const leitor = snap.obd?.connected ? 'Leitor do carro ligado'
+        : snap.obd?.state === 'conectando' ? 'Procurando o leitor do carro sozinho' : 'Leitor do carro (opcional) desligado';
+      const semPermissao = snap.storage?.allFilesAccess === false || snap.obd?.state === 'sem_permissao';
+
+      const cards = [
+        ['Defeitos guardados', saude.defeitos.length ? String(saude.defeitos.length) : saude.verificadas > 0 && saude.estado === 'sem_defeito' ? 'Nenhum' : '—',
+          // Os defeitos são lidos uma vez por conexão: a tela diz isso em vez de parecer ao vivo.
+          saude.defeitos.length ? `${curta(saude.defeitos.map(d => d.nome))} · lido ao conectar`
+            : saude.estado !== 'sem_defeito' ? saude.texto : saude.verificadas > 0 ? 'Lido ao conectar' : ''],
+        ['Uso do gás', saude.usoGasPct === null ? '—' : `${saude.usoGasPct}%`,
+          saude.usoGasPct === null ? '' : 'do tempo no gás, segundo os contadores da central'],
+        ['Avisos de agora', !atual || !avisos ? '—' : nomesAvisos.length ? curta(nomesAvisos) : visiveis.length ? 'Conferindo' : 'Nenhum', ''],
+        ['Conexão', !usb ? 'Cabo desligado' : atual ? 'Central respondendo' : 'Sem leitura da central',
+          semPermissao ? 'Falta permissão: abra os detalhes' : leitor],
+      ];
+      return `
+        <div class="diag-answer" data-level="${resposta.level}" role="status">
+          <h2 id="diagTitle">${esc(resposta.title)}</h2>
+          ${resposta.say ? `<p>${esc(resposta.say)}</p>` : ''}
+        </div>
+        <div class="diag-summary">${cards.map(([rotulo, valor, detalhe]) =>
+          `<article class="diag-sum-card"><small>${esc(rotulo)}</small><b${/^\d+%?$/.test(valor) ? ' class="diag-num"' : ''}>${valor.endsWith('%') ? '<i>Cerca de</i>' : ''}${esc(valor)}</b>${detalhe ? `<span>${esc(detalhe)}</span>` : ''}</article>`).join('')}</div>`;
+    }
+
+    /** Redesenha só as partes que mudaram: o <details> fica no lugar (aberto continua aberto). */
+    paint(parts) {
+      const frame = body => `<div class="diag-wrap"><div data-diag="top">${body.top}</div>`
+        + `<details class="diag-tech"><summary><span class="diag-open">Detalhes técnicos</span><span class="diag-close">‹ Voltar ao resumo</span></summary>`
+        + `<div class="diag-pages"><div class="diag-view"><div class="diag-flow"><div data-diag="actions">${body.actions}</div><div data-diag="live">${body.live}</div><div data-diag="config">${body.config}</div></div></div>`
+        + `<nav class="diag-pager" aria-label="Páginas dos detalhes"><button type="button" class="secondary" data-diag-action="page-prev">‹ Anterior</button><span class="diag-page-n"></span>`
+        + `<button type="button" class="secondary" data-diag-action="page-next">Próximo ›</button></nav></div></details></div>`;
+      if (!this.host.querySelector) { this.host.innerHTML = frame(parts); return; }
+      if (!this.host.querySelector('.diag-tech')) {
+        this.host.innerHTML = frame({ top: '', actions: '', live: '', config: '' });
+        this.parts = {};
+      }
+      for (const [name, html] of Object.entries(parts)) {
+        const node = this.host.querySelector(`[data-diag="${name}"]`);
+        const typing = typeof document !== 'undefined' && node.contains(document.activeElement) && ['INPUT', 'SELECT'].includes(document.activeElement.tagName);
+        if (this.parts[name] === html || typing) continue;
+        this.parts[name] = html;
+        node.innerHTML = html;
+      }
+      this.layout();
+    }
+
+    /** Sem rolagem: o conteúdo corre em colunas do tamanho da área visível e cada coluna é uma página. */
+    layout() {
+      const view = this.host?.querySelector?.('.diag-view');
+      const flow = view?.querySelector('.diag-flow');
+      if (!flow || !view.clientWidth) return;
+      const gap = parseFloat(root.getComputedStyle(flow).columnGap) || 0;
+      const step = view.clientWidth + gap;
+      const total = Math.max(1, Math.round((flow.scrollWidth + gap) / step));
+      const focused = typeof document !== 'undefined' && flow.contains(document.activeElement) ? document.activeElement : null;
+      // campo em foco (teclado aberto muda a altura): a página acompanha o campo
+      if (focused) this.page = Math.floor((focused.getBoundingClientRect().left - flow.getBoundingClientRect().left + 1) / step);
+      this.page = Math.min(Math.max(this.page, 0), total - 1);
+      flow.style.transform = `translateX(${-this.page * step}px)`;
+      this.host.querySelector('.diag-page-n').textContent = `${this.page + 1} de ${total}`;
+      this.host.querySelector('[data-diag-action="page-prev"]').disabled = this.page === 0;
+      this.host.querySelector('[data-diag-action="page-next"]').disabled = this.page === total - 1;
     }
 
     render(snap) {
@@ -162,6 +278,7 @@
       const rel = snap.reliability || {};
       const align = rel.alignment || {};
       const vObd = snap.virtualObd || {};
+      const precos = cfg.pricesInformed === true || precosGuardados();
 
       const isGnv = live.fuelState === 'GNV';
       const consInst = isGnv
@@ -174,7 +291,7 @@
         ? 'método: vazão do injetor GNV'
         : m.gnvMethod === 'equivalente_gasolina_x_k'
           ? 'método: equivalente-gasolina × K'
-          : 'speed-density 999 cc';
+          : 'estimativa pelo ar que entra no motor';
 
       const obdStateLabel = obd.connected
         ? `Conectado (${obd.deviceName || 'OBD'} · ${obd.protocol || 'CAN'})`
@@ -206,7 +323,7 @@
             if (ev.voltaGasolinaTrigger) parts.push(`Gatilho: <b>${esc(ev.voltaGasolinaTrigger)}</b>`);
             return `<li class="diag-item">
               <div class="diag-item-head"><strong>${esc(ev.label || ev.type)}</strong><span>${fmtTime(ev.wallMs)}</span></div>
-              <p class="diag-item-cause">${esc(ev.causeText || '—')}</p>
+              <p class="diag-item-cause">Possível causa: ${esc(ev.causeText || '—')}</p>
               <div class="diag-item-meta">${parts.join(' · ')}</div>
             </li>`;
           }).join('')
@@ -286,25 +403,25 @@
       const envMapTol = rtPairing.envelopeMapTolBar ?? eqCorr.envelopeMapTolBar ?? 0.03;
       const envRpmTol = rtPairing.envelopeRpmTol ?? eqCorr.envelopeRpmTol ?? 150;
       const livePairHtml = lastPair
-        ? `<div class="diag-live-pair"><b>Par 1:1 ao vivo (MAP ±${num(envMapTol, 2)} bar · RPM ±${num(envRpmTol, 0)} · zero mínimo):</b> ${esc(lastPair.rpm)} rpm · ${num(lastPair.mapBar, 2)} bar${lastPair.deltaRpm != null ? ` (Δ${num(lastPair.deltaRpm, 0)} rpm / Δ${num(lastPair.deltaMapBar, 3)} bar)` : ''} · T.inj GNV ${num(lastPair.gnvPetrolMs, 2)} ms vs Gas ${num(lastPair.gasRefPetrolMs, 2)} ms → passo <b>${num(lastPair.stepPct, 1)}%</b> (erro ${num(lastPair.rawDeltaPct, 1)}%) · <span>${lastPair.obdUsed ? 'com OBD' : 'só MP48'}</span> ${confBadge(lastPair.confidencePct, lastPair.confidence, lastPair.confidenceFactors)}${lastPair.blockedByPhysicalLimit ? ` <strong class="diag-limit-tag">${esc(lastPair.physicalLimitNote || 'Limite físico (redutor/bico) — NÃO se resolve subindo K')}</strong>` : ''}</div>`
-        : `<div class="diag-live-pair diag-live-pair-wait">Par 1:1 ao vivo (MAP ±${num(envMapTol, 2)} bar · RPM ±${num(envRpmTol, 0)} · zero mínimo): aguardando 1 tick de GNV em envelope já visto na gasolina (funciona com ou sem OBD).</div>`;
+        ? `<div class="diag-live-pair"><b>Par ao vivo (MAP ±${num(envMapTol, 2)} bar · RPM ±${num(envRpmTol, 0)} · zero mínimo):</b> ${esc(lastPair.rpm)} rpm · ${num(lastPair.mapBar, 2)} bar${lastPair.deltaRpm != null ? ` (Δ${num(lastPair.deltaRpm, 0)} rpm / Δ${num(lastPair.deltaMapBar, 3)} bar)` : ''} · T.inj GNV ${num(lastPair.gnvPetrolMs, 2)} ms vs Gas ${num(lastPair.gasRefPetrolMs, 2)} ms → passo <b>${num(lastPair.stepPct, 1)}%</b> (erro ${num(lastPair.rawDeltaPct, 1)}%) · <span>${lastPair.obdUsed ? 'com OBD' : 'só MP48'}</span> ${confBadge(lastPair.confidencePct, lastPair.confidence, lastPair.confidenceFactors)}${lastPair.blockedByPhysicalLimit ? ` <strong class="diag-limit-tag">${esc(lastPair.physicalLimitNote || 'Limite físico (redutor/bico) — NÃO se resolve subindo K')}</strong>` : ''}</div>`
+        : `<div class="diag-live-pair diag-live-pair-wait">Par ao vivo (MAP ±${num(envMapTol, 2)} bar · RPM ±${num(envRpmTol, 0)} · zero mínimo): aguardando 1 tick de GNV em envelope já visto na gasolina (funciona com ou sem OBD).</div>`;
 
       const layerWarnings = Array.isArray(rtLayers.warnings) ? rtLayers.warnings : [];
       const recLayer = rtLayers.recommendedLayer || '';
       const recLayerLabel = recLayer === 'MAPA_K'
         ? 'Mapa K local (rpm × MAP)'
         : recLayer === 'CURVA_K'
-          ? 'Curva K global (MUL_ACT 0x0161)'
+          ? 'Curva K global'
           : recLayer === 'NEUTRO_REVISAR_CAMADAS'
             ? 'Revisar as duas camadas antes de ajustar'
             : '—';
       const antiDoubleHtml = layerWarnings.length
         ? `<div class="diag-guard-box" role="alert">
-            <strong>Guarda anti-dupla-correção (Mapa K local × Curva K global MUL_ACT 0x0161)</strong>
+            <strong>Guarda anti-dupla-correção (Mapa K local × Curva K global)</strong>
             <ul>${layerWarnings.map(w => `<li><b>${esc(w.bandLabel || w.sourceLayer)}</b> → <span>${esc(w.message)}</span></li>`).join('')}</ul>
             <div class="diag-item-meta">Camada recomendada: <b>${esc(recLayerLabel)}</b> — ${esc(rtLayers.recommendedReason || '')}</div>
           </div>`
-        : `<div class="diag-item-meta diag-guard-ok">Separação Mapa K local × Curva K global (MUL_ACT 0x0161): sem risco de dupla correção detectado.${rtLayers.recommendedReason ? ` ${esc(rtLayers.recommendedReason)}` : ''}</div>`;
+        : `<div class="diag-item-meta diag-guard-ok">Separação Mapa K local × Curva K global: sem risco de dupla correção detectado.${rtLayers.recommendedReason ? ` ${esc(rtLayers.recommendedReason)}` : ''}</div>`;
 
       const activePhysAlerts = Array.isArray(rtAlerts.activeAlerts) ? rtAlerts.activeAlerts : [];
       const recentPhysAlerts = Array.isArray(rtAlerts.recentAlerts) ? rtAlerts.recentAlerts : [];
@@ -356,23 +473,20 @@
         `<div class="diag-glossary-row"><b>${esc(term)}</b><span>${esc(desc)}</span></div>`
       ).join('');
 
-      this.host.innerHTML = `
-        <div class="diag-wrap">
-          <div class="page-intro diag-intro">
-            <div>
-              <small>INTELIGÊNCIA EMBARCADA · SOMENTE LEITURA</small>
-              <h2 id="diagTitle">Diagnóstico do carro</h2>
-              <p>Observa a central do gás e o OBD em tempo real sem gravar nada na central.</p>
-            </div>
-            <div class="diag-head-actions">
-              ${permBanners.join('')}
-              <button type="button" class="secondary" data-diag-action="reconnect-obd">Reconectar OBD</button>
-              <button type="button" class="primary" data-diag-action="antigravity">Pedir análise ao Antigravity</button>
-            </div>
+      const defeitos = ns.SaudeCentral && this.connection().usb ? ns.SaudeCentral.resumo(this.params()).defeitos : [];
+      const value = (id, saved) => esc(this.draft[id] ?? saved);
+      const actions = `
+          <div class="diag-head-actions">
+            ${permBanners.join('')}
+            <button type="button" class="secondary" data-diag-action="pedir-analise">Salvar pacote para análise</button>
+            <button type="button" class="secondary" data-diag-action="salvar-sugestoes">Salvar sugestões em arquivo</button>
           </div>
-
-          ${this.feedback ? `<div class="diag-feedback" role="status">${esc(this.feedback)}</div>` : ''}
-
+          ${this.feedback ? `<div class="diag-feedback" role="status">${esc(this.feedback)}</div>` : ''}`;
+      const liveHtml = `
+          <div class="diag-item-meta">Sessão atual: ${esc(snap.sessionId || 'aguardando telemetria')} · Regime: <b>${esc(snap.activeRegimeId || '—')}</b> · Torque din.: ${num(m.torqueDynKgfm, 1)} kgfm · Carga: ${num(m.torqueLoadKgfm, 1)} kgfm · Avanço: ${num(m.timingDeg, 1)}° (${esc(m.timingStatus || '—')})</div>
+          <div class="diag-item-meta">Qualidade: MP48 ${rel.mp48QualityScore ?? 0}/100 · OBD ${rel.obdQualityScore ?? 0}/100 · ${esc(lagText)} · ${esc(vObdSummary)}</div>
+          ${defeitos.length ? `<section class="diag-card diag-card-wide"><header><h3>O que fazer com cada defeito</h3></header>
+            <ul class="diag-list">${defeitos.map(d => `<li class="diag-item"><div class="diag-item-head"><strong>${esc(d.nome)}</strong></div><p class="diag-item-cause">${esc(d.oQueFazer)}</p></li>`).join('')}</ul></section>` : ''}
           <section class="diag-live-grid" aria-label="Status ao vivo">
             <article class="diag-kpi">
               <small>Combustível</small>
@@ -401,8 +515,8 @@
             </article>
             <article class="diag-kpi">
               <small>Custo / km · Viagem</small>
-              <b>${m.costPerKmBrl != null ? `R$ ${num(m.costPerKmBrl, 2)}/km` : '—'}</b>
-              <span>Dist.: ${num(trip.distanceKm, 2)} km · Gasto: R$ ${num(trip.totalCostBrl, 2)} · Base gas.: ${baseline.cellCount || 0} células</span>
+              <b>${precos && m.costPerKmBrl != null ? `R$ ${num(m.costPerKmBrl, 2)}/km` : '—'}</b>
+              <span>Dist.: ${num(trip.distanceKm, 2)} km · Gasto: ${precos && trip.totalCostBrl != null ? `R$ ${num(trip.totalCostBrl, 2)}` : '—'} · Base gas.: ${baseline.cellCount || 0} células</span>
             </article>
           </section>
 
@@ -412,7 +526,6 @@
             <section class="diag-card diag-card-wide" aria-label="Correção de equivalência">
               <header>
                 <div><h3>Correção de equivalência (Mapa K e Curva K)</h3><span>${esc(eqSummaryMeta)}</span></div>
-                <button type="button" class="secondary" data-diag-action="export-patch">Exportar patch (.md + .json)</button>
               </header>
               ${livePairHtml}
               ${antiDoubleHtml}
@@ -463,27 +576,23 @@
               <ul class="diag-list">${driversHtml}</ul>
             </section>
 
-            <section class="diag-card" aria-label="Configurações locais e pasta pública">
-              <header><h3>Preços, adaptador OBD e gravação</h3><span>${esc(storage.activeRoot || '/storage/emulated/0/Download/Omegas')}</span></header>
-              <div class="diag-config-form">
-                <label><span>Gasolina (R$/L)</span><input id="diagPriceGas" type="text" inputmode="decimal" value="${esc(cfg.priceGasolineBrl ?? 6.2)}"></label>
-                <label><span>GNV (R$/m³)</span><input id="diagPriceGnv" type="text" inputmode="decimal" value="${esc(cfg.priceGnvBrl ?? 4.6)}"></label>
-                <label><span>AFR gasolina</span><input id="diagAfr" type="text" inputmode="decimal" value="${esc(cfg.afrGasoline ?? 14.7)}"></label>
-                <label><span>Nome BT OBD</span><input id="diagObdName" type="text" value="${esc(obd.deviceName || 'OBDII')}"></label>
-                <label><span>MAC BT OBD</span><input id="diagObdAddr" type="text" value="${esc(obd.deviceAddress || '01:23:45:67:89:BA')}"></label>
-                <button type="button" class="secondary" data-diag-action="save-config">Salvar ajustes</button>
-              </div>
-              <div class="diag-item-meta">Sessão atual: ${esc(snap.sessionId || 'aguardando telemetria')} · Regime: <b>${esc(snap.activeRegimeId || '—')}</b> · Torque din.: ${num(m.torqueDynKgfm, 1)} kgfm · Carga: ${num(m.torqueLoadKgfm, 1)} kgfm · Avanço: ${num(m.timingDeg, 1)}° (${esc(m.timingStatus || '—')})</div>
-              <div class="diag-item-meta">Qualidade: MP48 ${rel.mp48QualityScore ?? 0}/100 · OBD ${rel.obdQualityScore ?? 0}/100 · ${esc(lagText)} · ${esc(vObdSummary)}</div>
-            </section>
-
             <section class="diag-card diag-card-wide" aria-label="Glossário de parâmetros">
               <header><h3>Glossário em linguagem simples</h3><span>Todo termo técnico explicado em uma linha</span></header>
               <div class="diag-glossary">${glossaryHtml}</div>
             </section>
-          </div>
-        </div>
-      `;
+          </div>`;
+      this.paint({ top: this.topHtml(snap), actions, live: liveHtml, config: `
+            <section class="diag-card" aria-label="Configurações locais e pasta pública">
+              <header><h3>Preços, leitor do carro e gravação</h3><span>${esc(storage.activeRoot || '/storage/emulated/0/Download/Omegas')}</span></header>
+              <div class="diag-config-form">
+                <label><span>Gasolina (R$/L)</span><input id="diagPriceGas" type="text" inputmode="decimal" value="${value('diagPriceGas', precos ? cfg.priceGasolineBrl ?? '' : '')}"></label>
+                <label><span>GNV (R$/m³)</span><input id="diagPriceGnv" type="text" inputmode="decimal" value="${value('diagPriceGnv', precos ? cfg.priceGnvBrl ?? '' : '')}"></label>
+                <label><span>AFR gasolina</span><input id="diagAfr" type="text" inputmode="decimal" value="${value('diagAfr', cfg.afrGasoline ?? 14.7)}"></label>
+                <label><span>Nome BT OBD</span><input id="diagObdName" type="text" value="${value('diagObdName', obd.deviceName || 'OBDII')}"></label>
+                <label><span>MAC BT OBD</span><input id="diagObdAddr" type="text" value="${value('diagObdAddr', obd.deviceAddress || '01:23:45:67:89:BA')}"></label>
+                <button type="button" class="secondary" data-diag-action="save-config">Salvar ajustes</button>
+              </div>
+            </section>` });
     }
   }
 

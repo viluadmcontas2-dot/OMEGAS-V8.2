@@ -3,9 +3,13 @@ package com.omegas.prohub.autocal
 import com.omegas.prohub.autocal.EcuParameterSnapshot.Entry
 import com.omegas.prohub.autocal.EcuParameterSnapshot.Kind
 
-/** GERADO (lab, 2026-11-29) a partir de docs/progbase/protocolo/vetores.json: itens que o ProgBase leu na ECU capturada ("confirmada") e o app ainda não lia. SÓ LEITURA. Ligado só no aparelho do carro (lab/obd.enabled). */
+/**
+ * GERADO (lab, 2026-11-29) a partir de docs/progbase/protocolo/vetores.json: itens que o ProgBase leu na ECU capturada
+ * ("confirmada") e que os outros grupos não leem. SÓ LEITURA, para todo aparelho. Provado no carro em 29/11 (257
+ * leituras OK, docs/lab/_saida_codex2/registros_decodificados.md). Lido por último: nada importante espera por ele.
+ */
 object LabCatalog {
-    @Volatile var enabled: Boolean = false
+    // 0x00E3, 0x0158 e 0x0159 ficam de fora: a central respondeu com tamanho diferente do catálogo.
     val GROUPS: List<List<Entry>> = listOf(
         listOf(
             Entry("SERIAL_NUMBER", 0x0000, Kind.VECTOR, 1, 20, false, 0),
@@ -165,12 +169,8 @@ object LabCatalog {
             Entry("NUM_DENTI_ALBERO_CAMME", 0x00F9, Kind.SCALAR, 1, 1, false, 0),
             Entry("ANTICIPO_INTERRUZIONE_WARMUP", 0x012F, Kind.INDEXED, 1, 1, false, 1),
             Entry("DELTA_T_RAIL_BLOCCO_DHLP", 0x012F, Kind.INDEXED, 1, 1, false, 2),
-            Entry("PARAM_PROGRESSIONI_L0", 0x0134, Kind.MATRIX_ROW, 2, 3, false, 0),
         ),
         listOf(
-            Entry("PARAM_PROGRESSIONI_L1", 0x0134, Kind.MATRIX_ROW, 2, 3, false, 1),
-            Entry("PARAM_PROGRESSIONI_L2", 0x0134, Kind.MATRIX_ROW, 2, 3, false, 2),
-            Entry("PARAM_PROGRESSIONI_L3", 0x0134, Kind.MATRIX_ROW, 2, 3, false, 3),
             Entry("ABIL_FREEZEFRAME", 0x0179, Kind.VECTOR, 1, 5, false, 0),
             Entry("SequenzaAutomaticaAcquisita", 0x017E, Kind.SCALAR, 1, 1, false, 0),
             Entry("VECT_AUTOCAL_U8_2", 0x0165, Kind.INDEXED, 1, 1, false, 2),

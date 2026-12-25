@@ -544,8 +544,14 @@
       if (waitMinus) waitMinus.disabled = !!(waitOff || wait <= 0);
       if (waitPlus) waitPlus.disabled = !!(waitOff || wait >= VG.TEMPO_MAX);
 
-      const actions = view.querySelector('.grp-actions');
+      let actions = view.querySelector('.grp-actions');
       const showUndo = !!(st.undo && st.undo.available && !busy);
+      // Sem botão nenhum o rodapé nem é desenhado (groupPage): cria na hora de mostrar o Desfazer.
+      if (showUndo && !actions && typeof document.createElement === 'function') {
+        actions = document.createElement('div');
+        actions.className = 'btn-bar grp-actions';
+        view.appendChild(actions);
+      }
       if (actions) {
         let undoBtn = actions.querySelector('[data-volta-undo]');
         if (showUndo && !undoBtn && typeof document.createElement === 'function') {
@@ -557,6 +563,7 @@
           actions.appendChild(undoBtn);
         } else if (!showUndo && undoBtn) {
           undoBtn.remove();
+          if (!actions.children.length) actions.remove();
         }
       }
       return true;

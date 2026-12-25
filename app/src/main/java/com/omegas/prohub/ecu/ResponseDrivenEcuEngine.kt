@@ -623,7 +623,10 @@ class ResponseDrivenEcuEngine(
         sessionReady = false
         handshakeFailures += 1
         lastError = message
-        log.add("WARN", "ECU-NATIVE", "$message • tentativa $handshakeFailures")
+        // Chave desligada dura horas: depois do aviso de "persistente" o registro para de repetir.
+        if (handshakeFailures <= HARD_HANDSHAKE_WARNING_AFTER) {
+            log.add("WARN", "ECU-NATIVE", "$message • tentativa $handshakeFailures")
+        }
         val state = if (handshakeFailures >= HARD_HANDSHAKE_WARNING_AFTER) {
             EngineState.RECOVERING_HARD
         } else {
@@ -635,11 +638,6 @@ class ResponseDrivenEcuEngine(
             message
         }
         updateState(state, action)
-        if (handshakeFailures >= 40) {
-            log.add("ERROR", "ECU-NATIVE", "Timeout de handshake atingido. Forçando parada.")
-            stop(graceful = false)
-            return
-        }
         recoveringExistingSession = hadOnlineSession
     }
 
