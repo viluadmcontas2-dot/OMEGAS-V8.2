@@ -4,206 +4,197 @@
  "sessoes": 89,
  "pico_minimo": 1200,
  "queda_minima": 400,
- "apagoes": 20,
+ "apagoes": 11,
  "quase_apagoes": 35,
- "quedas_comuns": 3646,
+ "quedas_comuns": 2880,
  "picos_dos_apagoes": [
   1314,
   1408,
   1597,
   1615,
   1827,
-  1930,
   1936,
-  1964,
   2287,
-  2378,
-  2482,
-  2517,
-  2540,
   2554,
-  2612,
-  2653,
-  2689,
-  2717,
-  2725,
+  2616,
+  2736,
   3259
  ],
  "tabela": [
   {
    "maxima": 1400,
    "velocidade_rpm_s": 150,
-   "apagoes_vistos": 15,
+   "apagoes_vistos": 11,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 152.2
+   "quedas_comuns_por_hora": 140.3
   },
   {
    "maxima": 1400,
    "velocidade_rpm_s": 250,
-   "apagoes_vistos": 14,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 146.1
+   "quedas_comuns_por_hora": 137.3
   },
   {
    "maxima": 1400,
    "velocidade_rpm_s": 350,
-   "apagoes_vistos": 14,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 139.3
+   "quedas_comuns_por_hora": 133.7
   },
   {
    "maxima": 1400,
    "velocidade_rpm_s": 450,
-   "apagoes_vistos": 12,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 132.0
+   "quedas_comuns_por_hora": 127.9
   },
   {
    "maxima": 1400,
    "velocidade_rpm_s": 600,
-   "apagoes_vistos": 12,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 119.2
+   "quedas_comuns_por_hora": 116.5
   },
   {
    "maxima": 1600,
    "velocidade_rpm_s": 150,
-   "apagoes_vistos": 19,
+   "apagoes_vistos": 11,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 187.4
+   "quedas_comuns_por_hora": 158.6
   },
   {
    "maxima": 1600,
    "velocidade_rpm_s": 250,
-   "apagoes_vistos": 18,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 178.1
+   "quedas_comuns_por_hora": 156.5
   },
   {
    "maxima": 1600,
    "velocidade_rpm_s": 350,
-   "apagoes_vistos": 18,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 168.6
+   "quedas_comuns_por_hora": 152.6
   },
   {
    "maxima": 1600,
    "velocidade_rpm_s": 450,
-   "apagoes_vistos": 17,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 156.2
+   "quedas_comuns_por_hora": 147.2
   },
   {
    "maxima": 1600,
    "velocidade_rpm_s": 600,
-   "apagoes_vistos": 16,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 141.8
+   "quedas_comuns_por_hora": 136.2
   },
   {
    "maxima": 1800,
    "velocidade_rpm_s": 150,
-   "apagoes_vistos": 20,
+   "apagoes_vistos": 11,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 221.9
+   "quedas_comuns_por_hora": 178.3
   },
   {
    "maxima": 1800,
    "velocidade_rpm_s": 250,
-   "apagoes_vistos": 19,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 215.2
+   "quedas_comuns_por_hora": 176.8
   },
   {
    "maxima": 1800,
    "velocidade_rpm_s": 350,
-   "apagoes_vistos": 19,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 198.3
+   "quedas_comuns_por_hora": 172.4
   },
   {
    "maxima": 1800,
    "velocidade_rpm_s": 450,
-   "apagoes_vistos": 18,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 178.0
+   "quedas_comuns_por_hora": 164.9
   },
   {
    "maxima": 1800,
    "velocidade_rpm_s": 600,
-   "apagoes_vistos": 16,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 159.7
+   "quedas_comuns_por_hora": 153.4
   },
   {
    "maxima": 2000,
    "velocidade_rpm_s": 150,
-   "apagoes_vistos": 20,
+   "apagoes_vistos": 11,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 249.4
+   "quedas_comuns_por_hora": 195.6
   },
   {
    "maxima": 2000,
    "velocidade_rpm_s": 250,
-   "apagoes_vistos": 19,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 243.0
+   "quedas_comuns_por_hora": 194.3
   },
   {
    "maxima": 2000,
    "velocidade_rpm_s": 350,
-   "apagoes_vistos": 19,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 220.8
+   "quedas_comuns_por_hora": 189.1
   },
   {
    "maxima": 2000,
    "velocidade_rpm_s": 450,
-   "apagoes_vistos": 18,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 199.3
+   "quedas_comuns_por_hora": 181.6
   },
   {
    "maxima": 2000,
    "velocidade_rpm_s": 600,
-   "apagoes_vistos": 16,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 177.6
+   "quedas_comuns_por_hora": 169.4
   },
   {
    "maxima": 2200,
    "velocidade_rpm_s": 150,
-   "apagoes_vistos": 20,
+   "apagoes_vistos": 11,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 267.5
+   "quedas_comuns_por_hora": 208.5
   },
   {
    "maxima": 2200,
    "velocidade_rpm_s": 250,
-   "apagoes_vistos": 19,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 260.7
+   "quedas_comuns_por_hora": 207.4
   },
   {
    "maxima": 2200,
    "velocidade_rpm_s": 350,
-   "apagoes_vistos": 19,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 239.3
+   "quedas_comuns_por_hora": 202.9
   },
   {
    "maxima": 2200,
    "velocidade_rpm_s": 450,
-   "apagoes_vistos": 19,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 215.1
+   "quedas_comuns_por_hora": 195.2
   },
   {
    "maxima": 2200,
    "velocidade_rpm_s": 600,
-   "apagoes_vistos": 17,
+   "apagoes_vistos": 10,
    "quase_apagoes_vistos": 35,
-   "quedas_comuns_por_hora": 193.0
+   "quedas_comuns_por_hora": 183.6
   }
  ],
  "tempo_abaixo_de_700_nos_quase_apagoes_s": {
@@ -212,5 +203,5 @@
   "p90": 2.0,
   "max": 5.0
  },
- "rotacao_maxima_sugerida": 1800
+ "rotacao_maxima_sugerida": null
 }

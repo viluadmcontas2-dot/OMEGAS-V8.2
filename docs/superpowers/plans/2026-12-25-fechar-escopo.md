@@ -72,6 +72,7 @@ Decisões:
 
 - [ ] RED: teste `leitura completa vale para todo aparelho`: `CATALOG` contém `STATO_DIAGNOSI` (0x001D, VECTOR, 5×u8), `ABIL_DIAGNOSI` (0x001C) e `SERIAL_NUMBER`; pedido de `STATO_DIAGNOSI` = `29 1D 00 46`; decode de 5 zeros = `[0,0,0,0,0]`; `GROUPS` = `CATALOG` sem depender de interruptor; nomes sem repetição; grupos de 1 a 20.
 - [ ] Remover o interruptor `LabCatalog.enabled` e a linha do serviço que o liga por arquivo. `CATALOG` hoje congela antes de o interruptor ligar: `GROUPS` vira `val` única. Os grupos do LabCatalog ficam por último, para nada importante esperar por eles.
+- [ ] `SERIAL_NUMBER` aparece na tela, mas não entra no registro da sessão nem no que é exportado.
 - [ ] Conferir se `lab/obd.enabled` tem outro uso (OBD) e NÃO mexer nesse outro uso.
 - [ ] O teste que exige `none { address == 0x0098 }` quer dizer "não ler a pressão da família LR ali". Trocar por: o único item em 0x0098 chama `TINJ_FILTRO`, 8×u16.
 - [ ] Não incluir 0x00E3, 0x0158 e 0x0159: a central respondeu com tamanho diferente do catálogo. Comentar o motivo em uma linha.
@@ -101,11 +102,11 @@ Decisões:
 
 **Produces:** `AntiApagaoValores.NIVEIS`, `AntiApagaoValores.nivelDe(values)`, `VoltaGasolina.NIVEIS`, `VoltaGasolina.nivelDe(model)`.
 
-- Anti-apagão, só o campo 0: Baixa 1400, Média 1600 (fábrica), Alta 1800. Texto por nível: "viu 15 de 20 apagões", "viu 19 de 20", "viu 20 de 20", e que acionamentos à toa sobem (152, 187 e 222 por hora). Fonte `docs/progbase/bins/limiares-em-movimento.md`; dizer "nos registros deste carro"; não dizer que evita apagão.
-- Tocar num nível chama o fluxo existente `vals.ask('level', {0: valor}, usb)` (mesma escrita, ACK, releitura e Desfazer). Os outros 4 números não mudam. Valor diferente dos três = "Personalizado". Valor desconhecido = botões desligados com o motivo.
+- Anti-apagão, só o campo 0: Baixa 1600 (fábrica), Média 1800, Alta 2000. Nenhum nível de um toque fica abaixo da fábrica; valor menor só em "Avançado". Texto: "nos registros deste carro, mais alto age mais vezes, também à toa". Os três níveis veem os mesmos 11 apagões: não dizer que um protege mais. Fonte `docs/progbase/bins/limiares-em-movimento.md`.
+- Tocar num nível chama o fluxo existente `vals.ask('level', {0: valor}, usb)` (mesma escrita, ACK, releitura e Desfazer). Os outros 4 números não mudam. Valor diferente dos três = "Personalizado", com o número atual à vista e, se for o caso, "abaixo da fábrica". Valor desconhecido = botões desligados com o motivo.
 - Os 5 cartões com − / + ficam em "Avançado", recolhido.
-- Volta à gasolina: Baixa 1000 mbar, Média 1250, Alta 1500, sempre com o valor em bar à vista; mesmo `voltaSend` existente; ajuste fino em "Avançado". Dizer "volta mais tarde / mais cedo para a gasolina".
-- [ ] RED com Playwright no padrão de `tests/ui/volta-gasolina-toque.test.cjs`: um toque em "Alta" manda só o índice 0 = 1800; preserva [1..4]; Desfazer aparece depois da releitura; personalizado; sem cabo.
+- Volta à gasolina: só dois botões, "Mais tarde" (1,00 bar) e "Fábrica" (1,25 bar), com o valor atual ao lado. 1,50 bar saiu: 14,6% do uso normal no gás ficaria abaixo dele se a central comparar a diferença de pressão, o que não está provado. A tela não afirma qual pressão a central compara. Mesmo `voltaSend`; são 30 quadros, e "Gravado" só com todos relidos iguais; falha no meio = "gravou só uma parte". Ajuste fino em "Avançado".
+- [ ] RED com Playwright no padrão de `tests/ui/volta-gasolina-toque.test.cjs`: um toque em "Média" manda só o índice 0 = 1800; preserva [1..4]; Desfazer aparece depois da releitura; personalizado; sem cabo.
 - [ ] Implementar, GREEN em todos os `anti-apagao*`, `volta-gasolina*`, `ferramentas*`; commit.
 
 ### Task 6: Diagnóstico que responde "está tudo bem?"
@@ -114,7 +115,9 @@ Decisões:
 
 **Consumes:** `OmegasUi.SaudeCentral.resumo`.
 
-- Topo: uma resposta grande: "Tudo certo" / "Atenção: …" / "Conecte o cabo da central", com UMA frase do que fazer agora. "Tudo certo" só com leitura real: sem defeito guardado e sem alerta ativo. Sem leitura = "Ainda não sei".
+- Topo: uma resposta grande: "Nenhum defeito guardado na central do gás" (com "Ela vigia N itens") / "Atenção: …" / "Conecte o cabo da central" / "Ainda não sei", com UMA frase do que fazer agora. Só o registro de defeitos lido da central decide o topo. O alerta "pressão abaixo de 1,30 bar" dispara em uso normal (53 de 70 sessões) e fica em "Detalhes técnicos".
+- "Últimos eventos" diz "possível causa" e mostra a medida. Tirar "999 cc" fixo e efeito afirmado sem prova. Custo por km = "—" até a pessoa informar os preços.
+- Uso do gás: "85% do tempo de motor no gás, desde que os contadores foram zerados".
 - Abaixo, no máximo 4 cartões curtos: defeitos guardados, uso do gás, alertas do momento, conexão.
 - Todo o resto (qualidades, regimes, glossário, configuração OBD, evidência) em um `<details>` "Detalhes técnicos", fechado.
 - Remover os textos "Antigravity", "patch", "MUL_ACT 0x0161" e "Par 1:1" da visão do usuário. Sem rolagem na visão principal em 640×360, 800×480 e 1280×720.
@@ -123,12 +126,15 @@ Decisões:
 
 ### Task 7: Primeiro uso, cabo solto e telas apertadas
 
-**Files:** Modify `app.js`/`index.html`, `screens/map.js`, `screens/sessions.js`, CSS; Test `tests/ui/primeiro-uso.test.cjs`.
+**Files:** Modify `app.js`/`index.html`, `screens/map.js`, `screens/curve.js`, a parte Sessões de `screens/autocal-cockpit.js` e `components/drawers.js`, CSS; Test `tests/ui/primeiro-uso.test.cjs`.
 
 - Sem cabo: um cartão único "Conecte o cabo da central" com um passo por linha, no lugar dos vazios repetidos em Refino, Mapa K e Curva K. Reusar componente existente se houver. Não tocar na tela AutoCal (PR #212).
 - Mapa K: rótulos das linhas inteiros em 1280×720, 800×480 e 640×360; sem corte e sem transbordo lateral.
 - Mapa K: no ajuste local, atalhos "Menos gás / Mais gás" × "Pouco / Médio / Muito" = 2% / 4% / 6% sobre as células selecionadas, usando o rascunho existente; mostra antes → depois e só grava com o botão Gravar já existente; respeita os limites do planejador.
-- Exportar sessão: mostrar "Salvo em …" com o caminho que a ponte devolver; sem caminho, "Salvo" só se a ponte confirmar.
+- Atalhos calculam sempre sobre o valor lido da central, nunca sobre o rascunho; mostram o resultado real e "no limite"; resultado no sentido contrário (95 − 2% viraria 100) é recusado no planejador.
+- Trava "Mapa K > 200 ⇒ Curva K ≤ 1,5" também na gravação manual (Kotlin): ponto da curva acima de 1,5 ou curva não lida = recusar e explicar.
+- Curva K em 1,0 (`screens/curve.js`): aviso à vista ao lado do botão quando a curva está longe de 1,0. Sem janela.
+- Exportar sessão: "Salvo: <nome>" só com o evento de confirmação do Kotlin.
 - [ ] RED, implementar, GREEN; commit.
 
 ### Task 8: Documentos dizem a verdade
@@ -136,6 +142,6 @@ Decisões:
 **Files:** `docs/SOMENTE-LEITURA.md`, `docs/handoff/FINALIZACAO-OMEGAS-8-2.md`, `docs/produto/lacunas-por-tela.md`, `docs/handoff/PENDENTE.md`, `docs/EXPORT-SESSOES.md`, `docs/progbase/COBERTURA.md`, `docs/grafo/*`.
 
 - Conferir no código se `EcuSomenteLeitura` bloqueia escrita. Se não bloqueia, corrigir a frase nos dois documentos e contar isso no relatório.
-- Lacunas: marcar o que as tarefas fecharam (com arquivo de teste) e o que segue aberto e por quê: zerar defeitos e escrever "quando o gás entra" (sem quadro no fio), horas de uso (unidade não provada), 0x00E3/0x0158/0x0159, validação no carro.
+- Lacunas: marcar o que as tarefas fecharam (com arquivo de teste) e o que segue aberto e por quê: zerar defeitos e escrever "quando o gás entra" (confirmação não pareada no fio), horas de uso (unidade não provada), 0x00E3/0x0158/0x0159, validação no carro.
 - `PENDENTE.md`: próximo passo exato.
 - [ ] Python e grafo verdes; commit `docs: …`.
