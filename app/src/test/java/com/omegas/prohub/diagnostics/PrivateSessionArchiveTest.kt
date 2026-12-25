@@ -91,6 +91,10 @@ class PrivateSessionArchiveTest {
         File(legacy, "s1/s1_parte_0001.zip").writeText("zip1")
         File(legacy, "MANUAL-1.json").writeText("{}")
         File(legacy, "s1/.tmp_meio.zip.tmp").writeText("x")
+        // Exportação pública do diagnóstico: fica em Download.
+        File(legacy, "sessao_1").mkdirs()
+        File(legacy, "sessao_1/telemetria.csv").writeText("a")
+        File(legacy, "README_SESSOES.md").writeText("leia")
         val report = PrivateSessionArchive(root).migrateDirectory(legacy)
         assertEquals(2, report.moved)
         assertEquals(0, report.failed)
@@ -98,6 +102,8 @@ class PrivateSessionArchiveTest {
         assertEquals("{}", File(root, "MANUAL-1.json").readText())
         assertFalse(File(legacy, "s1/s1_parte_0001.zip").exists())
         assertFalse(File(legacy, "MANUAL-1.json").exists())
+        assertTrue(File(legacy, "sessao_1/telemetria.csv").exists())
+        assertTrue(File(legacy, "README_SESSOES.md").exists())
         // Rodar de novo não faz nada nem perde nada.
         val again = PrivateSessionArchive(root).migrateDirectory(legacy)
         assertEquals(0, again.moved)

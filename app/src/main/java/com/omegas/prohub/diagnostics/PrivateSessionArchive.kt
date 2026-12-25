@@ -83,7 +83,7 @@ class PrivateSessionArchive(root: File) {
         var failed = 0
         var lastError = ""
         legacyRoot.walkTopDown()
-            .filter { it.isFile && !it.name.startsWith(".") && it.name.endsWith(".zip", ignoreCase = true) }
+            .filter { it.isFile && !it.name.startsWith(".") && it.name != "README_SESSOES.md" }
             .sortedBy { it.path }
             .forEach { file ->
                 val relative = file.relativeTo(legacyRoot).invariantSeparatorsPath

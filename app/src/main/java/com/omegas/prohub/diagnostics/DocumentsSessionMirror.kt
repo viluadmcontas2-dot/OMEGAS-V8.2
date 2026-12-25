@@ -157,7 +157,7 @@ class DocumentsSessionMirror(private val context: Context) {
                 val name = cursor.getString(nameCol).orEmpty()
                 if (name.isEmpty() || name.startsWith(".")) continue
                 // Preserva sessões públicas do diagnóstico e histórico de mudanças/aprendizado/modelos (nunca apagar de Download/Omegas).
-                if (!name.endsWith(".zip", ignoreCase = true)) continue
+                if (name == "README_SESSOES.md") continue
                 if (folder.startsWith("sessao_") || folder.startsWith("mudancas") || folder.startsWith("aprendizado") || folder.startsWith("modelos") || folder.startsWith("patches")) continue
                 val relative = if (folder.isEmpty()) name else "$folder/$name"
                 val ok = archive.importVerified(relative, cursor.getLong(sizeCol)) { resolver.openInputStream(uri) }
