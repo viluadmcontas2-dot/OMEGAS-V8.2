@@ -37,3 +37,23 @@ object UsbRecoveryPolicy {
         return UsbRecoveryDecision(UsbRecoveryAction.HARD_DISCONNECT, 0L)
     }
 }
+
+enum class UsbWatchAction { WAIT, FORGET, CONNECT }
+
+/** Decisão da vigilância de reaparecimento (porta fechada). Nomes /dev/bus/usb são reaproveitados após o replug. */
+object UsbAttachWatchPolicy {
+    fun decide(
+        manualDisconnect: Boolean,
+        presentDeviceName: String?,
+        hasPermission: Boolean,
+        pendingDeviceName: String?,
+        deniedDeviceName: String,
+    ): UsbWatchAction = when {
+        manualDisconnect -> UsbWatchAction.WAIT
+        // Cabo fora: o pedido e a negação morreram com ele, mesmo que o DETACHED não tenha chegado.
+        presentDeviceName == null -> UsbWatchAction.FORGET
+        hasPermission -> UsbWatchAction.CONNECT
+        presentDeviceName == pendingDeviceName || presentDeviceName == deniedDeviceName -> UsbWatchAction.WAIT
+        else -> UsbWatchAction.CONNECT
+    }
+}
