@@ -41,6 +41,10 @@ class SessionRecorder(
     private val documentsMirror: DocumentsSessionMirror? = null,
 ) {
     companion object {
+        /** Único ponto que decide o que do evento vai ao disco. */
+        fun paraGravar(type: String, data: JSONObject): JSONObject =
+            if (type == "param_snapshot") com.omegas.prohub.autocal.EcuParameterSnapshot.paraRegistro(data) else data
+
         private const val FORMAT = "omegas-session-log-v1"
         private const val SEGMENT_LIMIT_BYTES = 64L * 1024L * 1024L
         private const val SYNC_EVERY_TELEMETRY = 20
@@ -356,9 +360,9 @@ class SessionRecorder(
             lastSnapshotAt = now
         }
         val copy = try {
-            JSONObject(data.toString())
+            paraGravar(type, JSONObject(data.toString()))
         } catch (_: Exception) {
-            JSONObject().put("raw", data.toString())
+            JSONObject().put("raw", type)
         }
         worker.execute {
             synchronized(this) {

@@ -31,7 +31,9 @@ class EcuParameterReader(private val serial: Mp48SerialScheduler) {
 
     private fun read(unit: Mp48SerialUnit, entry: Entry): ReadOutcome {
         val request = EcuParameterSnapshot.request(entry)
-        val reply = unit.transaction(request, "parâmetro ${entry.name}", 900, purgeBefore = false)
+        // O motivo vai para o registro das leituras: a identificação não aparece nem pelo nome.
+        val motivo = if (EcuParameterSnapshot.identificaAparelho(entry)) "identificação" else entry.name
+        val reply = unit.transaction(request, "parâmetro $motivo", 900, purgeBefore = false)
         return when {
             reply.ok && reply.status == Mp48Protocol.STATUS_ACK -> ReadOutcome.Ok(IntArray(reply.payload.size) { reply.payload[it].toInt() and 0xFF })
             reply.status >= 0 -> ReadOutcome.Nack(reply.status)

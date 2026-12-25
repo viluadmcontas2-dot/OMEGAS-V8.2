@@ -93,6 +93,7 @@ class RawStreams(
         elapsedMs: Long, workClass: String, reason: String, request: ByteArray, ok: Boolean, status: Int,
         payload: ByteArray, ms: Long, error: String,
     ) {
+        if (com.omegas.prohub.autocal.EcuParameterSnapshot.identificaAparelho(request)) return
         offer(
             "tx",
             "${rel(elapsedMs)}\t$workClass\t$status\t${if (ok) 1 else 0}\t$ms\t${hex(request)}\t${hex(payload)}\t${clean(reason)}\t${clean(error)}",

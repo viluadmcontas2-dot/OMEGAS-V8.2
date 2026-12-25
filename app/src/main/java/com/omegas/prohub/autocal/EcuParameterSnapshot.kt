@@ -182,6 +182,26 @@ object EcuParameterSnapshot {
 
     val CATALOG: List<Entry> = GROUPS.flatten()
 
+    /** Identificam o aparelho: aparecem na tela e nunca entram em sessão gravada, exportação ou espelho. */
+    private val IDENTIFICAM = setOf("SERIAL_NUMBER", "IDENTIFICATIVO")
+
+    fun identificaAparelho(entry: Entry): Boolean = entry.name in IDENTIFICAM
+
+    fun identificaAparelho(request: ByteArray): Boolean =
+        CATALOG.any { identificaAparelho(it) && request(it).contentEquals(request) }
+
+    /** Cópia de um `param_snapshot` sem a identificação, pronta para gravar. */
+    fun paraRegistro(snapshot: JSONObject): JSONObject {
+        val copy = JSONObject(snapshot.toString())
+        val params = copy.optJSONObject("params") ?: return copy
+        for (name in IDENTIFICAM) {
+            val item = params.remove(name) as? JSONObject ?: continue
+            val count = if (item.optString("state") == "OK") "okCount" else "unknownCount"
+            if (copy.has(count)) copy.put(count, copy.getInt(count) - 1)
+        }
+        return copy
+    }
+
     /** Converte os bytes da resposta em valores; tamanho que não bate com o catálogo = null (desconhecido). */
     fun decode(entry: Entry, payload: IntArray): List<Int>? {
         if (payload.size != entry.width * entry.count) return null
