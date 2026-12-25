@@ -182,3 +182,8 @@
   }
   .alert-toast b { font-size: 16px; }
 }
+
+/* Raul: aviso dentro do botão "Curva K toda em 1,0" e Desfazer da gravação interrompida. */
+#curveResetButton small { display: block; font-size: 10px; font-weight: 700; line-height: 1.1; white-space: normal; }
+#curveSuggestionFocus [data-curve-undo] { min-height: 44px; margin-left: 12px; padding: 0 18px; }
+#curveSuggestionFocus [data-curve-undo] ~ *, #curveSuggestionFocus b + span { margin-left: 8px; }

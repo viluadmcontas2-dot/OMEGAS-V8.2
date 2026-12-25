@@ -2,6 +2,8 @@
   'use strict';
   const ns = root.OmegasUi = root.OmegasUi || {};
   const PROPOSAL_ROWS = 4;
+  // "Longe de 1,0" (AGENTS.md, fatos de campo): voltar a 1,0 só é perigoso com correção grande (~1,5).
+  const FAR_FROM_NEUTRAL = 1.5;
 
   // Desconhecido (null/vazio) fica desconhecido: Number(null) seria 0 e viraria "0,0% · equivalente".
   function finite(value) { return value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value); }
@@ -50,6 +52,9 @@
       this.writing = false;
       this.backupTask = null;
       this.restoreContext = null;
+      // Gravação que parou no meio: os pontos pedidos, com o valor de antes, para o Desfazer por toque.
+      this.interrupted = null;
+      this.undoing = false;
       this.bind();
     }
 
@@ -88,6 +93,72 @@
       const redrawPlot = () => { if (this.root?.classList.contains('active')) this.renderChart(); };
       this.plotPortrait?.addEventListener?.('change', redrawPlot);
       this.plotCompact?.addEventListener?.('change', redrawPlot);
+      this.renderResetState();
+    }
+
+    /** "Curva K toda em 1,0": desligado sem curva lida; aviso à vista só quando a curva está longe de 1,0. */
+    renderResetState() {
+      const button = document.getElementById('curveResetButton');
+      if (!button) return;
+      const points = this.points();
+      button.disabled = !points.length;
+      // O aviso vai dentro do próprio botão: fica à vista sem tirar espaço do rodapé nas telas baixas.
+      const warning = !points.length ? 'curva não lida'
+        : points.some(point => finite(point.factor) >= FAR_FROM_NEUTRAL) ? '⚠ pode desligar o gás'
+          : '';
+      const label = `Curva K toda em 1,0${warning ? `<small>${warning}</small>` : ''}`;
+      if (button.innerHTML !== label) button.innerHTML = label;
+    }
+
+    /**
+     * Aviso da gravação interrompida, sempre a partir da ÚLTIMA leitura da central. Sem leitura = "não sei".
+     * O Desfazer só existe com leitura e só age no toque.
+     */
+    renderInterrupted() {
+      const host = document.getElementById('curveSuggestionFocus');
+      if (!host || !this.interrupted) return;
+      const known = this.points().length > 0;
+      const changed = known ? this.changedByInterrupted() : [];
+      if (known && !changed.length) {
+        this.interrupted = null;
+        host.hidden = true;
+        host.innerHTML = '';
+        return;
+      }
+      host.hidden = false;
+      if (!known) {
+        host.innerHTML = '<b>Não sei o que ficou gravado</b><span>Confira o cabo. A curva será lida antes de gravar de novo.</span>';
+        return;
+      }
+      const wanted = this.interrupted;
+      const written = wanted.filter(item => this.rawAt(item.index) === item.targetRaw).length;
+      const title = written === wanted.length
+        ? `Os ${written} pontos novos estão na central, sem confirmação`
+        : `Gravou só uma parte: ${written} de ${wanted.length} pontos`;
+      host.innerHTML = `<b>${title}</b><span>Desfazer volta ao que era antes.</span><button type="button" class="primary" data-curve-undo>Desfazer</button>`;
+      host.querySelector('[data-curve-undo]')?.addEventListener('click', () => this.undoInterrupted());
+    }
+
+    rawAt(index) {
+      const point = this.points().find(item => Number(item.index) === index);
+      if (!point) return null;
+      return finite(point.factorRaw) ?? Math.round(Number(point.factor) * 16384);
+    }
+
+    changedByInterrupted() {
+      return (this.interrupted || []).filter(item => this.rawAt(item.index) !== item.currentRaw);
+    }
+
+    undoInterrupted() {
+      if (this.reading || this.writing || this.backupTask || !this.points().length) return;
+      const points = this.changedByInterrupted().map(item => ({ index: item.index, currentRaw: this.rawAt(item.index), targetRaw: item.currentRaw }));
+      if (!points.length) return;
+      const result = this.api.writeCurve(points, 'Desfazer gravação interrompida da Curva K');
+      if (!result?.ok || !result?.started) { this.alert(result?.error || 'O Desfazer não começou. Nada foi gravado.'); return; }
+      this.undoing = true;
+      this.writing = true;
+      this.root?.classList.add('is-writing');
+      globalThis.OmegasApp?.operationStatus?.update('curve', 'Curva · desfazendo', `${points.length} pontos · aguardando confirmação da central.`);
     }
 
     /**
@@ -332,6 +403,7 @@
       this.root?.classList.remove('is-reading');
       text('curveSourceStatus', 'Curva não confirmada');
       this.store.patch({ curve: { ...this.store.get().curve, state: 'failed', data: null, status: {} } });
+      this.renderInterrupted();
       if (message) this.alert(message);
     }
 
@@ -484,6 +556,7 @@
         } else {
           this.selectPoint(this.activeIndex ?? 0);
         }
+        this.renderInterrupted();
         this.store.patch({ curve: { ...this.store.get().curve, state: 'ready', data: operation, status: {} } });
         this.resumeSmoothing();
         return;
@@ -508,20 +581,36 @@
             this.pendingSuggestion = null;
             if (this.restoreContext) text('curveBackupStatus', 'Backup restaurado e confirmado pela central');
             this.restoreContext = null;
+            this.interrupted = null;
+            this.undoing = false;
+            this.renderSuggestionClear();
             this.refreshBackups();
             this.startRead();
           } else {
             this.root?.classList.remove('is-writing', 'has-result');
-            globalThis.OmegasApp?.operationStatus?.fail('curve', 'Curva · não confirmada',
+            globalThis.OmegasApp?.operationStatus?.fail('curve', operation.details?.partial && operation.details?.readbackKnown ? 'Curva · gravou só uma parte' : 'Curva · não confirmada',
               operation.error || operation.message || 'A central não confirmou toda a operação. Releia a curva ao reconectar.');
+            // readbackKnown só vem quando algum quadro de escrita saiu. Desfazer que falha mantém o valor de antes original.
+            const details = operation.details;
+            if (!this.undoing && details?.readbackKnown !== undefined && Array.isArray(details.points)) {
+              this.interrupted = details.points.map(item => ({ index: Number(item.index), currentRaw: Number(item.currentRaw), targetRaw: Number(item.targetRaw) }));
+            }
+            this.undoing = false;
             this.data = null;
             if (this.restoreContext) text('curveBackupStatus', 'Restauração não confirmada · releitura obrigatória');
             this.restoreContext = null;
             this.proposals.clear();
             this.renderProposalList();
+            this.renderChart();
+            if (this.interrupted) { this.renderInterrupted(); this.startRead(); }
           }
         }
       }
+    }
+
+    renderSuggestionClear() {
+      const host = document.getElementById('curveSuggestionFocus');
+      if (host) { host.hidden = true; host.innerHTML = ''; }
     }
 
     /** Uma prévia pertence ao eixo, ao valor de origem e à conexão em que foi preparada. */
@@ -768,6 +857,7 @@
       const host = document.getElementById('curveChart');
       // Durante o arrasto ninguém redesenha o gráfico por baixo do dedo (a leitura periódica também passa aqui).
       if (this.drag) return;
+      this.renderResetState();
       const points = this.points();
       const picker = document.getElementById('curvePointPicker');
       if (picker) {
