@@ -27,7 +27,8 @@ object MapKManualPlanner {
         val rawTarget = asked(current, mode, adjustment)
         val result = rawTarget.roundToInt().coerceIn(MINIMUM_K, MAXIMUM_K)
         // O piso/teto nunca pode inverter o pedido (95 − 2% viraria 100: pediu baixar e sobe).
-        require((result - current).toLong() * (rawTarget.roundToInt() - current) >= 0L) {
+        // Compara o pedido SEM arredondar: -0,5% arredonda para "igual" e esconderia a inversão.
+        require(!(rawTarget <= current && result > current) && !(rawTarget >= current && result < current)) {
             "A célula em $current não aceita esse ajuste: o limite do Mapa K ($MINIMUM_K a $MAXIMUM_K) inverteria o pedido."
         }
         return result

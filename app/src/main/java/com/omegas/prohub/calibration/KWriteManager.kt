@@ -2,6 +2,7 @@ package com.omegas.prohub.calibration
 
 import com.omegas.prohub.autocal.AutoRefinePolicy
 import com.omegas.prohub.util.AtomicJsonFile
+import com.omegas.prohub.ecu.KFactorProtocol
 import com.omegas.prohub.ecu.Mp48Protocol
 import com.omegas.prohub.ecu.Mp48SerialScheduler
 import com.omegas.prohub.ecu.Mp48SerialUnit
@@ -318,10 +319,8 @@ class KWriteManager(
                 .put("current", current).put("target", target))
         }
         // Regra do dono: Mapa K > 200 ⇒ Curva K ≤ 1,5. Só trava o que SOBE; baixar é sempre permitido.
-        val sobe = (0 until normalized.length()).map { normalized.getJSONObject(it) }
-            .filter { it.getInt("target") > it.getInt("current") }
-            .maxOfOrNull { it.getInt("target") } ?: 0
-        if (sobe > AutoRefinePolicy.HIGH_MAP_CELL) {
+        val sobe = sobeAcimaDoLimite(normalized)
+        if (sobe > 0) {
             val curva = curveMaxRaw()
                 ?: return error("Leia a Curva K antes de subir o Mapa K acima de ${AutoRefinePolicy.HIGH_MAP_CELL}.")
             if (curva > AutoRefinePolicy.ceilingRaw(sobe)) {
@@ -347,6 +346,11 @@ class KWriteManager(
             .put("adjustmentId", adjustmentId)
             .put("cells", normalized.length())
     }
+
+    /** Maior alvo que SOBE para além de 200 (0 = nenhum): só ele depende da Curva K. */
+    private fun sobeAcimaDoLimite(cells: JSONArray): Int = (0 until cells.length()).map { cells.getJSONObject(it) }
+        .filter { it.getInt("target") > it.getInt("current") && it.getInt("target") > AutoRefinePolicy.HIGH_MAP_CELL }
+        .maxOfOrNull { it.getInt("target") } ?: 0
 
     fun close() = executor.shutdownNow()
 
@@ -397,6 +401,14 @@ class KWriteManager(
                 // a espera termina quando a unidade anterior termina (evento), o teto de 8 s só protege contra travamento real. A tela não bloqueia.
                 waitTimeoutMs = 8_000L,
             ) { unit ->
+                // Acima de 200, a curva guardada não basta (a central se ajusta sozinha): relê antes de ligar a escrita.
+                if (sobeAcimaDoLimite(cells) > 0) {
+                    val reply = unit.transaction(KFactorProtocol.readFactors(), "conferir Curva K antes do Mapa K", 900, purgeBefore = false)
+                    check(reply.ok && reply.status == Mp48Protocol.STATUS_ACK) { "Não consegui reler a Curva K. Nada foi gravado." }
+                    check(KFactorProtocol.decodeRawPoints(reply.payload).max() <= AutoRefinePolicy.ceilingRaw(sobeAcimaDoLimite(cells))) {
+                        "A Curva K está acima de 1,5: o Mapa K não pode passar de ${AutoRefinePolicy.HIGH_MAP_CELL}. Nada foi gravado."
+                    }
+                }
                 // Enviado o ativar, a central pode estar em K insertion mesmo sem resposta: marca ANTES do envio
                 // para que falha, tempo esgotado ou cancelamento sempre tentem a saída segura.
                 insertionEnabled = true

@@ -82,4 +82,29 @@ class KWriteManagerHighMapTest {
         assertNull("outra sessão", KWriteManager.maiorPontoDaCurva(cache, 8L))
         assertNull("não confirmada", KWriteManager.maiorPontoDaCurva(cache.put("sessionConfirmed", false), 7L))
     }
+
+    private fun semEscrita() {
+        assertTrue(writer.startWrite(0, 0, 120, 207).optBoolean("ok"))
+        val end = System.nanoTime() + 5_000_000_000L
+        while (writer.isBusy()) { check(System.nanoTime() < end); Thread.sleep(5) }
+        assertEquals("nem liga o modo de escrita", 0, ecu.count(enter))
+    }
+
+    @Test fun curva_que_subiu_na_central_e_relida_antes_de_escrever() {
+        curveMax = 23_756 // 1,45 guardada
+        ecu.factors[3] = 26_542 // 1,62 na central (ajuste automático)
+        semEscrita()
+    }
+
+    @Test fun releitura_da_curva_que_falha_nao_deixa_escrever() {
+        curveMax = 23_756
+        ecu.forced[FakeKEcuScheduler.key(com.omegas.prohub.ecu.KFactorProtocol.readFactors())] = FakeKEcuScheduler.TIMEOUT
+        semEscrita()
+    }
+
+    @Test fun ate_200_nao_rele_a_curva() {
+        curveMax = 23_756
+        allowed(writer.startWrite(0, 0, 120, 200))
+        assertEquals(0, ecu.count(com.omegas.prohub.ecu.KFactorProtocol.readFactors()))
+    }
 }
