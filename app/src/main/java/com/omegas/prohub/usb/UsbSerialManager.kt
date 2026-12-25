@@ -45,6 +45,7 @@ class UsbSerialManager(
     private var ioManager: SerialInputOutputManager? = null
     private var reader: UsbReaderListener? = null
     private val logOnce = UsbLogOnce()
+    private val permissionRequest = UsbPermissionRequest()
     private var manualDisconnect = false
     private val transactionLock = ReentrantLock(true)
     private val rxLock = ReentrantLock()
@@ -82,8 +83,9 @@ class UsbSerialManager(
         override fun onReceive(ctx: Context?, intent: Intent?) {
             when (intent?.action) {
                 actionUsbPermission -> {
-                    permissionPending = false
                     val device = intent.usbDevice()
+                    // Resposta atrasada de um cabo anterior não solta o pedido do cabo atual.
+                    if (device == null || device.deviceName == activeDeviceName) permissionPending = false
                     val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
                     if (granted && device != null && isOmegasDevice(device)) {
                         permissionDeniedDeviceName = ""
@@ -92,13 +94,19 @@ class UsbSerialManager(
                         log.add("INFO", "USB", "Permissão ignorada para USB fora da identidade OMEGAS")
                     } else {
                         val deniedDeviceName = device?.deviceName?.takeIf { it.isNotBlank() } ?: activeDeviceName
-                        if (deniedDeviceName.isNotBlank()) permissionDeniedDeviceName = deniedDeviceName
-                        log.add("WARN", "USB", "Permissão USB negada; retry automático suspenso até reconexão física ou nova tentativa manual")
+                        val present = usbManager.deviceList.containsKey(deniedDeviceName)
+                        if (permissionRequest.denialIsFromPerson(deniedDeviceName, present)) {
+                            if (deniedDeviceName.isNotBlank()) permissionDeniedDeviceName = deniedDeviceName
+                            log.add("WARN", "USB", "Permissão USB negada; retry automático suspenso até reconexão física ou nova tentativa manual")
+                        } else {
+                            log.add("INFO", "USB", "Janela de permissão fechada porque o cabo saiu; peço de novo quando ele voltar")
+                        }
                     }
                     onStateChanged()
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     val detached = intent.usbDevice()
+                    if (detached != null && OmegasUsbIdentity.matches(detached.vendorId, detached.productId)) permissionRequest.cableLeft()
                     if (detached != null && detached.deviceName == permissionDeniedDeviceName) permissionDeniedDeviceName = ""
                     val detachedIsActive = detached != null && (
                         detached.deviceName == activeDeviceName ||
@@ -166,7 +174,10 @@ class UsbSerialManager(
             pendingDeviceName = activeDeviceName.takeIf { permissionPending },
             deniedDeviceName = permissionDeniedDeviceName,
         )
-        if (action == UsbWatchAction.FORGET) logOnce.reset()
+        if (action == UsbWatchAction.FORGET) {
+            logOnce.reset()
+            permissionRequest.cableLeft()
+        }
         if (action == UsbWatchAction.FORGET && (permissionPending || permissionDeniedDeviceName.isNotBlank())) {
             permissionPending = false
             permissionDeniedDeviceName = ""
@@ -243,6 +254,7 @@ class UsbSerialManager(
             }
             permissionPending = true
             activeDeviceName = device.deviceName
+            permissionRequest.requested(device.deviceName)
             usbManager.requestPermission(device, permissionIntent)
             log.add("INFO", "USB", "Solicitando permissão somente para interface OMEGAS ${device.deviceName}")
             onStateChanged()

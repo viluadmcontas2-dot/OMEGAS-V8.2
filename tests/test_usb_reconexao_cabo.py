@@ -3,8 +3,8 @@ import re
 import unittest
 from pathlib import Path
 
-SRC = (Path(__file__).resolve().parents[1] /
-       "app/src/main/java/com/omegas/prohub/usb/UsbSerialManager.kt").read_text(encoding="utf-8")
+RAIZ = Path(__file__).resolve().parents[1] / "app/src/main/java/com/omegas/prohub"
+SRC = (RAIZ / "usb/UsbSerialManager.kt").read_text(encoding="utf-8")
 
 
 def corpo(nome):
@@ -33,6 +33,21 @@ class ReconexaoDoCaboTest(unittest.TestCase):
         falha = corpo("openFailed")
         self.assertIn("scheduleReconnect = false, notify = wasConnected", falha)
         self.assertNotIn("scheduleReconnect = true", corpo("open"))
+
+
+class CentralMudaTest(unittest.TestCase):
+    """Cabo ligado e central sem resposta (chave desligada): não há evento USB quando a chave liga."""
+
+    def test_nucleo_nao_desiste_de_perguntar(self):
+        engine = (RAIZ / "ecu/ResponseDrivenEcuEngine.kt").read_text(encoding="utf-8")
+        falha = engine[engine.index("private fun handshakeFailed("):engine.index("private fun handshakeBackoffMs(")]
+        self.assertNotIn("stop(", falha)
+
+    def test_reabertura_volta_a_valer_quando_o_cabo_cai(self):
+        servico = (RAIZ / "service/TelemetryForegroundService.kt").read_text(encoding="utf-8")
+        queda = servico[servico.index('sessionRecorder.noteLifecycle("usb_disconnected"'):
+                        servico.index("private fun startEngine(")]
+        self.assertIn("readTransportReopenAttempted.set(false)", queda)
 
 
 if __name__ == "__main__":

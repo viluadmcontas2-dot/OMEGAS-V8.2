@@ -57,3 +57,27 @@ object UsbAttachWatchPolicy {
         else -> UsbWatchAction.CONNECT
     }
 }
+
+/**
+ * O Android fecha a janela de permissão quando o cabo sai e responde "negada". Só vale como decisão da pessoa se o
+ * aparelho ainda está lá e o cabo não saiu desde o pedido.
+ */
+internal class UsbPermissionRequest {
+    private var name = ""
+    private var left = false
+
+    @Synchronized
+    fun requested(deviceName: String) {
+        name = deviceName
+        left = false
+    }
+
+    @Synchronized
+    fun cableLeft() {
+        left = true
+    }
+
+    @Synchronized
+    fun denialIsFromPerson(deviceName: String, devicePresent: Boolean): Boolean =
+        devicePresent && !(left && deviceName == name)
+}

@@ -1105,6 +1105,8 @@ class TelemetryForegroundService : Service() {
             }
         } else {
             sessionRecorder.noteLifecycle("usb_disconnected", JSONObject().put("monitoringPausedByUser", monitoringPausedByUser))
+            // Cabo caiu: a próxima conexão tem de novo direito a uma reabertura. A reabertura em si não passa por aqui.
+            readTransportReopenAttempted.set(false)
             runtime.stop(2)
             runtime.endUsbSession("USB_DISCONNECTED")
             nativeAutoCal.endUsbSession()
