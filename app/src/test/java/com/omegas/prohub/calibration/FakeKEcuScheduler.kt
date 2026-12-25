@@ -27,7 +27,13 @@ class FakeKEcuScheduler : Mp48SerialScheduler {
     /** Avisa quando uma transação segurada começou a esperar. */
     val entered = Collections.synchronizedMap(mutableMapOf<String, CountDownLatch>())
 
-    override fun isConnected(): Boolean = true
+    /** Quadro que a central APLICA, mas cuja confirmação se perde. */
+    val lostAck = Collections.synchronizedSet(mutableSetOf<String>())
+    /** Quadro que a central aplica e, logo depois, o cabo sai (nada mais responde até [connected] voltar). */
+    @Volatile var unplugOn: String? = null
+    @Volatile var connected = true
+
+    override fun isConnected(): Boolean = connected
     override fun currentSessionId(): Long = 7L
 
     fun count(frame: ByteArray): Int = synchronized(sent) { sent.count { it.contentEquals(frame) } }
@@ -50,6 +56,7 @@ class FakeKEcuScheduler : Mp48SerialScheduler {
 
     private fun answer(request: ByteArray, reason: String): UsbProtocolReply {
         waitIfHeld(reason)
+        if (!connected) return UsbProtocolReply(ok = false, error = "USB desconectado", request = request)
         sent += request.copyOf()
         forced[key(request)]?.let { return it }
         forcedByReason.entries.firstOrNull { reason.contains(it.key) }?.let { return it.value }
@@ -68,7 +75,11 @@ class FakeKEcuScheduler : Mp48SerialScheduler {
         if (request.contentEquals(KFactorProtocol.readPetrolAxis())) return ack(points(IntArray(KFactorProtocol.POINT_COUNT) { 512 * (it + 1) }))
         repeat(KFactorProtocol.POINT_COUNT) { index ->
             for (raw in FACTOR_TARGETS) {
-                if (request.contentEquals(KFactorProtocol.writeFactor(index, raw))) { factors[index] = raw; return ack(byteArrayOf()) }
+                if (request.contentEquals(KFactorProtocol.writeFactor(index, raw))) {
+                    factors[index] = raw
+                    if (unplugOn == key(request)) { connected = false; return TIMEOUT }
+                    return if (key(request) in lostAck) TIMEOUT else ack(byteArrayOf())
+                }
             }
         }
         return UsbProtocolReply(ok = false, error = "quadro desconhecido na central falsa", request = request)
@@ -103,7 +114,7 @@ class FakeKEcuScheduler : Mp48SerialScheduler {
 
     companion object {
         /** Valores Q14 que os testes gravam na Curva K (a central falsa só reconhece estes). */
-        val FACTOR_TARGETS = listOf(16_384, 18_000)
+        val FACTOR_TARGETS = listOf(16_384, 18_000, 24_576, 24_577, 26_000, 27_853)
         fun key(frame: ByteArray) = frame.joinToString(" ") { "%02X".format(it) }
         val TIMEOUT = UsbProtocolReply(ok = false, error = "Tempo esgotado sem resposta da central")
     }

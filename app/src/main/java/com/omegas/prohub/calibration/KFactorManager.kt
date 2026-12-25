@@ -1,5 +1,6 @@
 package com.omegas.prohub.calibration
 
+import com.omegas.prohub.autocal.AutoRefinePolicy
 import com.omegas.prohub.util.AtomicJsonFile
 import com.omegas.prohub.ecu.KFactorProtocol
 import com.omegas.prohub.ecu.Mp48Protocol
@@ -357,6 +358,10 @@ class KFactorManager(
             busy.release(token)
             return error(error.message ?: "USB desconectado")
         }
+        mapRefusal(normalized, expectedSessionId)?.let {
+            busy.release(token)
+            return error(it)
+        }
         val adjustmentId = "KF-${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}"
         onBusyChanged(true)
         update(
@@ -378,12 +383,33 @@ class KFactorManager(
 
     fun close() = executor.shutdownNow()
 
+    /**
+     * Trava "Mapa K > 200 ⇒ Curva K ≤ 1,5": nenhum ponto SOBE acima do teto com o mapa alto ou não lido nesta
+     * conexão. Baixar é sempre permitido. Lê só o cache do mapa que o KWriteManager grava (nenhum quadro).
+     */
+    private fun mapRefusal(points: JSONArray, expectedSessionId: Long): String? {
+        val map = try { JSONObject(File(runtimeRoot, "k_map_cache.json").readText()) } catch (_: Exception) { null }
+        val maxCell = AutoRefinePolicy.maxMapCell(
+            map?.takeIf { it.optBoolean("sessionConfirmed") && it.optLong("sessionId", -1L) == expectedSessionId },
+        )
+        val ceiling = AutoRefinePolicy.ceilingRaw(maxCell)
+        val rises = (0 until points.length()).map { points.getJSONObject(it) }
+            .any { it.getInt("targetRaw") > maxOf(ceiling, it.getInt("currentRaw")) }
+        if (!rises) return null
+        return if (maxCell == null) {
+            "O Mapa K ainda não foi lido. Abra o Mapa K e tente de novo: sem ele a Curva K não sobe acima de 1,5. Nada foi gravado."
+        } else {
+            "O Mapa K tem célula acima de 200: a Curva K não pode passar de 1,5. Nada foi gravado."
+        }
+    }
+
     private fun executeBatch(adjustmentId: String, points: JSONArray, reason: String, expectedSessionId: Long, busyToken: Long) {
         val startedAt = System.currentTimeMillis()
         val confirmed = JSONArray()
         var initialHash = ""
         var historyPersisted = false
         var acked = false
+        var sent = false
         try {
             val cache = loadCache()
             val cachedAxis = jsonIntArray(cache.optJSONArray("axisRaw"))
@@ -429,6 +455,7 @@ class KFactorManager(
                         JSONObject().put("adjustmentId", adjustmentId).put("index", index)
                             .put("written", pointPosition).put("total", points.length()),
                     )
+                    sent = true
                     requireAck(
                         unit.transaction(
                             KFactorProtocol.writeFactor(index, targetRaw),
@@ -439,23 +466,7 @@ class KFactorManager(
                         "escrita do ponto $index",
                     )
                     live[index] = targetRaw
-                    confirmed.put(
-                        JSONObject()
-                            .put("id", UUID.randomUUID().toString())
-                            .put("adjustmentId", adjustmentId)
-                            .put("timestamp", System.currentTimeMillis())
-                            .put("index", index)
-                            .put("petrolMs", KFactorProtocol.petrolMsFromAxisRaw(cachedAxis[index]))
-                            .put("beforeRaw", currentRaw)
-                            .put("afterRaw", targetRaw)
-                            .put("beforeFactor", KFactorProtocol.factorFromRaw(currentRaw))
-                            .put("afterFactor", KFactorProtocol.factorFromRaw(targetRaw))
-                            .put("reason", reason.take(180))
-                            .put("acknowledged", true)
-                            .put("confirmed", false)
-                            .put("batchFinalized", false)
-                            .put("automatic", false),
-                    )
+                    confirmed.put(writeEvent(adjustmentId, point, cachedAxis[index], reason))
                 }
 
                 live
@@ -490,11 +501,7 @@ class KFactorManager(
                 if (phase == KBatchVerifyCore.Phase.OK) break
                 val detail = "ponto ${bad.first() + 1}"
                 if (phase == KBatchVerifyCore.Phase.FAILED) {
-                    setVerify(KBatchVerifyCore.Phase.FAILED, KBatchVerifyCore.mismatchDetail(detail, false))
-                    val stale = loadCache().put("sessionConfirmed", false)
-                    AtomicJsonFile.write(cacheFile, stale.toString(2), keepBackup = false)
-                    log.add("ERROR", "K-FACTOR", "$adjustmentId conferência falhou em $detail")
-                    return
+                    throw IllegalStateException(KBatchVerifyCore.mismatchDetail(detail, false))
                 }
                 setVerify(KBatchVerifyCore.Phase.FIXING, KBatchVerifyCore.mismatchDetail(detail, true))
                 retried = true
@@ -555,27 +562,92 @@ class KFactorManager(
             update("BATCH_CONFIRMED", "Gravado", 100, payload.put("acked", true))
             log.add("INFO", "K-FACTOR", "$adjustmentId confirmado • ${points.length()} pontos")
         } catch (error: Exception) {
+            val cause = error.message ?: "Alteração K factor interrompida"
+            val details = JSONObject().put("adjustmentId", adjustmentId).put("oldHash", initialHash).put("points", points)
+            var message = cause
+            var readback: IntArray? = null
+            if (sent) {
+                // Algum quadro de escrita saiu: só a central diz o que ficou. Relê (nunca regrava, nunca desfaz sozinho).
+                update("BATCH_RECOVERING", "A gravação parou. Relendo a curva na central…", 90, JSONObject().put("adjustmentId", adjustmentId))
+                readback = try {
+                    readRawPoints(KFactorProtocol.readFactors(), "releitura da Curva K após falha", expectedSessionId)
+                } catch (_: Exception) { null }
+                message = settleInterrupted(adjustmentId, points, readback, confirmed, reason, details)
+            }
             if (!historyPersisted && confirmed.length() > 0) {
                 try {
                     appendHistoryBatch(confirmed)
                     historyPersisted = true
                 } catch (_: Exception) {}
             }
-            val stale = loadCache().put("sessionConfirmed", false)
+            val stale = loadCache()
+            val axis = jsonIntArray(stale.optJSONArray("axisRaw"))
+            if (readback != null && axis.size == KFactorProtocol.POINT_COUNT) {
+                val fresh = curveJson(axis, readback)
+                fresh.keys().forEach { key -> stale.put(key, fresh.get(key)) }
+                stale.put("hash", hash(readback)).put("source", "ECU_PARTIAL_RECOVERY")
+            }
+            stale.put("sessionConfirmed", false)
             AtomicJsonFile.write(cacheFile, stale.toString(2), keepBackup = false)
-            if (acked) setVerify(KBatchVerifyCore.Phase.FAILED, error.message ?: "Conferência não concluída") else update(
-                "BATCH_FAILED",
-                error.message ?: "Alteração K factor interrompida",
-                100,
-                JSONObject()
-                    .put("adjustmentId", adjustmentId)
-                    .put("oldHash", initialHash)
-                    .put("confirmedEvents", confirmed)
-                    .put("partial", confirmed.length() > 0),
-            )
-            log.add("ERROR", "K-FACTOR", "$adjustmentId interrompido: ${error.message}")
+            if (acked) setVerify(KBatchVerifyCore.Phase.FAILED, cause)
+            update("BATCH_FAILED", message, 100, details.put("confirmedEvents", confirmed))
+            log.add("ERROR", "K-FACTOR", "$adjustmentId interrompido: $cause")
         } finally {
             releaseBusy(busyToken)
+        }
+    }
+
+    private fun writeEvent(adjustmentId: String, point: JSONObject, axisRaw: Int, reason: String): JSONObject {
+        val before = point.getInt("currentRaw")
+        val after = point.getInt("targetRaw")
+        return JSONObject()
+            .put("id", UUID.randomUUID().toString())
+            .put("adjustmentId", adjustmentId)
+            .put("timestamp", System.currentTimeMillis())
+            .put("index", point.getInt("index"))
+            .put("petrolMs", KFactorProtocol.petrolMsFromAxisRaw(axisRaw))
+            .put("beforeRaw", before)
+            .put("afterRaw", after)
+            .put("beforeFactor", KFactorProtocol.factorFromRaw(before))
+            .put("afterFactor", KFactorProtocol.factorFromRaw(after))
+            .put("reason", reason.take(180))
+            .put("acknowledged", true)
+            .put("confirmed", false)
+            .put("batchFinalized", false)
+            .put("automatic", false)
+    }
+
+    /**
+     * Preenche [details] com o que a releitura mostrou e devolve a frase para o motorista. Sem releitura = "não sei".
+     * Ponto que gravou mas perdeu a confirmação entra no histórico como `acknowledged: false`.
+     */
+    private fun settleInterrupted(
+        adjustmentId: String,
+        points: JSONArray,
+        readback: IntArray?,
+        confirmed: JSONArray,
+        reason: String,
+        details: JSONObject,
+    ): String {
+        details.put("readbackKnown", readback != null).put("partial", confirmed.length() > 0)
+        if (readback == null) {
+            return "Não sei o que ficou gravado. Confira o cabo: a curva será lida antes de gravar de novo."
+        }
+        val wanted = (0 until points.length()).map { points.getJSONObject(it) }
+        val (written, pending) = wanted.partition { readback[it.getInt("index")] == it.getInt("targetRaw") }
+        val changed = wanted.any { readback[it.getInt("index")] != it.getInt("currentRaw") }
+        val acked = (0 until confirmed.length()).map { confirmed.getJSONObject(it).getInt("index") }.toSet()
+        val axis = jsonIntArray(loadCache().optJSONArray("axisRaw"))
+        written.filter { it.getInt("index") !in acked }.forEach {
+            confirmed.put(writeEvent(adjustmentId, it, axis[it.getInt("index")], reason).put("acknowledged", false))
+        }
+        details.put("written", JSONArray(written.map { it.getInt("index") }))
+            .put("pending", JSONArray(pending.map { it.getInt("index") }))
+            .put("partial", changed && pending.isNotEmpty())
+        return when {
+            !changed -> "Nada foi gravado. A central continua como antes."
+            pending.isEmpty() -> "A confirmação se perdeu, mas a leitura da central mostra os ${written.size} pontos novos."
+            else -> "Gravou só uma parte: ${written.size} de ${wanted.size} pontos."
         }
     }
 
