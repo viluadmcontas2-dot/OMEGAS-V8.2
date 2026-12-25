@@ -16,39 +16,39 @@
   // "Delay to exit gas mode" (ms), "Hysteresis for enabling threshold" (rpm/ciclo), "Delta RPM to disenable" (rpm/ciclo).
   // Evidência de uso (OBS-FIO, log novo): com a função ligada a rotação pós-corte nunca caiu de 600 rpm (desligada: 26 vezes, mín. 447).
   // Copy em 3 linhas (dono, 2026-10-20): `what` = o que é; `effect` = efeito de aumentar/diminuir SÓ quando a evidência sustenta; a faixa sai de range().
-  // Rotação máxima: rótulo do original "Max RPM to enable" (OBS-COD) + logs (docs/progbase/bins/limiares-em-movimento.md: subir de 1600 a
-  // 1800 vê 20 de 20 apagões em vez de 19, e passa de 187 a 222 acionamentos à toa por hora).
+  // Rotação máxima: rótulo do original "Max RPM to enable" (OBS-COD) + logs (docs/progbase/bins/limiares-em-movimento.md: mais alto
+  // aciona mais vezes à toa; os registros não mostram diferença nos apagões).
   const SLOTS = [
     { index: 0, tab: 'Giro máx. p/ agir', short: 'Só age com o motor abaixo destes giros.', what: 'Só age com o motor abaixo destes giros.',
-      effect: 'Se aumentar: protege em mais quedas, mas age mais vezes à toa. Se diminuir: age menos e pode deixar apagar.',
-      hintUp: 'Ainda apaga? Aumente.', hintDown: 'Age à toa? Diminua.', label: 'Rotação máxima para agir', unit: 'rpm', min: 0, max: 6000, factory: 1600, step: 50,
-      help: 'O anti-apagão só age com o motor ABAIXO destes giros (parando, marcha lenta, manobra). Acima disso, acelerando normal, ele não interfere. Nos seus logs, 1.800 pegaria todos os 20 apagões em movimento; 1.600 pega 19.',
-      tipUp: 'Ainda apaga ao pisar na embreagem? Aumente de 50 em 50 e teste. Ele vai agir mais vezes.',
-      tipDown: 'Segura a gasolina sem precisar? Diminua de 50 em 50. Ele vai agir menos.' },
+      effect: 'Se aumentar: age mais vezes, também à toa. Se diminuir: age menos vezes.',
+      label: 'Rotação máxima para agir', unit: 'giros', min: 0, max: 6000, factory: 1600, step: 50,
+      help: 'O anti-apagão só age com o motor ABAIXO destes giros (parando, marcha lenta, manobra). Acima disso, acelerando normal, ele não interfere. Nos registros deste carro, mais alto age mais vezes, também à toa.',
+      tipUp: 'Age mais vezes, também à toa.',
+      tipDown: 'Age menos vezes. Para voltar tudo, toque em Restaurar fábrica.' },
     { index: 1, tab: 'Queda p/ agir', short: 'Queda de giros que liga a proteção.',
-      what: 'Segundo o programa original: queda de giros que liga a proteção. A cada 2 voltas do motor.',
+      what: 'Segundo o programa original: queda de giros que liga a proteção.',
       effect: null, label: 'Queda de rotação para agir', unit: 'giros', min: 0, max: 1000, factory: 100, step: 5,
-      help: 'Segundo o programa original: queda de giros que liga a proteção. A central conta em giros, a cada 2 voltas do motor. Os efeitos no carro não foram confirmados. Fábrica: 100.',
-      tipUp: 'Toque em + (soma 5 por toque). Se o carro piorar, toque em Desfazer.',
-      tipDown: 'Toque em − (tira 5 por toque). Se o carro piorar, toque em Desfazer.' },
+      help: 'Segundo o programa original: queda de giros que liga a proteção. O programa original conta em giros. Os efeitos no carro não foram confirmados. Fábrica: 100.',
+      tipUp: 'Efeito não confirmado no carro. Deixe no valor de fábrica.',
+      tipDown: 'Para voltar tudo, toque em Restaurar fábrica.' },
     { index: 2, tab: 'Espera do gás', short: 'Espera para sair do gás.',
       what: 'Segundo o programa original: espera para sair do gás. Em milissegundos',
       effect: null, label: 'Espera para sair do gás', unit: 'ms', min: 0, max: 10000, factory: 1500, step: 100,
       help: 'Segundo o programa original: espera para sair do gás. Vale em milissegundos: 1.500 = 1,5 s. Os efeitos no carro não foram confirmados. Fábrica: 1.500.',
-      tipUp: 'Toque em + (soma 100 por toque). Se o carro piorar, toque em Desfazer.',
-      tipDown: 'Toque em − (tira 100 por toque). Se o carro piorar, toque em Desfazer.' },
+      tipUp: 'Efeito não confirmado no carro. Deixe no valor de fábrica.',
+      tipDown: 'Para voltar tudo, toque em Restaurar fábrica.' },
     { index: 3, tab: 'Folga', short: 'Folga no ponto de ligar a proteção.',
-      what: 'Segundo o programa original: folga no ponto de ligar a proteção. A cada 2 voltas do motor.',
+      what: 'Segundo o programa original: folga no ponto de ligar a proteção.',
       effect: null, label: 'Folga para não ficar trocando', unit: 'giros', min: 0, max: 1000, factory: 2, step: 1,
-      help: 'Segundo o programa original: folga no ponto de ligar a proteção. A central conta em giros, a cada 2 voltas do motor. Os efeitos no carro não foram confirmados. Fábrica: 2.',
-      tipUp: 'Toque em + (soma 1 por toque). Se o carro piorar, toque em Desfazer.',
-      tipDown: 'Toque em − (tira 1 por toque). Se o carro piorar, toque em Desfazer.' },
+      help: 'Segundo o programa original: folga no ponto de ligar a proteção. O programa original conta em giros. Os efeitos no carro não foram confirmados. Fábrica: 2.',
+      tipUp: 'Efeito não confirmado no carro. Deixe no valor de fábrica.',
+      tipDown: 'Para voltar tudo, toque em Restaurar fábrica.' },
     { index: 4, tab: 'Queda p/ sair', short: 'Queda de giros que desliga a proteção.',
-      what: 'Segundo o programa original: queda de giros que desliga a proteção. A cada 2 voltas do motor.',
+      what: 'Segundo o programa original: queda de giros que desliga a proteção.',
       effect: null, label: 'Queda para parar de agir', unit: 'giros', min: 0, max: 1000, factory: 20, step: 5,
-      help: 'Segundo o programa original: queda de giros que desliga a proteção. A central conta em giros, a cada 2 voltas do motor. Os efeitos no carro não foram confirmados. Fábrica: 20.',
-      tipUp: 'Toque em + (soma 5 por toque). Se o carro piorar, toque em Desfazer.',
-      tipDown: 'Toque em − (tira 5 por toque). Se o carro piorar, toque em Desfazer.' },
+      help: 'Segundo o programa original: queda de giros que desliga a proteção. O programa original conta em giros. Os efeitos no carro não foram confirmados. Fábrica: 20.',
+      tipUp: 'Efeito não confirmado no carro. Deixe no valor de fábrica.',
+      tipDown: 'Para voltar tudo, toque em Restaurar fábrica.' },
   ];
   // Os 5 números são lidos e gravados juntos (SLOTS).
   // 2026-11-29 (dono): os 5 números aparecem; os 4 sem efeito provado citam só o programa original.
@@ -60,12 +60,12 @@
   // <SUGESTAO:FIM>
   const DASH = '—';
 
-  // Níveis simples (Tarefa 5): só o campo 0 muda. Números de docs/progbase/bins/limiares-em-movimento.md (registros deste carro:
-  // 20 apagões em movimento; "à toa" = quedas comuns por hora que passariam pelo limiar). Não provam que o apagão é evitado.
+  // Níveis simples (Tarefa 5): só o campo 0 muda; nenhum nível de um toque fica abaixo da fábrica. Os registros deste carro não separam
+  // os níveis quanto a apagões (docs/progbase/bins/limiares-em-movimento.md): só mostram que mais alto aciona mais vezes, também à toa.
   const NIVEIS = [
-    { id: 'baixa', nome: 'Baixa', valor: 1400, viu: 15, aToa: 152 },
-    { id: 'media', nome: 'Média', valor: 1600, viu: 19, aToa: 187 },   // valor de fábrica
-    { id: 'alta', nome: 'Alta', valor: 1800, viu: 20, aToa: 222 },
+    { id: 'baixa', nome: 'Baixa', valor: 1600 },   // valor de fábrica
+    { id: 'media', nome: 'Média', valor: 1800 },
+    { id: 'alta', nome: 'Alta', valor: 2000 },
   ];
 
   function isU16(v) { return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 0xFFFF; }

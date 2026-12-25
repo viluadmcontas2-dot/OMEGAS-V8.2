@@ -819,12 +819,12 @@
         cards: `${anti ? this.switchCardHtml(anti, ' grp-card grp-switch') : ''}
             ${this.V.FIELDS.map(f => this.cardHtml(f, values)).join('')}
             <aside class="vv-info grp-card" data-kind="info" data-item="queda-agora" data-live-drop aria-label="Queda de rotação agora">
-              <p class="vv-sug-title"><b>Queda de rotação agora: <span data-live-drop-now>—</span> rpm por 2 voltas</b></p>
-              <p class="vv-sug-short">Pior queda nos últimos 20 s: <b data-live-drop-worst>—</b> rpm por 2 voltas. O programa original usa essa mesma unidade nos números “queda” acima.</p>
+              <p class="vv-sug-title"><b>Queda de rotação agora: <span data-live-drop-now>—</span> giros</b></p>
+              <p class="vv-sug-short">Pior queda nos últimos 20 s: <b data-live-drop-worst>—</b> giros. O programa original usa essa mesma unidade nos números “queda” acima.</p>
             </aside>
             ${this.readCardHtml({ id: 'queda-ajuste-ecu', label: 'Queda para agir · ajuste da central',
               value: this.V.num(this.usb() ? this.V.valuesOf(this.param('ANTI_STALLO'))?.[1] : null),
-              unit: 'rpm por 2 voltas', hint: 'Valor lido da central. Segundo o programa original: queda de giros que liga a proteção.' })}
+              unit: 'giros', hint: 'Valor lido da central. Segundo o programa original: queda de giros que liga a proteção.' })}
             <aside class="vv-info vv-sug grp-card" data-kind="info" data-item="viagem" data-state="neutral" aria-label="Análise da viagem">
               <p class="vv-sug-title"><b>${Number.isInteger(sug.quedas) ? `${sug.quedas} quedas fortes na viagem` : 'Sua última viagem'}</b></p>
               <p class="vv-sug-short">Ainda sem novo ajuste.</p>
@@ -853,12 +853,12 @@
       const [level, saved] = this.saveStatus();
       const status = why ? ['idle', why] : !values ? ['idle', WHY.unread] : [level, level === 'idle' ? 'Toque num nível: grava na hora.' : saved];
       const off = !values || ['preparing', 'writing'].includes(vv.phase) || this.flagBusy();
-      const levels = this.V.NIVEIS.map(n => ({ ...n, lines: [`${this.V.num(n.valor)} giros`, `viu ${n.viu} de 20 apagões`, `à toa: ${n.aToa} por hora`] }));
-      const custom = now && now.id === 'personalizado' ? `Agora: Personalizado, ${this.V.num(now.valor)} giros. ` : '';
+      const levels = this.V.NIVEIS.map(n => ({ ...n, lines: [`${this.V.num(n.valor)} giros`].concat(n.valor === this.V.FACTORY[0] ? ['fábrica'] : []) }));
+      const custom = now && now.id === 'personalizado' ? `Agora: Personalizado, ${this.V.num(now.valor)} giros${now.valor < this.V.FACTORY[0] ? ', abaixo da fábrica' : ''}. ` : '';
       const anti = (cards || []).find(c => c.id === 'anti');
       return this.groupPage({
         group: 'valores', cls: 'niveis-view', dataCard: 'valores', title: 'Anti-apagão', status, gridCls: 'niveis-grid',
-        cards: `<p class="nivel-atual">${escapeHtml(custom)}Age abaixo destes giros. Nos registros deste carro; não garante que evita o apagão.</p>
+        cards: `<p class="nivel-atual">${escapeHtml(custom)}Age abaixo destes giros. Nos registros deste carro, mais alto age mais vezes, também à toa.</p>
           ${anti ? this.switchCardHtml(anti, ' grp-card grp-switch') : ''}
           ${this.levelButtons('data-nivel', levels, now && now.id, off)}`,
         actions: `${vv.undo.available ? '<button type="button" class="secondary" data-adv-undo-values>Desfazer</button>' : ''}
@@ -949,7 +949,8 @@
       const level = this.VG.NIVEIS.find(n => n.id === id);
       const m = this.VG.read(this.data.params);
       const now = this.VG.nivelDe(m);
-      if (!level || !now || now.id === level.id || this.voltaStatus().busy === true) return;
+      const st = this.voltaStatus();
+      if (!level || !now || now.id === level.id || st.busy === true || st.pendingRestore === true) return;
       this.voltaDrafts = { mbar: level.mbar };
       this.voltaFlush();
     }
@@ -1020,7 +1021,8 @@
       const mbar = Number.isInteger(d.mbar) ? d.mbar : m.limitMbar;
       const wait = Number.isInteger(d.segundos) ? d.segundos : m.tempo;
       const level = { writing: 'busy', done: 'ok', info: 'info', error: 'bad' };
-      const status = this.voltaRefused ? ['bad', 'Não gravou. ' + this.voltaRefused] : why ? ['idle', why]
+      const half = !why && !busy && st.pendingRestore === true;   // o Kotlin guardou a tabela de antes e ela ficou misturada
+      const status = half ? ['bad', 'Ficou pela metade. Voltar como estava.'] : this.voltaRefused ? ['bad', 'Não gravou. ' + this.voltaRefused] : why ? ['idle', why]
         : ph.text ? [level[ph.phase] || 'idle', ph.text] : ['idle', 'Toque em − ou +: grava na hora.'];
       const off = !!why;
       const action = m.on === false ? 'Ligar volta' : 'Desligar volta';
@@ -1036,16 +1038,17 @@
               <span class="sw-track" aria-hidden="true"><i></i></span><span class="sw-caption"><b>${escapeHtml(card.stateText)}</b><small>${escapeHtml(action)}</small></span>
             </button>
           </article>`;
-      const undoBtn = st.undo && st.undo.available && !busy ? '<button type="button" class="secondary" data-volta-undo>Desfazer</button>' : '';
+      const undoBtn = half ? '<button type="button" class="secondary" data-volta-undo>Voltar como estava</button>'
+        : st.undo && st.undo.available && !busy ? '<button type="button" class="secondary" data-volta-undo>Desfazer</button>' : '';
       const fineBtn = `<button type="button" class="secondary" data-adv-fine>${this.fine ? 'Voltar aos níveis' : 'Ajuste fino'}</button>`;
       if (!this.fine) {
-        const now = why ? null : VG.nivelDe(m);
-        const levels = VG.NIVEIS.map(n => ({ ...n, lines: [`${VG.barText(n.mbar)} bar`, n.texto] }));
-        const custom = now && now.id === 'personalizado' ? `Agora: Personalizado, ${VG.barText(now.mbar)} bar. ` : '';
+        const now = why || half ? null : VG.nivelDe(m);
+        const levels = VG.NIVEIS.map(n => ({ ...n, lines: [`${VG.barText(n.mbar)} bar`] }));
+        const current = now ? `Agora: ${VG.barText(m.limitMbar)} bar. ` : '';
         return this.groupPage({
-          group: 'volta', cls: 'volta-view niveis-view', dataCard: 'volta', title: card.viewTitle || card.title, gridCls: 'niveis-grid',
-          status: !why && !now ? ['idle', WHY.unread] : !why && !ph.text && !this.voltaRefused ? ['idle', 'Toque num nível: grava na hora.'] : status,
-          cards: `<p class="nivel-atual">${escapeHtml(custom)}Pressão do gás que faz o carro voltar para a gasolina.</p>
+          group: 'volta', cls: 'volta-view niveis-view', dataCard: 'volta', title: card.viewTitle || card.title, gridCls: 'niveis-grid dois',
+          status: !why && !half && !now ? ['idle', WHY.unread] : !why && !half && !ph.text && !this.voltaRefused ? ['idle', 'Toque num nível: grava na hora.'] : status,
+          cards: `<p class="nivel-atual">${escapeHtml(current + VG.PRESSAO_COMPARADA)}</p>
             ${toggle}
             ${this.levelButtons('data-volta-nivel', levels, now && now.id, off || busy || !now)}`,
           actions: undoBtn + fineBtn,

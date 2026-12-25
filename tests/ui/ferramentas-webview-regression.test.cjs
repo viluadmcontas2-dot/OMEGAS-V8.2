@@ -275,7 +275,7 @@ test('RED UX: textos explicam contexto, efeito e unidades sem supor conhecimento
   assert.match(pick('volta').line, /press.o do g.s.*gasolina/i);
   assert.doesNotMatch(pick('volta').line, /rota..es|giro alto|bomba/i);
   const fields = context.OmegasUi.AntiApagaoValores.FIELDS;
-  assert.ok(fields.filter(f => f.unit === 'rpm').length >= 1, 'limites de rotacao devem informar rpm');
+  assert.equal(fields[0].unit, 'giros', 'o limite de rotacao informa a unidade, em giros');
 });
 
 

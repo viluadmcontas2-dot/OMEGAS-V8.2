@@ -13,12 +13,13 @@
   const MIN = 200;          // DFM EditBassaPressioneMp: 0,2..2,0 bar, passo 0,005
   const MAX = 2000;
 
-  // Níveis simples (Tarefa 5): pressão do gás que faz voltar. Mais alta = volta mais cedo (manual do original, F4).
+  // Níveis simples (Tarefa 5): só dois. 1,25 bar é o valor lido neste carro (não há fonte de que seja de fábrica); 1,00 protege menos.
   const NIVEIS = [
-    { id: 'baixa', nome: 'Baixa', mbar: 1000, texto: 'Volta mais tarde' },
-    { id: 'media', nome: 'Média', mbar: 1250, texto: 'Meio-termo' },
-    { id: 'alta', nome: 'Alta', mbar: 1500, texto: 'Volta mais cedo' },
+    { id: 'cedo', nome: 'Volta mais cedo', mbar: 1250 },
+    { id: 'tarde', nome: 'Volta mais tarde, protege menos', mbar: 1000 },
   ];
+  /** Frase da auditoria: a tela não afirma qual pressão a central compara. */
+  const PRESSAO_COMPARADA = 'Compare com PRESS. dif. no topo. Segundo o manual, é ela que conta; neste carro ainda não foi confirmado.';
 
   const okValues = (e, n) => (e && e.state === 'OK' && Array.isArray(e.values) && e.values.length === n && e.values.every(Number.isInteger) ? e.values : null);
 
@@ -56,7 +57,7 @@
   // to petrol"); no carro do dono ainda sem prova física (volta-automatica-gasolina.md, "Ainda sem prova").
   const TEXT = {
     liga: { effect: 'Segundo o manual: desligado, com o gás no fim o motor falha até apagar.' },
-    pressao: { what: 'Pressão do gás abaixo da qual o carro volta à gasolina, com bip.',
+    pressao: { what: PRESSAO_COMPARADA,
       effect: 'Se aumentar: volta mais cedo, sobra gás. Se diminuir: usa mais gás, mas pode falhar antes.' },
     espera: { what: 'Quanto tempo a pressão fica baixa antes de voltar.',
       effect: 'Se aumentar: tolera quedas curtas. Se diminuir: volta mais rápido.' },
@@ -72,7 +73,7 @@
       `RIF_PRESS_DIFF · código 123 (0x7B) · mbar: ${m.rif ? m.rif.join(' ') : 'não lido'} (ponto 0 = limite; ponto 10 = referência)`,
       `COEFF_PRESS_DIFF · código 124 (0x7C) · ${m.coeff ? m.coeff.join(' ') : 'não lido'}`,
       'Mudar a pressão recalcula os 15 pontos como o ProgBase e grava 30 quadros 14 7B|7C 00 i lo hi soma, um a um, com leitura de volta.',
-      'A central compara a pressão do gás menos a do coletor (Press.diff.) com o limite: inferido das telas do original.',
+      PRESSAO_COMPARADA,
     ];
     return {
       id: 'volta', kind: 'volta', title: 'Volta para gasolina', viewTitle: 'Volta para gasolina',
@@ -105,9 +106,11 @@
     if (s.state === 'WRITING' || s.busy === true) return { phase: 'writing', text: 'Gravando e conferindo…' };
     if (s.state === 'DONE' && s.outcome === 'CONFIRMED') return { phase: 'done', text: 'Salvo e conferido na central ✓' };
     if (s.state === 'DONE' && s.outcome === 'NOTHING_TO_DO') return { phase: 'info', text: s.message || 'Já está assim na central.' };
+    if (s.state === 'DONE' && s.outcome === 'PARTIAL') return { phase: 'error', text: 'Gravou só uma parte. Toque em Desfazer para voltar ao que estava.' };
+    if (s.state === 'DONE' && (s.outcome === 'READBACK_FAILED' || s.outcome === 'READBACK_DIVERGED')) return { phase: 'error', text: s.message || 'Não sei como ficou na central.' };
     if (s.state === 'DONE' || s.state === 'ERROR') return { phase: 'error', text: 'Não gravou. ' + (s.message || 'Confira o cabo e tente de novo.') };
     return { phase: 'idle', text: '' };
   }
 
-  ns.VoltaGasolina = { NIVEIS, nivelDe, TEXT, read, card, barText, waitText, step, nextWait, sentence, saveRequest, phaseOf, OFF, TEMPO_MAX, MIN, MAX, STEP };
+  ns.VoltaGasolina = { PRESSAO_COMPARADA, NIVEIS, nivelDe, TEXT, read, card, barText, waitText, step, nextWait, sentence, saveRequest, phaseOf, OFF, TEMPO_MAX, MIN, MAX, STEP };
 })(typeof window !== 'undefined' ? window : globalThis);
