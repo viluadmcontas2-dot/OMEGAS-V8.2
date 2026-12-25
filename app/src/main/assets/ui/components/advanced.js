@@ -16,6 +16,11 @@
     nousb: 'Conecte a central.',
     unread: 'Aguardando a central.',
   };
+  // Título curto para a tela baixa: uma linha por cartão. O completo continua nas telas maiores e dentro da página.
+  const CURTO = { valores: 'Valores anti-apagão', troca: 'Troca para o gás', volta: 'Volta à gasolina', outras: 'Outras opções' };
+  // Mesmo corte de altura do CSS (styles-responsivo.css, bloco [Otto]).
+  const telaBaixa = () => typeof root.matchMedia === 'function' && root.matchMedia('(orientation: landscape) and (max-height: 479px)').matches;
+  const titleHtml = card => `<h3>${escapeHtml((telaBaixa() && CURTO[card.id]) || card.title)}</h3>`;
   const PENCIL = '<svg class="pencil" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zm17.7-10.2a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" fill="currentColor"/></svg>';
 
   class AdvancedPanel {
@@ -191,6 +196,7 @@
         if (Object.keys(changes).length) this.vals.ask('factory', changes, this.usb());
       } else if (t.matches('[data-volta-step], [data-volta-toggle], [data-volta-undo], [data-volta-nivel]')) { this.voltaTap(t); }
       else if (t.matches('[data-nivel]')) { this.levelTap(t.dataset.nivel); }
+      else if (t.matches('[data-adv-more]')) { document.getElementById('toolsPageNext')?.click(); }
       else if (t.matches('[data-adv-fine]')) { this.fine = !this.fine; this.resetDrafts(); }
       else if (t.matches('[data-adv-open-view]')) { this.view = t.dataset.advOpenView; this.setView(); }
       else if (t.matches('[data-adv-back-valores]')) { this.view = 'valores'; this.setView(); }
@@ -612,7 +618,7 @@
       }
       // Volta: a releitura da central chega pela ponte junto com o fim da gravação; relê aqui para a tela nunca mostrar o valor velho.
       if (this.view === 'volta') { this.loadData(); this.voltaSettle(); }
-      const signature = JSON.stringify([this.view, this.fine, this.data, this.usb(), this.hasBridge(), fv.phase, fv.message, vv.phase, vv.message, vv.undo, this.isValuesView() ? [this.drafts, this.infoTab] : null,
+      const signature = JSON.stringify([telaBaixa(), this.view, this.fine, this.data, this.usb(), this.hasBridge(), fv.phase, fv.message, vv.phase, vv.message, vv.undo, this.isValuesView() ? [this.drafts, this.infoTab] : null,
         this.view === 'volta' ? [this.voltaStatus(), this.voltaDrafts, this.voltaRefused] : null]);
       if (signature === this.signature && this.host.childElementCount) return;
       this.signature = signature;
@@ -686,7 +692,7 @@
       const action = card.on === null ? 'Conferir e ligar' : card.on ? 'Desligar anti-apagão' : 'Ligar anti-apagão';
       return `
         <article class="tool-tile${extra}" data-card="${card.id}" data-item="${card.id}" data-kind="switch" data-state="${state}" data-actionable="${!why && !busy}">
-          <h3>${escapeHtml(card.title)}</h3>
+          ${titleHtml(card)}
           <p class="tile-line${why && !failed ? ' reason' : ''}"${failed ? ' data-level="warn" role="status"' : ''}><span class="tile-full">${escapeHtml(line)}</span><span class="tile-compact">${escapeHtml(shortLine)}</span></p>
           ${extra && 'effect' in card ? this.effectHtml(card.effect) : ''}
           <button type="button" class="tool-switch" role="${card.on === null ? 'button' : 'switch'}" ${card.on === null ? '' : 'aria-checked="' + (card.on ? 'true' : 'false') + '"'} aria-label="${escapeHtml(action)}. Estado atual: ${escapeHtml(card.stateText)}" data-adv-switch ${why || busy ? 'disabled' : ''}>
@@ -708,7 +714,7 @@
         const said = vv && ['error', 'partial'].includes(vv.phase) && vv.message ? vv.message : '';
         return `
         <button type="button" class="tool-tile tool-open" data-card="${card.id}" data-adv-open="${card.id}" data-state="${card.on === null ? (card.stateText === '—' ? 'unknown' : 'neutral') : card.on ? 'on' : 'off'}">
-          <h3>${escapeHtml(card.title)}</h3>
+          ${titleHtml(card)}
           <p class="tile-line"${said ? ' data-level="warn" role="status"' : ''}><span class="tile-full">${escapeHtml(said || card.line)}</span><span class="tile-compact">${escapeHtml(said || card.shortLine || card.line)}</span></p>
           <span class="tile-state">${escapeHtml(card.stateText)}</span>
           <span class="tile-go">${go}</span>
@@ -722,11 +728,14 @@
       // 8º cartão (o lugar vazio da grade): as configurações que o app lê e ainda não muda, todas numa página.
       if (this.G && this.G.readCards('outras', this.data.params).length) tiles.push(`
         <button type="button" class="tool-tile tool-open" data-card="outras" data-adv-open="outras" data-state="neutral">
-          <h3>Outras configurações</h3>
+          ${titleHtml({ id: 'outras', title: 'Outras configurações' })}
           <p class="tile-line"><span class="tile-full">OBD, Start &amp; Stop, Landi Connect e mais: o que é cada um.</span><span class="tile-compact">OBD, Start &amp; Stop e mais.</span></p>
           <span class="tile-state">Só leitura</span>
           <span class="tile-go">Ver ›</span>
         </button>`);
+      // Tela baixa: o botão "Mais ferramentas" vira cartão da grade (o CSS mostra só ali; nas outras telas fica o botão).
+      // Com 8 funções ele vira uma coluna estreita, por isso o nome curto.
+      if (telaBaixa()) tiles.push(`<button type="button" class="tool-tile tool-open tool-more" data-card="mais" data-adv-more><h3>${tiles.length === 8 ? 'Mais' : 'Mais ferramentas'}</h3><span class="tile-state"></span></button>`);
       return tiles.join('');
     }
 
