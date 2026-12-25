@@ -175,7 +175,7 @@
       }
       if (saude.estado === 'sem_defeito' && saude.verificadas > 0) {
         const n = saude.verificadas;
-        return { level: 'ok', title: 'Nenhum defeito na leitura feita ao conectar', say: `Ela vigia ${n} ${n === 1 ? 'item' : 'itens'}.` };
+        return { level: 'ok', title: 'Nenhum defeito na leitura feita ao conectar', say: `A central vigia ${n} ${n === 1 ? 'item' : 'itens'}.` };
       }
       return { level: 'unknown', title: 'Ainda não sei', say: 'Deixe o cabo ligado, ligue o motor e espere a central responder.' };
     }

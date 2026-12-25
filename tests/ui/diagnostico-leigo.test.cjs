@@ -45,7 +45,7 @@ const cartoes = app => app.page.locator('.diag-summary .diag-sum-card');
 test('o topo diz o que o registro de defeitos diz, e só ele', { skip }, async () => {
   const app = await abrir([1280, 720]);
   try {
-    assert.match(await resposta(app), /^Nenhum defeito na leitura feita ao conectar\n+Ela vigia 7 itens\.$/);
+    assert.match(await resposta(app), /^Nenhum defeito na leitura feita ao conectar\n+A central vigia 7 itens\.$/);
     assert.equal(await cartoes(app).count(), 4);
     assert.match(await cartoes(app).first().innerText(), /^Defeitos guardados\s+Nenhum\s+Lido ao conectar$/i);
     const texto = await app.page.locator('.diag-summary').innerText();
