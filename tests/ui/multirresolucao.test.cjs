@@ -10,7 +10,7 @@ try { ({ chromium } = require('playwright')); } catch (e) {
 const root = process.env.OMEGAS_UI_TEST_ROOT || path.resolve(__dirname, '../..');
 const { fakeBridge } = require(path.join(root, 'tools/ci/_ponte_falsa.cjs'));
 const appURL = pathToFileURL(path.join(root, 'app/src/main/assets/ui/index.html')).href;
-const routes = ['autocal', 'refino', 'map', 'curve', 'tools'];
+const routes = ['autocal', 'refino', 'map', 'curve', 'diagnostico', 'tools'];
 const matrix = [
   // Device pixels are represented with CSS width/height × DPR; no physical phone is contacted.
   ['720×1180 retrato @2', 360, 590, 2, true],
@@ -32,7 +32,7 @@ const matrix = [
   ['1920×1080', 1920, 1080, 1, false],
 ];
 
-test('cinco abas, leituras ao vivo e ícones decorativos cabem em ' + matrix.length + ' combinações de tela e fonte', {
+test('seis abas, leituras ao vivo e ícones decorativos cabem em ' + matrix.length + ' combinações de tela e fonte', {
   skip: !chromium && 'Playwright não instalado',
   timeout: 120000,
 }, async () => {
@@ -102,9 +102,9 @@ test('cinco abas, leituras ao vivo e ícones decorativos cabem em ' + matrix.len
           assert.ok(stats.docOverflow <= 1, what + ' sem rolagem horizontal da página');
           assert.ok(stats.top >= 6, what + ' ao menos seis leituras inteiras no viewport (barra do topo agora tem também pressões e nível do gás): ' + stats.top);
           assert.ok(stats.buttons.every(b => b.fit && b.hit && b.label && b.width >= 40 &&
-            b.height >= (portrait ? 48 : compactLandscape ? 44 : 34)), what + ' cinco alvos inteiros e clicáveis ' + JSON.stringify(stats.buttons));
+            b.height >= (portrait ? 48 : compactLandscape ? 44 : 34)), what + ' seis alvos inteiros e clicáveis ' + JSON.stringify(stats.buttons));
           if (portrait || compactLandscape) assert.ok(stats.buttons.every(b => Math.abs(b.y - stats.buttons[0].y) < 2),
-            what + ' cinco abas na mesma linha');
+            what + ' seis abas na mesma linha');
           assert.ok(stats.buttons.every(b => b.icon), what + ' ícones presentes e dentro do viewport');
         }
         assert.deepEqual(errors, [], name + ' sem exceções JS');

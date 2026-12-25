@@ -20,13 +20,13 @@ test('RED: Ajuste local não monta botão de retorno para Aprendizado removido',
   } finally { await app.context.close(); }
 });
 
-test('cinco áreas principais e Sessões sem rota morta nem gravação por navegação', { skip }, async () => {
+test('seis áreas principais e Sessões sem rota morta nem gravação por navegação', { skip }, async () => {
   const app = await T.openApp(browser, { viewport: { width: 1280, height: 720 }, usb: true });
   const { page } = app;
   try {
     await page.evaluate(() => window.__bench.ecu.clearLog());
-    assert.equal(await page.locator('.side-nav button').count(), 5);
-    for (const route of ['autocal','refino','map','curve','tools','map','refino','autocal']) {
+    assert.equal(await page.locator('.side-nav button').count(), 6);
+    for (const route of ['autocal','refino','map','curve','diagnostico','tools','map','refino','autocal']) {
       await T.route(app, route);
       assert.equal(await page.locator('.screen.active').count(), 1, 'tela duplicada ou vazia ao abrir '+route);
       const visible = await page.locator('.screen.active').getAttribute('data-screen');

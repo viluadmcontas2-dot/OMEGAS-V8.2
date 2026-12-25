@@ -150,6 +150,10 @@
     }
 
     const status = state.status || {};
+    // Sem cabo: um cartão só no lugar dos vazios (AutoCal tem o próprio aviso). Some sozinho quando o status muda.
+    const card = byId('noCableCard');
+    const hideCard = !(status.usbConnected === false && !state.demo && ['refino', 'map', 'curve'].includes(state.route));
+    if (card && card.hidden !== hideCard) card.hidden = hideCard;
     // Combustível só com leitura recente da ECU (o status chega a cada 1 s em todas as abas): sem cabo ou sem quadro novo
     // há mais de 2,5 s mostra "—", nunca o último. O quadro rápido só vale nas abas que o recebem.
     const telemetryAge = Number(status.directTelemetryAgeMs);
@@ -492,6 +496,15 @@
       } else {
         scheduler.stop();
       }
+    });
+
+    // "Salvo" só com a confirmação da ponte (evento omegas-export); o toque em exportar apaga o aviso anterior.
+    document.addEventListener('click', event => {
+      if (event.target.closest?.('[data-export-session], [data-export-summary]')) setText('sessExportStatus', '');
+    }, true);
+    root.addEventListener('omegas-export', event => {
+      const { ok, name, error } = event.detail || {};
+      setText('sessExportStatus', ok === true ? (name ? `Salvo em ${name}` : 'Salvo') : `Não foi salvo${error ? `: ${error}` : ''}`);
     });
 
     root.addEventListener('omegas-refresh', () => {

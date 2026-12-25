@@ -177,6 +177,16 @@
       prepare.disabled = true;
       prepare.addEventListener('click', () => this.prepareMapSuggestion());
       toolbar.appendChild(prepare);
+      const faixas = document.createElement('button');
+      faixas.id = 'mapRpmBinsButton';
+      faixas.type = 'button';
+      faixas.className = 'quiet-button';
+      faixas.textContent = 'Faixas de giro';
+      faixas.addEventListener('click', () => {
+        const card = document.getElementById('rpmBinsCard');
+        if (card) card.open = !card.open;
+      });
+      toolbar.appendChild(faixas);
       const table = document.createElement('div');
       table.id = 'mapEquivalence';
       table.hidden = true;
@@ -259,6 +269,20 @@
         input.value = String((finite(input.value) || 0) + Number(button.dataset.mapNudge || 0));
         this.applyAdjustment();
       }));
+      // Atalho = o mesmo rascunho percentual do ajuste fino; nada é gravado aqui. Sobre o valor lido, então repetir não acumula.
+      document.querySelectorAll('[data-map-shortcut]').forEach(button => button.addEventListener('click', () => {
+        const mode = document.getElementById('mapAdjustmentMode');
+        const input = document.getElementById('mapAdjustmentValue');
+        if (!mode || !input || this.root?.classList.contains('is-writing')) return;
+        mode.value = 'percent';
+        input.value = button.dataset.mapShortcut;
+        this.applyAdjustment();
+      }));
+      document.getElementById('mapFineToggle')?.addEventListener('click', event => {
+        const fine = !!this.root?.querySelector('.map-editor-panel')?.classList.toggle('show-fine');
+        event.currentTarget.setAttribute('aria-pressed', String(fine));
+        event.currentTarget.textContent = fine ? 'Voltar aos atalhos' : 'Ajuste fino';
+      });
       document.getElementById('mapFromCurve')?.addEventListener('click', () => this.startCurveToMap());
       document.getElementById('mapFinishCurve')?.addEventListener('click', () => this.runCurveStage());
       document.getElementById('mapReviewButton')?.addEventListener('click', () => this.writePrepared());
@@ -703,8 +727,29 @@
         const snapshot = this.editor.snapshot();
         text('mapActiveCell', `${fmt(snapshot.axes.petrolBins[activeRow], 1)} ms · ${fmt(snapshot.axes.rpmBins[activeColumn], 0)} RPM`);
       }
+      this.renderShortcuts(count, changes);
       this.renderCurveStage();
       this.store.patch({ map: { ...this.store.get().map, selection: count, review: this.review } });
+    }
+
+    /** Antes → depois do rascunho (menor–maior das células que mudam). */
+    renderShortcuts(count, changes) {
+      document.querySelectorAll('[data-map-shortcut]').forEach(button => { button.disabled = count === 0; });
+      let message = 'Toque nas células do mapa e depois em um atalho.';
+      if (count && changes) {
+        const items = this.editor.buildReview().items;
+        const range = key => {
+          const values = items.map(item => item[key]);
+          const low = Math.min(...values);
+          const high = Math.max(...values);
+          return low === high ? String(low) : `${low} a ${high}`;
+        };
+        message = `Antes → depois: ${range('current')} → ${range('target')}. Ainda não gravado.`;
+      } else if (count) {
+        const tried = finite(document.getElementById('mapAdjustmentValue')?.value);
+        message = tried ? 'Já está no limite: nada muda.' : 'Escolha quanto mudar.';
+      }
+      text('mapShortcutSummary', message);
     }
 
     renderLiveContext(context) {

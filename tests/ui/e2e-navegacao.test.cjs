@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const T = require('./helpers/browser.cjs');
 
 const skip = T.skipReason() || false;
-const ROTAS = [['autocal', 'AutoCal'], ['refino', 'Refino'], ['map', 'Mapa K'], ['curve', 'Curva K'], ['tools', 'Ferramentas']];
+const ROTAS = [['autocal', 'AutoCal'], ['refino', 'Refino'], ['map', 'Mapa K'], ['curve', 'Curva K'], ['diagnostico', 'Diagnóstico'], ['tools', 'Ferramentas']];
 // Alvo: multimídia do carro em PAISAGEM (dono, 2026-10-18): 1280x720 canônico, 1024x600 e 800x480. Retrato de celular não é alvo.
 const VPS = { '1280x720': { width: 1280, height: 720 }, '1024x600': { width: 1024, height: 600 }, '800x480': { width: 800, height: 480 } };
 let browser;
@@ -111,7 +111,7 @@ for (const [nome, vp] of Object.entries(VPS)) {
       assert.deepEqual(app.problems.requests, [], 'recursos que falharam');
       const total = Object.values(layout).flat();
       t.diagnostic(`problemas de layout @${nome}: ${total.length} ` + JSON.stringify(Object.fromEntries(Object.entries(layout).map(([k, v]) => [k, v.length]))));
-      // As cinco áreas principais, Sessões e Ferramentas cabem nas três resoluções de multimídia.
+      // As seis áreas principais, Sessões e Ferramentas cabem nas três resoluções de multimídia.
       const duras = Object.keys(layout);
       assert.deepEqual(Object.fromEntries(duras.map(k => [k, layout[k]])), Object.fromEntries(duras.map(k => [k, []])), 'sem rolagem nem corte nas telas duras');
       app.layoutTotal = total.length;

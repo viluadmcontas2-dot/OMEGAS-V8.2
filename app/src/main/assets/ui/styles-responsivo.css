@@ -506,7 +506,7 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
     gap: 3px;
   }
   .app-shell .side-nav button {
-    min-height: 42px;
+    min-height: 44px;
     padding: 2px 2px;
     gap: 2px;
   }
@@ -956,4 +956,78 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
+}
+
+
+/* ===== Bloco da Lia (telas e primeiro uso) ===== */
+.screen-host { position: relative; }
+.no-cable-card { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; background: #070a0f; text-align: left; }
+.no-cable-card[hidden] { display: none; }
+.no-cable-card h2 { margin: 0; font-size: 22px; text-align: center; }
+.no-cable-card ol { margin: 0; padding-left: 22px; font-size: 16px; line-height: 1.6; }
+.no-cable-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+.sess-export-status { margin: 0 8px; flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+
+.map-shortcuts { display: grid; grid-template-columns: auto repeat(3, minmax(44px, 1fr)); gap: 4px; align-items: center; flex: none; }
+.map-shortcuts span { font-size: 12px; font-weight: 700; }
+.map-shortcuts button { min-height: 44px; min-width: 44px; padding: 0 2px; font-size: 13px; border-radius: 9px; }
+.map-shortcuts button:disabled { opacity: .45; }
+.map-shortcut-summary { margin: 0; font-size: 12px; line-height: 1.25; flex: none; }
+#mapFineToggle { display: none; }
+/* Faixas de giro fechadas não ocupam lugar: abrem pelo botão da barra do mapa. */
+.map-screen .rpm-bins-card:not([open]) { display: none; }
+
+@media (orientation: landscape) and (max-height: 820px) {
+  .screen.map-screen.active { padding: 4px 8px; gap: 4px; display: flex; flex-direction: column; overflow: hidden; }
+  .map-screen .page-intro { min-height: 0; margin: 0; padding: 0; gap: 8px; flex: none; flex-wrap: nowrap; align-items: center; }
+  .map-screen .page-intro small, .map-screen .map-live-condition span { display: none; }
+  .map-screen .page-intro h2 { margin: 0; font-size: 16px; line-height: 1.1; }
+  .map-screen .page-intro p { margin: 0; font-size: 11px; line-height: 1.2; }
+  .map-screen .source-status { min-height: 28px; padding: 0 8px; font-size: 11px; }
+  .map-screen .map-workspace { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: minmax(0, 1fr); gap: 6px; }
+  .map-screen .map-surface { padding: 4px; min-height: 0; }
+  .map-screen .surface-toolbar { height: auto; padding: 0 0 2px; }
+  .map-screen .surface-toolbar > div { display: flex; flex-wrap: nowrap; gap: 3px; width: 100%; }
+  .map-screen .surface-toolbar button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 3px; font-size: 10px; line-height: 1.1; }
+  .map-screen .surface-toolbar button[hidden] { display: none; }
+  #mapGrid.map-grid-host { flex: 1; min-height: 0; overflow: hidden; }
+  #mapGrid .map-k-grid-with-axes { width: 100%; min-width: 0; height: 100%; grid-template-columns: 50px repeat(12, minmax(0, 1fr)); grid-template-rows: 18px repeat(12, minmax(0, 1fr)); gap: 1px; }
+  #mapGrid .map-axis-corner, #mapGrid .map-ms-header { position: static; box-shadow: none; }
+  #mapGrid .map-axis-header, #mapGrid .map-axis-corner { padding: 0 !important; }
+  #mapGrid .map-axis-corner small { display: none; }
+  #mapGrid .map-axis-corner b { margin: 0; font-size: 7px; line-height: 1; white-space: normal; }
+  #mapGrid .map-axis-header b { margin: 0; font-size: 10px !important; line-height: 1 !important; }
+  #mapGrid .map-k-cell { padding: 0 !important; min-height: 0; }
+  #mapGrid .map-k-cell b { margin: 0; font-size: 11px !important; line-height: 1 !important; }
+  #mapGrid .technical-row-note { display: none; }
+  .map-screen .map-editor-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 4px; padding: 5px 7px; min-height: 0; overflow: hidden; }
+  .map-screen .map-editor-panel > * { grid-column: 1 / -1; margin: 0; }
+  .map-screen .editor-heading small { display: none; }
+  .map-screen .editor-heading h3 { margin: 0; font-size: 15px; }
+  .map-screen .map-editor-panel > .field-label { grid-column: auto; gap: 1px; font-size: 11px; }
+  .map-screen .map-editor-panel .field-label input, .map-screen .map-editor-panel .field-label select { height: 40px; min-height: 40px; padding: 0 6px; font-size: 13px; }
+  .map-screen .map-editor-panel .kbd-pencil { min-width: 32px; min-height: 40px; }
+  .map-screen .map-editor-panel .nudge-row button { min-height: 44px; }
+  .map-screen .map-editor-panel > .safety-copy { display: none; }
+  .map-screen .map-editor-panel > #mapReviewButton { min-height: 44px; font-size: 13px; }
+}
+/* Tela muito baixa: os atalhos e o "ajuste fino" se revezam no mesmo espaço. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .map-screen .page-intro { display: none; }
+  .map-screen .map-workspace { grid-template-columns: minmax(0, 1fr) 206px; }
+  .map-screen .map-editor-panel > .editor-heading { display: none; }
+  .map-screen .map-editor-panel > #mapFineToggle { display: block; min-height: 44px; }
+  .map-screen .map-editor-panel:not(.show-fine) > :is(.field-label, .nudge-row) { display: none; }
+  .map-screen .map-editor-panel.show-fine > :is(.map-shortcuts, .map-shortcut-summary) { display: none; }
+  #mapGrid .map-k-grid-with-axes { grid-template-columns: 42px repeat(12, minmax(0, 1fr)); grid-template-rows: 14px repeat(12, minmax(0, 1fr)); }
+  #mapGrid .map-axis-header b, #mapGrid .map-k-cell b { font-size: 9px !important; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .map-screen .map-editor-panel > .field-label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .map-screen .map-editor-panel > .field-label { position: relative; }
+}
+/* Seis abas em tela baixa: o nome inteiro cabe mesmo com a fonte do sistema maior. */
+@media (orientation: landscape) and (max-width: 900px) {
+  .app-shell .side-rail .side-nav button span { font-size: min(0.85rem, 1.7vw); }
 }

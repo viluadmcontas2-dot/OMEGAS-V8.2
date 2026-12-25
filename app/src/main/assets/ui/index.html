@@ -45,7 +45,7 @@
         <button type="button" data-route="refino"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/><path d="M8 4v6m7-1v6m-5-1v6"/></svg><span>Refino</span></button>
         <button type="button" data-route="map"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M4 15h16M9 4v16m6-16v16"/></svg><span>Ajuste local</span></button>
         <button type="button" data-route="curve"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16M7 16l4-5 4 2 5-7"/><circle cx="11" cy="11" r="1"/><circle cx="15" cy="13" r="1"/></svg><span>Ajuste global</span></button>
-        <button type="button" data-route="diagnostico"><span class="nav-icon nav-emoji" aria-hidden="true">🩺</span><span>Diagnóstico</span></button>
+        <button type="button" data-route="diagnostico"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg><span>Diagnóstico</span></button>
         <button type="button" data-route="tools"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 7a4 4 0 0 0-5 5l-5 5a1.5 1.5 0 0 0 2 2l5-5a4 4 0 0 0 5-5l-2 2-2-2 2-2Z"/></svg><span>Ferramentas</span></button>
       </nav>
 
@@ -83,6 +83,12 @@
             </section>
             <aside class="inspector-panel map-editor-panel">
               <div class="editor-heading"><div><small>SELEÇÃO</small><h3 id="mapSelectionCount">0 selecionadas</h3></div><span id="mapActiveCell">Toque em uma célula</span></div>
+              <div class="map-shortcuts" role="group" aria-label="Atalhos de gás">
+                <span>Menos gás</span><button type="button" data-map-shortcut="-2" disabled>Pouco</button><button type="button" data-map-shortcut="-4" disabled>Médio</button><button type="button" data-map-shortcut="-6" disabled>Muito</button>
+                <span>Mais gás</span><button type="button" data-map-shortcut="2" disabled>Pouco</button><button type="button" data-map-shortcut="4" disabled>Médio</button><button type="button" data-map-shortcut="6" disabled>Muito</button>
+              </div>
+              <p id="mapShortcutSummary" class="map-shortcut-summary" role="status">Toque nas células do mapa e depois em um atalho.</p>
+              <button id="mapFineToggle" type="button" class="quiet-button" aria-pressed="false">Ajuste fino</button>
               <label class="field-label"><span>Como ajustar</span><select id="mapAdjustmentMode"><option value="percent">Percentual</option><option value="delta">Somar valor</option><option value="target">Definir valor</option></select></label>
               <label class="field-label"><span>Valor</span><input id="mapAdjustmentValue" type="number" inputmode="none" data-kbd="decimal" step="1" value="0"><button type="button" class="kbd-pencil" data-kbd-open aria-label="Digitar o valor">✎</button></label>
               <div class="nudge-row"><button type="button" data-map-nudge="-5">−5</button><button type="button" data-map-nudge="-1">−1</button><button type="button" data-map-nudge="1">+1</button><button type="button" data-map-nudge="5">+5</button></div>
@@ -153,7 +159,7 @@
         </section>
 
         <section id="sessionsScreen" class="screen sessions-screen" data-screen="sessions" aria-labelledby="sessionsTitle">
-          <div class="page-intro"><div><small>GRAVAÇÕES DA VIAGEM</small><h2 id="sessionsTitle">Sessões</h2></div><button type="button" class="secondary tool-back" data-session-back><span aria-hidden="true">‹</span> Ferramentas</button></div>
+          <div class="page-intro"><div><small>GRAVAÇÕES DA VIAGEM</small><h2 id="sessionsTitle">Sessões</h2></div><p id="sessExportStatus" class="sess-export-status" role="status"></p><button type="button" class="secondary tool-back" data-session-back><span aria-hidden="true">‹</span> Ferramentas</button></div>
           <div id="sessionsHost" class="sessions-host"></div>
         </section>
 
@@ -168,6 +174,11 @@
           </div>
           <div id="toolsLayer" class="tool-layer" hidden></div>
         </section>
+        <div id="noCableCard" class="no-cable-card" role="status" hidden>
+          <h2>Conecte o cabo da central</h2>
+          <ol><li>Ligue o cabo USB da multimídia na central do gás.</li><li>Ligue a ignição.</li><li>Se o Android perguntar, toque em Permitir.</li></ol>
+          <p>A tela volta sozinha quando a central responder.</p>
+        </div>
       </main>
     </section>
 
