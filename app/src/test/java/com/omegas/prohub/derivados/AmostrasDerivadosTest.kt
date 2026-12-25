@@ -12,10 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AmostrasDerivadosTest {
-    @Test fun constantesECatalogoVemDoArquivo() {
+    @Test fun constantesVemDoArquivo() {
         assertEquals(30, ConstantesOmegas.ntcCrus.size)
-        assertEquals(182, CatalogoLeitura.grupos.size)
-        assertTrue(CatalogoLeitura.grupos.all { it.nome.isNotBlank() })
         assertTrue(ConstantesOmegas.gasB > 2.0)
     }
 

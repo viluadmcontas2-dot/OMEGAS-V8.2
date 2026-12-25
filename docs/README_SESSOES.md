@@ -12,10 +12,10 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
   - `README_SESSOES.md` — este documento.
 - `/storage/emulated/0/Download/Omegas/mudancas/changelog.jsonl` — histórico de alterações lidas nos parâmetros da central.
 - `/storage/emulated/0/Download/Omegas/modelos/` — estados persistidos dos modelos online (RLS + holdout + Page-Hinkley, Welford de gasolina, gerador de equivalência, regimes de correlação cruzada).
-- `/storage/emulated/0/Download/Omegas/patches/` — patches de equivalência exportados (`patch_equivalencia_<data>.md` e `.json`).
+- `/storage/emulated/0/Download/Omegas/patches/` — correções sugeridas exportadas (`correcao_sugerida_<data>.md` e `.json`).
 - `/storage/emulated/0/Download/Omegas/aprendizado/gasoline_baseline.json` — cópia da linha de base da gasolina aprendida por Welford.
 - `/storage/emulated/0/Omegas/importado_android_data/` — cópia única (não destrutiva) do que existia em `Android/data/<pacote>/files/`.
-- `/storage/emulated/0/Estudo do GNV/omegas_inbox/<sessao>/` — pacote copiado ao tocar em "Pedir análise ao Antigravity" (sem rede).
+- `/storage/emulated/0/Estudo do GNV/omegas_inbox/<sessao>/` — pacote copiado ao tocar em "Pedir análise" (sem rede).
 
 ## 2. Colunas de `telemetria.csv`
 - Tempo: `wall_ms` (Unix epoch ms), `elapsed_ms` (`SystemClock.elapsedRealtime()` ms — mesmo relógio para MP48 e OBD).

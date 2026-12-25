@@ -18,7 +18,7 @@ import java.io.OutputStreamWriter
  * Armazenamento público durável independente da instalação do app:
  * - Pasta principal: `/storage/emulated/0/Download/Omegas/<sessao>/`
  * - Importação única (sem apagar origem): `/storage/emulated/0/Omegas/importado_android_data/`
- * - Pacote Antigravity (offline): `/storage/emulated/0/Estudo do GNV/omegas_inbox/<sessao>/`
+ * - Pacote para análise (offline): `/storage/emulated/0/Estudo do GNV/omegas_inbox/<sessao>/`
  *
  * Usa `MANAGE_EXTERNAL_STORAGE` quando autorizado; se não estiver autorizado no Android 10+,
  * grava em MediaStore `Download/Omegas/...` e mantém cópia espelho local até a permissão ser dada.
@@ -31,7 +31,7 @@ class ExternalSessionStorage(
     companion object {
         const val PUBLIC_OMEGAS_SUBDIR = "Omegas"
         const val PUBLIC_IMPORT_ROOT = "Omegas/importado_android_data"
-        const val ANTIGRAVITY_INBOX_REL = "Estudo do GNV/omegas_inbox"
+        const val INBOX_REL = "Estudo do GNV/omegas_inbox"
 
         /**
          * Usa `application/octet-stream` para o MediaStore preservar exatamente a extensão (`.jsonl`, `.csv`, `.md`, `.json`)
@@ -157,7 +157,7 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
 - `/storage/emulated/0/Download/Omegas/modelos/` — estados persistidos dos modelos online (RLS + holdout + Page-Hinkley, Welford de gasolina, regimes de correlação cruzada).
 - `/storage/emulated/0/Download/Omegas/aprendizado/gasoline_baseline.json` — cópia da linha de base da gasolina aprendida por Welford.
 - `/storage/emulated/0/Omegas/importado_android_data/` — cópia única (não destrutiva) do que existia em `Android/data/<pacote>/files/`.
-- `/storage/emulated/0/Estudo do GNV/omegas_inbox/<sessao>/` — pacote copiado ao tocar em "Pedir análise ao Antigravity" (sem rede).
+- `/storage/emulated/0/Estudo do GNV/omegas_inbox/<sessao>/` — pacote copiado ao tocar em "Pedir análise" (sem rede).
 
 ## 2. Colunas de `telemetria.csv`
 - Tempo: `wall_ms` (Unix epoch ms), `elapsed_ms` (`SystemClock.elapsedRealtime()` ms — mesmo relógio para MP48 e OBD).
@@ -509,7 +509,7 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
     }
 
     /**
-     * Botão "Pedir análise ao Antigravity": copia o pacote da sessão atual (ou mais recente),
+     * Botão de pedir análise: copia o pacote da sessão atual (ou mais recente),
      * changelog e linha de base para `/storage/emulated/0/Estudo do GNV/omegas_inbox/<sessao>/`.
      * 100% offline: sem rede, sem LLM no app.
      */
@@ -522,7 +522,7 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
         } catch (_: Exception) {
             File("/storage/emulated/0")
         }
-        val inboxBase = File(extRoot, ANTIGRAVITY_INBOX_REL)
+        val inboxBase = File(extRoot, INBOX_REL)
         val root = effectiveRoot()
         val sessionDir = activeSessionDir?.takeIf { it.isDirectory }
             ?: root.listFiles { f -> f.isDirectory && f.name.startsWith("sessao_") }
@@ -573,8 +573,8 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
 
     @Synchronized
     fun exportEquivalencePatch(patchJson: JSONObject, patchMarkdown: String, stamp: String): JSONObject {
-        val mdName = "patch_equivalencia_${stamp}.md"
-        val jsonName = "patch_equivalencia_${stamp}.json"
+        val mdName = "correcao_sugerida_${stamp}.md"
+        val jsonName = "correcao_sugerida_${stamp}.json"
         val dir = patchesDir()
         val mdFile = File(dir, mdName)
         val jsonFile = File(dir, jsonName)
@@ -592,7 +592,7 @@ Todos os arquivos abaixo são produzidos em modo **SOMENTE LEITURA** (nenhum com
                 .put("mdName", mdName)
                 .put("jsonName", jsonName)
         } catch (e: Exception) {
-            JSONObject().put("ok", false).put("error", e.message ?: "Falha ao exportar patch")
+            JSONObject().put("ok", false).put("error", e.message ?: "Falha ao exportar a correção sugerida")
         }
     }
 

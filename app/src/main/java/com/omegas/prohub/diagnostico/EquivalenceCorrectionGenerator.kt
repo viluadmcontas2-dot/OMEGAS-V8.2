@@ -1061,7 +1061,7 @@ class EquivalenceCorrectionGenerator(
 
     fun renderPatchMarkdown(report: JSONObject): String {
         val sb = StringBuilder()
-        sb.append("# Patch de Equivalência (Pares Casados Sem Mínimos — Somente Sugestão)\n\n")
+        sb.append("# Correção sugerida (Pares Casados Sem Mínimos — Somente Sugestão)\n\n")
         sb.append("- Regime: `${report.optString("regimeId")}`\n")
         sb.append("- Limite por passo: ±${report.optDouble("maxStepPct", 5.0)}%\n")
         val rem = if (report.has("meanAbsRemainingPct") && !report.isNull("meanAbsRemainingPct")) {
