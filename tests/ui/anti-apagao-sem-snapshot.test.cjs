@@ -94,6 +94,7 @@ test('RED: digitar 1550 sem snapshot grava após leitura direta, sem mudar os ou
   try {
     const { page } = app;
     await T.tap(page, '[data-adv-open="valores"]');
+    if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
     await T.pump(page, 2);
     const input = page.locator('#advField0');
     assert.equal(await input.isDisabled(), false,
@@ -119,6 +120,7 @@ test('RED: sem snapshot, abrir Valores relê ANTI_STALLO diretamente e libera os
   try {
     const { page } = app;
     await T.tap(page, '[data-adv-open="valores"]');
+    if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
     await T.pump(page, 12);
     assert.equal(await page.locator('#advField0').inputValue(), '1.600',
       'a tela precisa obter o valor real por uma leitura exclusiva de ANTI_STALLO');

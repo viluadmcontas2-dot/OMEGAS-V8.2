@@ -169,6 +169,7 @@ test('cartão com defeito exibe aviso sem exigir toque e preserva os outros', { 
       window.__bench.deliver();
     });
     await T.tap(app.page, '[data-adv-open="valores"]');
+    if (await app.page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(app.page, '#toolAdvanced [data-adv-fine]'); await T.pump(app.page, 2); }   // os números finos ficam em "Ajuste fino"
     await T.tap(app.page, '[data-adv-back]');
     assert.match(await app.page.locator('#toolAdvanced [data-card="corte"]').innerText(), /Leitura indisponível/);
     assert.equal(await app.page.locator('[data-adv-retry], [data-tools-retry]').count(), 0);
@@ -392,6 +393,7 @@ test('RED: ler Ferramentas nao precisa de confirmacao e nao consulta sua ponte e
     assert.ok(before >= 1, 'ao entrar deve ler os dados da central sem toque em atualizar');
     for (const id of ['troca', 'corte', 'injetores', 'volta']) {
       await T.tap(page, '[data-adv-open="' + id + '"]');
+      if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
       await T.pump(page, 2);
       assert.equal(await page.locator('.read-view').count(), 1, id + ' abriu uma confirmacao, nao uma leitura');
       assert.equal(await page.locator('#toolsLayer .tool-layer-card:visible').count(), 0,

@@ -32,7 +32,7 @@
       tipUp: 'Toque em + (soma 5 por toque). Se o carro piorar, toque em Desfazer.',
       tipDown: 'Toque em − (tira 5 por toque). Se o carro piorar, toque em Desfazer.' },
     { index: 2, tab: 'Espera do gás', short: 'Espera para sair do gás.',
-      what: 'Segundo o programa original: espera para sair do gás. Em milissegundos.',
+      what: 'Segundo o programa original: espera para sair do gás. Em milissegundos',
       effect: null, label: 'Espera para sair do gás', unit: 'ms', min: 0, max: 10000, factory: 1500, step: 100,
       help: 'Segundo o programa original: espera para sair do gás. Vale em milissegundos: 1.500 = 1,5 s. Os efeitos no carro não foram confirmados. Fábrica: 1.500.',
       tipUp: 'Toque em + (soma 100 por toque). Se o carro piorar, toque em Desfazer.',
@@ -60,10 +60,23 @@
   // <SUGESTAO:FIM>
   const DASH = '—';
 
+  // Níveis simples (Tarefa 5): só o campo 0 muda. Números de docs/progbase/bins/limiares-em-movimento.md (registros deste carro:
+  // 20 apagões em movimento; "à toa" = quedas comuns por hora que passariam pelo limiar). Não provam que o apagão é evitado.
+  const NIVEIS = [
+    { id: 'baixa', nome: 'Baixa', valor: 1400, viu: 15, aToa: 152 },
+    { id: 'media', nome: 'Média', valor: 1600, viu: 19, aToa: 187 },   // valor de fábrica
+    { id: 'alta', nome: 'Alta', valor: 1800, viu: 20, aToa: 222 },
+  ];
+
   function isU16(v) { return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 0xFFFF; }
   function valuesOf(entry) {
     return entry && entry.state === 'OK' && Array.isArray(entry.values) && entry.values.length === COUNT && entry.values.every(isU16)
       ? entry.values.slice() : null;
+  }
+  /** null = desconhecido; fora dos três = "Personalizado". */
+  function nivelDe(values) {
+    if (!Array.isArray(values) || !isU16(values[0])) return null;
+    return NIVEIS.find(n => n.valor === values[0]) || { id: 'personalizado', nome: 'Personalizado', valor: values[0] };
   }
   function num(v) { return v === null || v === undefined || Number.isNaN(v) ? DASH : String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function hexBytes(bytes) { return bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' '); }
@@ -301,7 +314,7 @@
   }
 
   ns.AntiApagaoValores = {
-    ADDRESS, FIELDS, SLOTS, FACTORY, SUGESTAO, suggestionChanges, COUNT, TEXT, valuesOf, parseInput, validate, plan, verifyReadback, factoryChanges, frameFor, hex: hexBytes, partialText,
+    ADDRESS, NIVEIS, nivelDe, FIELDS, SLOTS, FACTORY, SUGESTAO, suggestionChanges, COUNT, TEXT, valuesOf, parseInput, validate, plan, verifyReadback, factoryChanges, frameFor, hex: hexBytes, partialText,
     secondsText, farFromFactory, range, num, createValuesFlow,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

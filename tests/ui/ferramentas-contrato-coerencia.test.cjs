@@ -142,6 +142,7 @@ async function antiSwitch(page, viewport, state) {
 async function valuesView(page, viewport, state) {
   const where = `${viewport.width}x${viewport.height} ${state} valores`;
   await T.tap(page, '[data-adv-open="valores"]');
+  if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
   await T.pump(page, 4);
   await inside(page, '#toolAdvanced .values-view', viewport, where);
   const status = await text(page, '#toolAdvanced .vv-status');
@@ -165,6 +166,7 @@ async function readCards(page, viewport, state) {
   for (const id of LEITURA) {
     const where = `${viewport.width}x${viewport.height} ${state} ${id}`;
     await T.tap(page, `[data-adv-open="${id}"]`);
+    if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
     await T.pump(page, 2);
     await inside(page, '#toolAdvanced .read-view', viewport, where);
     const rows = await page.locator('#toolAdvanced .read-view .grp-card .grp-val').allInnerTexts();

@@ -84,6 +84,7 @@ test('tocar em + durante a gravação do interruptor espera a primeira terminar 
     });
     await T.tap(page, '[data-adv-switch] .sw-track');
     await T.tap(page, '[data-adv-open="valores"]').catch(() => {});
+    if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
     const mais = '[data-field="0"] [data-adv-step="0:1"]:not([disabled])';
     if (await page.locator(mais).count()) await T.tap(page, mais);
     await T.pump(page, 40, { data: true });

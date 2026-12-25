@@ -24,6 +24,7 @@ for (const [nome, vp] of Object.entries({ '1280x720': { width: 1280, height: 720
       assert.doesNotMatch(await tile.innerText(), /rota|bomba/i);
       await page.evaluate(() => window.__bench.ecu.clearLog());
       await T.tap(page, '[data-adv-open="volta"]');
+      if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
       await T.pump(page, 3);
       const view = page.locator('#toolAdvanced .volta-view');
       assert.match(await view.innerText(), /Se a pressão do gás cair abaixo de 1,25 bar, o carro volta sozinho para a gasolina\./);

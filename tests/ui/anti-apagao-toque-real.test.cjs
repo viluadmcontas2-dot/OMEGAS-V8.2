@@ -92,6 +92,7 @@ test('o anti-apagão mostra os cinco campos como controles numéricos, sem confu
     await T.route(app, 'tools');
     await T.tap(page, '[data-adv-open="valores"]');
     await T.pump(page, 3);
+    await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2);   // os números finos ficam em "Ajuste fino"
     const inputs = page.locator('#toolAdvanced input[data-adv-field]');
     assert.deepEqual(await inputs.evaluateAll(nodes => nodes.map(input => input.dataset.advField)), ['0', '1', '2', '3', '4']);
     for (let i = 0; i < 5; i++) {

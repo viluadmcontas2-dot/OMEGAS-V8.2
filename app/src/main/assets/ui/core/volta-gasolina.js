@@ -13,6 +13,13 @@
   const MIN = 200;          // DFM EditBassaPressioneMp: 0,2..2,0 bar, passo 0,005
   const MAX = 2000;
 
+  // Níveis simples (Tarefa 5): pressão do gás que faz voltar. Mais alta = volta mais cedo (manual do original, F4).
+  const NIVEIS = [
+    { id: 'baixa', nome: 'Baixa', mbar: 1000, texto: 'Volta mais tarde' },
+    { id: 'media', nome: 'Média', mbar: 1250, texto: 'Meio-termo' },
+    { id: 'alta', nome: 'Alta', mbar: 1500, texto: 'Volta mais cedo' },
+  ];
+
   const okValues = (e, n) => (e && e.state === 'OK' && Array.isArray(e.values) && e.values.length === n && e.values.every(Number.isInteger) ? e.values : null);
 
   function read(params) {
@@ -29,6 +36,10 @@
   function barText(mbar) {
     if (!Number.isFinite(mbar)) return DASH;
     return (snap(mbar) / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  }
+  function nivelDe(m) {
+    if (!m || !Number.isFinite(m.limitMbar)) return null;
+    return NIVEIS.find(n => n.mbar === snap(m.limitMbar)) || { id: 'personalizado', nome: 'Personalizado', mbar: m.limitMbar };
   }
   const waitText = s => (s === null || s === undefined || s === OFF ? DASH : s === 0 ? 'Na hora' : `${s} s`);
   const step = (mbar, dir) => Math.max(MIN, Math.min(MAX, snap(mbar) + dir * STEP));
@@ -98,5 +109,5 @@
     return { phase: 'idle', text: '' };
   }
 
-  ns.VoltaGasolina = { TEXT, read, card, barText, waitText, step, nextWait, sentence, saveRequest, phaseOf, OFF, TEMPO_MAX, MIN, MAX, STEP };
+  ns.VoltaGasolina = { NIVEIS, nivelDe, TEXT, read, card, barText, waitText, step, nextWait, sentence, saveRequest, phaseOf, OFF, TEMPO_MAX, MIN, MAX, STEP };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -65,6 +65,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
         for (const g of GROUPS) {
           const where = `${g.open} @${name} ${central}`;
           await T.tap(page, `#toolAdvanced [data-adv-open="${g.open}"]`); await T.pump(page, 3);
+          if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
           const m = await measure(page);
           assert.ok(m, `${where}: abriu a página de grupo`);
           assert.equal(m.views, 1, `${where}: uma página só`);
@@ -130,6 +131,7 @@ for (const [name, vp] of Object.entries({ '1280x720': VIEWPORTS['1280x720'], '80
       });
       // anti-apagão: + na rotação máxima grava na hora e diz "Gravado e conferido"
       await T.tap(page, '#toolAdvanced [data-adv-open="valores"]'); await T.pump(page, 3);
+      if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
       await page.evaluate(() => window.__bench.ecu.clearLog());
       await T.tap(page, '#toolAdvanced [data-adv-step="0:1"]'); await T.pump(page, 4);
       let calls = await page.evaluate(() => window.__calls.splice(0));
@@ -143,6 +145,7 @@ for (const [name, vp] of Object.entries({ '1280x720': VIEWPORTS['1280x720'], '80
 
       // volta: + na espera grava na hora (quadro exato do original) e confere
       await T.tap(page, '#toolAdvanced [data-adv-open="volta"]'); await T.pump(page, 3);
+      if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
       await page.evaluate(() => window.__bench.ecu.clearLog());
       await T.tap(page, '#toolAdvanced [data-volta-step="segundos:1"]'); await T.pump(page, 4);
       calls = await page.evaluate(() => window.__calls.splice(0));

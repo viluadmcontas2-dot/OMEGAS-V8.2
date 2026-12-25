@@ -80,6 +80,7 @@ async function percorrerFerramentasESessoes(app) {
   await page.evaluate(() => window.__bench.setFault('nak', false));
   // valores: erro de digitação, botões − / +, dicas, gravado
   await T.tap(page, '[data-adv-open="valores"]'); await T.pump(page, 3);
+  await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2);   // os números finos ficam em "Ajuste fino"
   await colher('valores: como funciona e dicas');
   await T.tap(page, '[data-adv-open-view="info"]'); await T.pump(page, 2);
   for (const aba of ['como', 'f0', 'carro', 'nao']) { await T.tap(page, `[data-adv-info-tab="${aba}"]`); await T.pump(page, 1); await colher('valores: caminho completo e extras'); }

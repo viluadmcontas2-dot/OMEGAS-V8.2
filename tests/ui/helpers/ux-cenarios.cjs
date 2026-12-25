@@ -32,6 +32,8 @@ async function abrirValores(app) {
   await abrirMotor(app);
   await T.tap(app.page, '[data-adv-open="valores"]');
   await T.pump(app.page, 3);
+  await T.tap(app.page, '[data-adv-fine]');   // os 5 números ficam em "Ajuste fino"
+  await T.pump(app.page, 2);
 }
 /** Todos os 5 ajustes ficam expostos na mesma tela (cada um no seu card): não há mais navegação até o campo. */
 async function irParaCampo() {}

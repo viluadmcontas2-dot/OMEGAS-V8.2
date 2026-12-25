@@ -34,6 +34,7 @@
       this.view = 'home';        // 'home' | 'valores' (grupo anti-apagão) | 'info' | 'volta' | 'troca' | 'lenta' | 'outras'
       this.data = { read: false, params: {} };
       this.drafts = {};          // índice -> texto digitado
+      this.fine = false;         // "Ajuste fino" aberto: os números finos; fechado: Baixa / Média / Alta
       this.signature = '';
       this.extraIndex = 1;
       this.saveAgain = false;
@@ -91,7 +92,7 @@
       if (state.route !== 'tools' || usb === false) this.saveAgain = false;   // toque enfileirado não sobrevive a sair da aba nem a cabo solto
       if (state.route !== 'tools') {
         this.directReadRequested = false;
-        if (this.view !== 'home') { this.view = 'home'; this.signature = ''; this.setView(); }
+        if (this.view !== 'home') { this.view = 'home'; this.fine = false; this.signature = ''; this.setView(); }
         return;
       }
       if (usb === false) this.directReadRequested = false;
@@ -188,7 +189,9 @@
         const changes = this.V.factoryChanges(current);
         this.flag.cancel(); this.drafts = {};
         if (Object.keys(changes).length) this.vals.ask('factory', changes, this.usb());
-      } else if (t.matches('[data-volta-step], [data-volta-toggle], [data-volta-undo]')) { this.voltaTap(t); }
+      } else if (t.matches('[data-volta-step], [data-volta-toggle], [data-volta-undo], [data-volta-nivel]')) { this.voltaTap(t); }
+      else if (t.matches('[data-nivel]')) { this.levelTap(t.dataset.nivel); }
+      else if (t.matches('[data-adv-fine]')) { this.fine = !this.fine; this.resetDrafts(); }
       else if (t.matches('[data-adv-open-view]')) { this.view = t.dataset.advOpenView; this.setView(); }
       else if (t.matches('[data-adv-back-valores]')) { this.view = 'valores'; this.setView(); }
       else if (t.matches('[data-adv-use-suggestion]')) {
@@ -199,6 +202,7 @@
       else if (t.matches('[data-adv-info-tab]')) { this.infoTab = t.dataset.advInfoTab; }
       else if (t.matches('[data-adv-open]')) {
         this.view = (this.G && this.G.groupOf(t.dataset.advOpen)) || t.dataset.advOpen;
+        this.fine = false;
         if (this.view === 'volta') { this.voltaDrafts = {}; this.voltaRefused = ''; this.voltaReadAsked = false; this.voltaAgain = false; this.voltaSent = false; this.loadData(); }
         if (this.view === 'valores') {
           this.resetDrafts();
@@ -212,7 +216,7 @@
         }
         this.setView();
       }
-      else if (t.matches('[data-adv-back]')) { this.view = 'home'; this.setView(); }
+      else if (t.matches('[data-adv-back]')) { this.view = 'home'; this.fine = false; this.setView(); }
       this.signature = '';
       this.render();
     }
@@ -253,6 +257,18 @@
       this.vals.dismiss();
       this.flag.cancel();
       this.vals.ask('edit', p.changes, this.usb());
+    }
+
+    /** Um toque num nível = a ordem. Só o campo 0, pelo mesmo caminho do − / + (ler, gravar, reler, Desfazer). */
+    levelTap(id) {
+      const level = this.V.NIVEIS.find(n => n.id === id);
+      const values = this.valuesNow();
+      if (!level || !values || this.reason('values') || values[0] === level.valor) return;
+      if (['preparing', 'writing'].includes(this.vals.view().phase) || this.flagBusy()) return;
+      this.vals.dismiss();
+      this.flag.cancel();
+      this.drafts = {};
+      this.vals.ask('level', { 0: level.valor }, this.usb());
     }
 
     isValuesView() { return this.view === 'valores' || this.view === 'info'; }
@@ -308,7 +324,7 @@
       });
       // Enquanto o teclado está aberto, o cartão não é reconstruído.
       // Ainda assim, a confirmação real da ECU precisa aparecer imediatamente.
-      const status = this.host.querySelector('.vv-status');
+      const status = this.fine && this.host.querySelector('.vv-status');   // nos níveis a frase é a do renderNiveis
       if (status) {
         const { level, text } = this.valuesStatus();
         if (status.dataset.level !== level) status.dataset.level = level;
@@ -596,7 +612,7 @@
       }
       // Volta: a releitura da central chega pela ponte junto com o fim da gravação; relê aqui para a tela nunca mostrar o valor velho.
       if (this.view === 'volta') { this.loadData(); this.voltaSettle(); }
-      const signature = JSON.stringify([this.view, this.data, this.usb(), this.hasBridge(), fv.phase, fv.message, vv.phase, vv.message, vv.undo, this.isValuesView() ? [this.drafts, this.infoTab] : null,
+      const signature = JSON.stringify([this.view, this.fine, this.data, this.usb(), this.hasBridge(), fv.phase, fv.message, vv.phase, vv.message, vv.undo, this.isValuesView() ? [this.drafts, this.infoTab] : null,
         this.view === 'volta' ? [this.voltaStatus(), this.voltaDrafts, this.voltaRefused] : null]);
       if (signature === this.signature && this.host.childElementCount) return;
       this.signature = signature;
@@ -612,12 +628,12 @@
           cards = this.M.build({}); // Degrada apenas a leitura, nunca escreve nem presume desligado.
           usingUnknown = true;
         }
-        if (sameView && this.view === 'valores' && this.patchValuesView(cards)) {
+        if (sameView && this.fine && this.view === 'valores' && this.patchValuesView(cards)) {
           this.restoreScroll(savedScroll);
           if (usingUnknown || this.cardFailed) this.signature = '';
           return;
         }
-        if (sameView && this.view === 'volta' && this.VG && this.patchVoltaView(cards.find(c => c.id === 'volta'))) {
+        if (sameView && this.fine && this.view === 'volta' && this.VG && this.patchVoltaView(cards.find(c => c.id === 'volta'))) {
           this.restoreScroll(savedScroll);
           if (usingUnknown || this.cardFailed) this.signature = '';
           return;
@@ -791,6 +807,7 @@
 
     /** Grupo Anti-apagão: o interruptor + os 5 ajustes + a última viagem, tudo numa página. − / + gravam na hora. */
     renderValues(cards) {
+      if (!this.fine) return this.renderNiveis(cards);
       const values = this.valuesNow();
       const why = this.reason('values');
       const undo = this.vals.view().undo;
@@ -816,7 +833,36 @@
             </aside>`,
         actions: `<button type="button" class="secondary" data-adv-factory ${why || !values || values.every((v, i) => v === this.V.FACTORY[i]) ? 'disabled' : ''}>Restaurar fábrica</button>
             ${undo.available ? '<button type="button" class="secondary" data-adv-undo-values>Desfazer</button>' : ''}
-            <button type="button" class="secondary" data-adv-open-view="info">Como funciona</button>`,
+            <button type="button" class="secondary" data-adv-open-view="info">Como funciona</button>
+            <button type="button" class="secondary" data-adv-fine>Voltar aos níveis</button>`,
+      });
+    }
+
+    /** Três botões grandes. Só o nível confirmado pela central fica marcado; desconhecido não marca nada. */
+    levelButtons(attr, levels, current, off) {
+      return levels.map(n => `<button type="button" class="nivel" ${attr}="${n.id}" aria-pressed="${current === n.id}" ${off ? 'disabled' : ''}>
+          <b>${escapeHtml(n.nome)}</b>${n.lines.map(l => `<span>${escapeHtml(l)}</span>`).join('')}</button>`).join('');
+    }
+
+    /** Anti-apagão simples: o interruptor + Baixa / Média / Alta (rotação máxima para agir). */
+    renderNiveis(cards) {
+      const why = this.reason('values');
+      const values = why ? null : this.valuesNow();
+      const vv = this.vals.view();
+      const now = this.V.nivelDe(values);
+      const [level, saved] = this.saveStatus();
+      const status = why ? ['idle', why] : !values ? ['idle', WHY.unread] : [level, level === 'idle' ? 'Toque num nível: grava na hora.' : saved];
+      const off = !values || ['preparing', 'writing'].includes(vv.phase) || this.flagBusy();
+      const levels = this.V.NIVEIS.map(n => ({ ...n, lines: [`${this.V.num(n.valor)} giros`, `viu ${n.viu} de 20 apagões`, `à toa: ${n.aToa} por hora`] }));
+      const custom = now && now.id === 'personalizado' ? `Agora: Personalizado, ${this.V.num(now.valor)} giros. ` : '';
+      const anti = (cards || []).find(c => c.id === 'anti');
+      return this.groupPage({
+        group: 'valores', cls: 'niveis-view', dataCard: 'valores', title: 'Anti-apagão', status, gridCls: 'niveis-grid',
+        cards: `<p class="nivel-atual">${escapeHtml(custom)}Age abaixo destes giros. Nos registros deste carro; não garante que evita o apagão.</p>
+          ${anti ? this.switchCardHtml(anti, ' grp-card grp-switch') : ''}
+          ${this.levelButtons('data-nivel', levels, now && now.id, off)}`,
+        actions: `${vv.undo.available ? '<button type="button" class="secondary" data-adv-undo-values>Desfazer</button>' : ''}
+          <button type="button" class="secondary" data-adv-fine>Ajuste fino</button>`,
       });
     }
 
@@ -890,12 +936,22 @@
     voltaTap(t) {
       this.voltaRefused = '';
       if (t.matches('[data-volta-step]')) { this.voltaStep(t.dataset.voltaStep); return; }
+      if (t.matches('[data-volta-nivel]')) { this.voltaLevel(t.dataset.voltaNivel); return; }
       this.voltaDrafts = {};
       this.voltaAgain = false;
       if (t.matches('[data-volta-toggle]')) {
         const m = this.VG.read(this.data.params);
         this.voltaSend({ acao: m.on ? 'desligar' : 'ligar' });
       } else if (t.matches('[data-volta-undo]')) this.voltaSend({ acao: 'desfazer' });
+    }
+
+    voltaLevel(id) {
+      const level = this.VG.NIVEIS.find(n => n.id === id);
+      const m = this.VG.read(this.data.params);
+      const now = this.VG.nivelDe(m);
+      if (!level || !now || now.id === level.id || this.voltaStatus().busy === true) return;
+      this.voltaDrafts = { mbar: level.mbar };
+      this.voltaFlush();
     }
 
     /** − / + da volta: um toque = a ordem (sem "Salvar"). Toques durante uma gravação somam e vão em seguida (por evento, sem relógio). */
@@ -971,9 +1027,7 @@
       const tech = card.tech.concat((st.notProven || []).map(x => 'Ainda sem prova: ' + x)).map(t => `<li>${escapeHtml(t)}</li>`).join('');
       const extra = this.G ? this.G.readCards('volta', this.data.params).map(c => this.readCardHtml(c)).join('') : '';
       const waitOff = off || m.on !== true || !Number.isInteger(wait);
-      return this.groupPage({
-        group: 'volta', cls: 'read-view volta-view', dataCard: 'volta', title: card.viewTitle || card.title, status,
-        cards: `
+      const toggle = `
           <article class="tool-tile grp-card grp-switch" data-item="volta-liga" data-kind="switch" data-state="${m.on === null ? 'unknown' : m.on ? 'on' : 'off'}">
             <h3>Volta sozinha para a gasolina</h3>
             <p class="grp-hint volta-say">${escapeHtml(m.on === null && !why ? 'Aguardando a central.' : VG.sentence(m, mbar))}</p>
@@ -981,7 +1035,25 @@
             <button type="button" class="tool-switch" role="${m.on === null ? 'button' : 'switch'}" ${m.on === null ? '' : `aria-checked="${m.on}"`} aria-label="${escapeHtml(action)}" data-volta-toggle ${off || busy || m.on === null ? 'disabled' : ''}>
               <span class="sw-track" aria-hidden="true"><i></i></span><span class="sw-caption"><b>${escapeHtml(card.stateText)}</b><small>${escapeHtml(action)}</small></span>
             </button>
-          </article>
+          </article>`;
+      const undoBtn = st.undo && st.undo.available && !busy ? '<button type="button" class="secondary" data-volta-undo>Desfazer</button>' : '';
+      const fineBtn = `<button type="button" class="secondary" data-adv-fine>${this.fine ? 'Voltar aos níveis' : 'Ajuste fino'}</button>`;
+      if (!this.fine) {
+        const now = why ? null : VG.nivelDe(m);
+        const levels = VG.NIVEIS.map(n => ({ ...n, lines: [`${VG.barText(n.mbar)} bar`, n.texto] }));
+        const custom = now && now.id === 'personalizado' ? `Agora: Personalizado, ${VG.barText(now.mbar)} bar. ` : '';
+        return this.groupPage({
+          group: 'volta', cls: 'volta-view niveis-view', dataCard: 'volta', title: card.viewTitle || card.title, gridCls: 'niveis-grid',
+          status: !why && !now ? ['idle', WHY.unread] : !why && !ph.text && !this.voltaRefused ? ['idle', 'Toque num nível: grava na hora.'] : status,
+          cards: `<p class="nivel-atual">${escapeHtml(custom)}Pressão do gás que faz o carro voltar para a gasolina.</p>
+            ${toggle}
+            ${this.levelButtons('data-volta-nivel', levels, now && now.id, off || busy || !now)}`,
+          actions: undoBtn + fineBtn,
+        });
+      }
+      return this.groupPage({
+        group: 'volta', cls: 'read-view volta-view', dataCard: 'volta', title: card.viewTitle || card.title, status,
+        cards: `${toggle}
           ${this.stepperHtml({ item: 'volta-mbar', label: 'Pressão do gás que faz voltar', value: mbar === null ? '—' : VG.barText(mbar), unit: 'bar', call: 'mbar', minus: '0,05', plus: '0,05',
             offMinus: off || mbar === null || mbar <= VG.MIN, offPlus: off || mbar === null || mbar >= VG.MAX, hint: `De ${VG.barText(VG.MIN)} a ${VG.barText(VG.MAX)} bar.`,
             what: VG.TEXT.pressao.what, effect: VG.TEXT.pressao.effect })}
@@ -990,7 +1062,7 @@
             what: VG.TEXT.espera.what, effect: VG.TEXT.espera.effect })}
           ${extra}
           <details class="tool-tech grp-tech"><summary>Ver detalhes técnicos</summary><ul>${tech}</ul></details>`,
-        actions: st.undo && st.undo.available && !busy ? '<button type="button" class="secondary" data-volta-undo>Desfazer</button>' : '',
+        actions: undoBtn + fineBtn,
       });
     }
 

@@ -683,3 +683,28 @@
 .diag-conf-baixa { background: #3a1d22; color: #ff9ca8; border: 1px solid #6a313a; }
 
 
+
+/* ---------- [Otto] Ajuste simples: Baixa / Média / Alta (anti-apagão e volta para gasolina) ---------- */
+#toolAdvanced .grp-grid.niveis-grid { grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); grid-auto-rows: auto; align-content: stretch; gap: 8px; overflow: hidden; }
+#toolAdvanced .niveis-grid .nivel-atual { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 1.2; color: var(--muted); }
+#toolAdvanced .niveis-grid > .grp-card { min-height: 0; overflow: hidden; justify-content: space-between; }
+#toolAdvanced .niveis-grid .nivel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 0; padding: 6px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; line-height: 1.15; text-align: center; cursor: pointer; }
+#toolAdvanced .niveis-grid .nivel b { font-size: 26px; }
+#toolAdvanced .niveis-grid .nivel[aria-pressed="true"] { border-color: var(--ok); background: #13392a; }
+#toolAdvanced .niveis-grid .nivel:disabled { opacity: .45; }
+/* "Ajuste fino": os cartões finos rolam na grade sem um cobrir o outro. */
+#toolAdvanced .grp-grid.vv-grid { grid-auto-rows: max-content; grid-template-rows: none; }
+@media (max-height: 520px) {
+  #toolAdvanced .niveis-view { gap: 4px; }
+  #toolAdvanced .niveis-view .grp-head .tool-back, #toolAdvanced .niveis-view .grp-actions button { min-height: 44px; }
+  #toolAdvanced .niveis-view .grp-head h3 { font-size: 18px; }
+  #toolAdvanced .niveis-grid { gap: 4px; }
+  #toolAdvanced .niveis-grid .nivel-atual, #toolAdvanced .niveis-grid .nivel { font-size: 15px; }
+  #toolAdvanced .niveis-grid .nivel { gap: 0; padding: 2px 4px; }
+  #toolAdvanced .niveis-grid .nivel b { font-size: 19px; }
+  #toolAdvanced .niveis-grid > .grp-card { padding: 4px 6px; gap: 2px; }
+  #toolAdvanced .niveis-grid > .grp-card :is(h3) { font-size: 15px; }
+  #toolAdvanced .niveis-grid > .grp-card .tool-switch { min-height: 48px; }
+  #toolAdvanced .grp-grid.niveis-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #toolAdvanced .niveis-grid > .grp-card p:is(.tile-line, .grp-hint, .grp-effect) { display: none; }
+}

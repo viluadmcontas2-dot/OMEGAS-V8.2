@@ -73,6 +73,7 @@ for (const [nome, vp] of Object.entries(VPS)) {
 
       // ---- os 5 números
       await T.tap(page, '[data-adv-open="valores"]'); await T.pump(page, 3);
+      if (await page.locator('#toolAdvanced [data-adv-fine]').count()) { await T.tap(page, '#toolAdvanced [data-adv-fine]'); await T.pump(page, 2); }   // os números finos ficam em "Ajuste fino"
       await foto('5-valores-do-anti-apagao');
       await U.digitar(app, 0, '7000');
       assert.match(await U.text(page, '[data-field="0"] .num-error'), /Use um valor de 0 a 6\.000/);
