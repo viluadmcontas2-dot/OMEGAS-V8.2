@@ -17,10 +17,31 @@
     </article>`;
   }
 
-  function html(live) {
+  // Sem o argumento, usa o que a ponte já tem (advanced.js chama só com a telemetria). Nunca pede leitura.
+  function lidos() {
+    try { return JSON.parse(root.OmegasAutoCal.getAdvancedParams()).params || {}; } catch (_) { return {}; }
+  }
+
+  // A tela se redesenha sozinha: lembra se a pessoa abriu a seção para não fechar na cara dela.
+  let aberta = false;
+  root.document?.addEventListener('toggle', ev => {
+    if (ev.target.classList?.contains('derivado-nomes')) aberta = ev.target.open;
+  }, true);
+
+  function informa(params) {
+    const nomes = Object.keys(params);
+    if (!nomes.length) return '';
+    const linhas = nomes.map(nome => {
+      const p = params[nome];
+      const valor = p && p.state === 'OK' && Array.isArray(p.values) && p.values.length ? p.values.join(', ') : TRACO;
+      return `<li><b>${escapeHtml(nome)}</b> <span>${escapeHtml(valor)}</span></li>`;
+    }).join('');
+    return `<details class="derivado-nomes"${aberta ? ' open' : ''}><summary>Tudo que a central informa</summary><ul>${linhas}</ul></details>`;
+  }
+
+  function html(live, params) {
     const painel = live && live.painel;
     const itens = painel && Array.isArray(painel.itens) ? painel.itens : [];
-    const catalogo = ns.CatalogoLeitura || [];
     const linhas = itens.length
       ? itens.map(it => item(it.rotulo, it.valor, it.unidade, it.status, it.detalhe)).join('')
       : [
@@ -31,13 +52,11 @@
           item('Sugestão de ajuste', TRACO, '', 'ABERTO', 'Só aparece na tela. Nada é gravado.'),
           item('Leitura 0x0164', TRACO, '', 'ABERTO', 'A central recusa esta leitura.'),
         ].join('');
-    const nomes = catalogo.slice(0, 40).map(g => `<li><b>${escapeHtml(g.nome)}</b> <span>${escapeHtml(g.addr)}</span></li>`).join('');
-    const resto = catalogo.length > 40 ? `<p class="derivado-detalhe">E mais ${catalogo.length - 40} nomes. O valor fica ${TRACO} até a leitura.</p>` : '';
     return `<section class="painel-derivado" aria-label="Contas da viagem">
       <h4>Contas da viagem</h4>
       <p class="derivado-aviso">Só leitura. Desconhecido fica ${TRACO}.</p>
       <div class="derivado-grade">${linhas}</div>
-      <details class="derivado-nomes"><summary>${catalogo.length || 182} leituras com nome</summary><ul>${nomes}</ul>${resto}</details>
+      ${informa(params || lidos())}
     </section>`;
   }
 
