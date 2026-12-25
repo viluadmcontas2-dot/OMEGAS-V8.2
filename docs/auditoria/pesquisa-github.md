@@ -12,7 +12,7 @@ Caminhos curtos: `…/` = `app/src/main/java/com/omegas/prohub/`.
 | 2 | Anotar em arquivo **antes** de gravar; ao reconectar, avisar | **ADOTAR** |
 | 3 | Teste que derruba o cabo no meio do lote (Curva K e Mapa K) | **ADOTAR** |
 | 4 | Mover arquivos: conferir o conteúdo, não só o tamanho; decidir o teste vermelho | **ADOTAR** |
-| 5 | USB: ignorar o erro atrasado da porta que já foi fechada | **ADOTAR** |
+| 5 | USB: reabrir a porta muda mais de uma vez e ignorar o erro da porta velha | **ADOTAR** |
 | 6 | Primeiro uso: ensinar "usar sempre este app" no aviso do USB | **ADOTAR** |
 | 7 | Testes: o formato das respostas do Kotlin vira arquivo que o teste JS lê | **ADAPTAR** |
 | 8 | Defeitos: um bloco fixo por defeito, sem inventar causa nem gravidade | **ADAPTAR** |
@@ -68,7 +68,18 @@ Caminhos curtos: `…/` = `app/src/main/java/com/omegas/prohub/`.
 **Custo.** Pequeno.
 **Teste.** Destino com mesmo tamanho e conteúdo diferente → a origem continua existindo.
 
-## 5. USB: erro atrasado da porta velha — ADOTAR (inferido, não reproduzido)
+## 5. USB: reconexão automática — ADOTAR
+
+### 5a. Porta aberta e muda: o app só tenta reabrir uma vez
+
+**O que já existe (bom).** Com 5 falhas de handshake, o app reabre a porta (`…/ecu/NativeRuntimeManager.kt:459-462` → `…/service/TelemetryForegroundService.kt:991-1011`). Não reabre durante gravação.
+**Falha.** É **uma vez só**, até chegar um quadro válido (`…Service.kt:1003`, `:1513`). Se essa tentativa não resolver, nada mais reabre: o núcleo para com 40 falhas (`…/ecu/ResponseDrivenEcuEngine.kt:638-641`) e os reinícios usam a mesma porta.
+**Quem faz.** XCSoar reabre USB calado, repetindo: [Config.cpp#L90-L94](https://github.com/XCSoar/XCSoar/blob/1a8c7dde66fb198fbe8dd044deefd10e8eac5067/src/Device/Config.cpp#L90-L94) e [Descriptor.cpp#L642-L660](https://github.com/XCSoar/XCSoar/blob/1a8c7dde66fb198fbe8dd044deefd10e8eac5067/src/Device/Descriptor.cpp#L642-L660) ([PR #3440](https://github.com/XCSoar/XCSoar/pull/3440), de 22/11/2026). Licença GPL-2.0-ou-posterior: copiar **só a ideia**.
+**Fazer.** Até 3 reaberturas, em 5, 10 e 20 falhas. Por **contagem**, não relógio (mesmo estilo de `EngineRestartBudget`, `…/service/ServiceEventPolicy.kt:47`). Quadro válido devolve o saldo.
+**Teste.** 5 falhas → reabre; 6 a 9 → não; 10 → reabre; 40 → no máximo 3; gravação ocupada → nenhuma.
+**Não verificado.** Que uma segunda reabertura resolva no carro.
+
+### 5b. Erro atrasado da porta velha (inferido, não reproduzido)
 
 **Problema.** Na versão 3.8.1, a leitura chama `onRunError` mesmo quando fomos nós que fechamos a porta ([SerialInputOutputManager.java#L187-L222](https://github.com/mik3y/usb-serial-for-android/blob/v3.8.1/usbSerialForAndroid/src/main/java/com/hoho/android/usbserial/util/SerialInputOutputManager.java#L187-L222), MIT). Nosso `onRunError` (`…/usb/UsbSerialManager.kt:482-485`) não sabe de qual porta veio. Ao reabrir com a porta aberta (mudar ajuste da serial, `:314-317`), o erro da porta velha pode chegar depois e derrubar a **nova** (`:487-498`).
 Nas issues, o mantenedor pergunta exatamente isso: o leitor antigo terminou antes de criar o novo? ([#396](https://github.com/mik3y/usb-serial-for-android/issues/396)).
@@ -77,6 +88,16 @@ Nas issues, o mantenedor pergunta exatamente isso: o leitor antigo terminou ante
 **Relação com o PR #213.** Ele trata cabo recolocado e permissão, não este caso. Atenção: a base já tem uma vigilância (`UsbSerialManager.kt:137-169`) e o #213 reescreve o mesmo trecho; vai haver conflito. `UsbSerialManager` está fora do alcance das tarefas atuais: decidir dentro do #213.
 **Custo.** Pequeno.
 **Teste.** Política pura: erro de um leitor que não é o atual → nenhuma ação.
+
+### 5c. O resto da reconexão: o que copiar e o que não
+
+| Caso | Projeto aberto | Nós | Fazer |
+|---|---|---|---|
+| Cabo recolocado | XCSoar pede permissão no aviso de "conectado" ([UsbSerialHelper.java#L278-L285](https://github.com/XCSoar/XCSoar/blob/1a8c7dde66fb198fbe8dd044deefd10e8eac5067/android/src/UsbSerialHelper.java#L278-L285)) | Já fazemos (`UsbSerialManager.kt:113-121`, `:224-243`) | Só o PR #213 |
+| Android não avisa | [QGroundControl](https://github.com/mavlink/qgroundcontrol/blob/master/android/src/org/mavlink/qgroundcontrol/serial/QGCUsbSerialAndroidHost.java) usa os avisos do Android (vi só parte; licença não conferida). SimpleUsbTerminal não religa sozinho | Temos vigia de 2 s (`:143-169`); o contador de 5 falhas zera em `:205` | O PR #213 já resolve |
+| Espera entre tentativas | XCSoar: 30 s | 3 s, uma vez (`:581-587`) | Nada: a vigia cobre |
+| Cai no meio da escrita | SimpleUsbTerminal (MIT) **reenvia o resto** ([TerminalFragment.java](https://github.com/kai-morich/SimpleUsbTerminal/blob/master/app/src/main/java/de/kai_morich/simple_usb_terminal/TerminalFragment.java), `sendAgain`) | A transação falha e não reenvia (`UsbSerialManager.kt`, `protocolTransaction`) | **Nunca copiar.** Na central: reler, não reenviar |
+| Biblioteca | [#232](https://github.com/mik3y/usb-serial-for-android/issues/232): travas com CP2102 após várias aberturas, em versão antiga (2020) | 3.8.1 | Limitar o número de reaberturas (5a) |
 
 ## 6. "Usar sempre este app" no aviso do USB — ADOTAR
 
@@ -159,3 +180,4 @@ Não verificado: o fwupd não mostrou, nos arquivos que abri, o que faz nesse ca
 - Itens 1, 2 e 5: **não reproduzidos**. Não compilei nem rodei testes Kotlin nesta sessão; a falha da linha 95 vem do registro do CI.
 - Se a central MP48 tem CRC ou checksum de tabela: não sei. Nenhuma recomendação depende disso.
 - Licenças do OBDex: lidas só na página do projeto.
+- Reconexão: a biblioteca 3.8.1 roda a leitura num executor de **uma** linha. Se o leitor velho não sair ao fechar a porta, o novo nunca começa. Não testei se isso acontece.
