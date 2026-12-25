@@ -39,7 +39,6 @@ class UsbSerialManager(
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private val reconnectExecutor = Executors.newSingleThreadScheduledExecutor()
     private var reconnectTask: ScheduledFuture<*>? = null
-    private var recoveryTask: ScheduledFuture<*>? = null
     private var attachWatchTask: ScheduledFuture<*>? = null
     private var port: UsbSerialPort? = null
     private var ioManager: SerialInputOutputManager? = null
@@ -54,12 +53,6 @@ class UsbSerialManager(
         private set
 
     @Volatile var connected = false
-        private set
-    @Volatile var recovering = false
-        private set
-    @Volatile var recoveryAttempts = 0
-        private set
-    @Volatile var lastRecoveryReason = ""
         private set
     @Volatile var permissionPending = false
         private set
@@ -106,7 +99,7 @@ class UsbSerialManager(
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     val detached = intent.usbDevice()
-                    if (detached != null && OmegasUsbIdentity.matches(detached.vendorId, detached.productId)) permissionRequest.cableLeft()
+                    if (detached != null && OmegasUsbIdentity.matches(detached.vendorId, detached.productId)) permissionRequest.cableLeft(detached.deviceName)
                     if (detached != null && detached.deviceName == permissionDeniedDeviceName) permissionDeniedDeviceName = ""
                     val detachedIsActive = detached != null && (
                         detached.deviceName == activeDeviceName ||
@@ -158,7 +151,7 @@ class UsbSerialManager(
 
     @Synchronized
     private fun attachWatchTick() {
-        if (manualDisconnect || !settings.autoReconnectUsb || recovering) return
+        if (manualDisconnect || !settings.autoReconnectUsb) return
         if (connected) {
             if (activeDeviceName.isNotBlank() && activeOmegasDevice() == null) {
                 log.add("WARN", "USB", "Interface OMEGAS sumiu sem aviso de remoção; liberando porta e aguardando retorno")
@@ -176,7 +169,7 @@ class UsbSerialManager(
         )
         if (action == UsbWatchAction.FORGET) {
             logOnce.reset()
-            permissionRequest.cableLeft()
+            permissionRequest.cableLeft(null)
         }
         if (action == UsbWatchAction.FORGET && (permissionPending || permissionDeniedDeviceName.isNotBlank())) {
             permissionPending = false
@@ -223,10 +216,6 @@ class UsbSerialManager(
     fun connect(requestedDeviceName: String? = null, allowPermissionRetry: Boolean = false): Boolean {
         manualDisconnect = false
         ensureAttachWatch()
-        recoveryTask?.cancel(false)
-        recoveryTask = null
-        recovering = false
-        recoveryAttempts = 0
         reconnectTask?.cancel(false)
         if (connected && (requestedDeviceName.isNullOrBlank() || requestedDeviceName == activeDeviceName)) return true
         val candidates = usbManager.deviceList.values.filter(::isOmegasDevice).sortedBy { it.deviceId }
@@ -286,9 +275,6 @@ class UsbSerialManager(
             activeDeviceName = device.deviceName
             deviceLabel = "${device.vendorId}:${device.productId} • ${driver.javaClass.simpleName}"
             connected = true
-            recovering = false
-            recoveryAttempts = 0
-            lastRecoveryReason = ""
             connectionSessionId = sessionCounter.incrementAndGet()
             permissionPending = false
             permissionDeniedDeviceName = ""
@@ -336,7 +322,6 @@ class UsbSerialManager(
         attachWatchTask?.cancel(false)
         attachWatchTask = null
         reconnectTask?.cancel(false)
-        recoveryTask?.cancel(false)
         hardDisconnect(scheduleReconnect = false, reason = "MANUAL")
         log.add("INFO", "USB", "Desconexão manual")
     }
@@ -350,11 +335,7 @@ class UsbSerialManager(
 
     @Synchronized
     private fun hardDisconnect(scheduleReconnect: Boolean, reason: String) {
-        recoveryTask?.cancel(false)
-        recoveryTask = null
-        recovering = false
-        recoveryAttempts = 0
-        lastRecoveryReason = reason
+        if (connected) log.add("INFO", "USB", "Porta OMEGAS liberada • $reason")
         disconnectInternal(scheduleReconnect = scheduleReconnect)
     }
 
@@ -362,7 +343,6 @@ class UsbSerialManager(
     private fun disconnectInternal(scheduleReconnect: Boolean, notify: Boolean = true) {
         closePortOnly()
         connected = false
-        recovering = false
         permissionPending = false
         deviceLabel = "Nenhum"
         clearReceiveBuffer()
@@ -400,7 +380,6 @@ class UsbSerialManager(
 
     @Synchronized
     fun send(data: ByteArray) {
-        if (recovering) return
         val current = port ?: return
         try {
             current.write(data, 1200)
@@ -424,9 +403,6 @@ class UsbSerialManager(
         expectedSessionId: Long = 0L,
     ): UsbProtocolReply = transactionLock.withLock {
         val started = android.os.SystemClock.elapsedRealtime()
-        if (recovering) {
-            return@withLock UsbProtocolReply(false, error = "USB em recuperação transitória", request = request)
-        }
         if (expectedSessionId > 0L && connectionSessionId != expectedSessionId) {
             return@withLock UsbProtocolReply(
                 false,
@@ -517,92 +493,15 @@ class UsbSerialManager(
         beginTransientRecovery("IO: ${e.message ?: e.javaClass.simpleName}")
     }
 
+    /** Falha de transporte: desconecta de vez. A porta só volta por `open()`, com sessão nova. */
     @Synchronized
     private fun beginTransientRecovery(reason: String) {
-        if (recovering || manualDisconnect) return
-        val devicePresent = activeOmegasDevice() != null
-        val decision = UsbRecoveryPolicy.decide(
-            devicePresent = devicePresent,
-            autoReconnect = settings.autoReconnectUsb,
-            manualDisconnect = manualDisconnect,
-            attempt = 0,
-        )
-        if (decision.action == UsbRecoveryAction.HARD_DISCONNECT) {
-            hardDisconnect(scheduleReconnect = devicePresent && settings.autoReconnectUsb, reason = reason)
-            return
-        }
-        recovering = true
-        recoveryAttempts = 0
-        lastRecoveryReason = reason
-        closePortOnly()
-        log.add("WARN", "USB", "Falha transitória; preservando sessão lógica e tentando recuperar em ${decision.delayMs} ms • $reason")
-        onStateChanged()
-        scheduleRecoveryAttempt(decision.delayMs)
-    }
-
-    private fun scheduleRecoveryAttempt(delayMs: Long) {
-        recoveryTask?.cancel(false)
-        recoveryTask = reconnectExecutor.schedule({ performRecoveryAttempt() }, delayMs, TimeUnit.MILLISECONDS)
-    }
-
-    @Synchronized
-    private fun performRecoveryAttempt() {
-        if (!recovering || manualDisconnect) return
-        val device = activeOmegasDevice()
-        if (device == null) {
-            hardDisconnect(scheduleReconnect = false, reason = "OMEGAS_REMOVIDO_DURANTE_RECUPERACAO")
-            return
-        }
-        if (openRecoveredPort(device)) {
-            recovering = false
-            recoveryAttempts = 0
-            val reason = lastRecoveryReason
-            lastRecoveryReason = ""
-            log.add("INFO", "USB", "Porta OMEGAS recuperada sem derrubar sessão lógica • $reason")
-            onStateChanged()
-            return
-        }
-        recoveryAttempts += 1
-        val next = UsbRecoveryPolicy.decide(
-            devicePresent = activeOmegasDevice() != null,
-            autoReconnect = settings.autoReconnectUsb,
-            manualDisconnect = manualDisconnect,
-            attempt = recoveryAttempts,
-        )
-        if (next.action == UsbRecoveryAction.RETRY_TRANSPORT) {
-            log.add("WARN", "USB", "Recuperação OMEGAS tentativa ${recoveryAttempts + 1}; novo retry em ${next.delayMs} ms")
-            scheduleRecoveryAttempt(next.delayMs)
-        } else {
-            hardDisconnect(scheduleReconnect = settings.autoReconnectUsb && hasCompatibleDevice(), reason = "RECOVERY_EXHAUSTED")
-        }
-    }
-
-    @Synchronized
-    private fun openRecoveredPort(device: UsbDevice): Boolean {
-        if (!isOmegasDevice(device) || !usbManager.hasPermission(device)) return false
-        val driver = UsbSerialProber.getDefaultProber().probeDevice(device) ?: return false
-        val connection = usbManager.openDevice(device) ?: return false
-        return try {
-            val selected = driver.ports.firstOrNull() ?: error("Driver sem porta serial")
-            configurePort(selected, connection)
-            port = selected
-            purge("recuperação transitória OMEGAS", selected)
-            clearReceiveBuffer()
-            ioManager = SerialInputOutputManager(selected, newReader()).also { ioExecutor.submit(it) }
-            deviceLabel = "${device.vendorId}:${device.productId} • ${driver.javaClass.simpleName}"
-            permissionPending = false
-            true
-        } catch (e: Exception) {
-            try { connection.close() } catch (_: Exception) {}
-            closePortOnly()
-            log.add("WARN", "USB", "Tentativa de recuperar porta OMEGAS falhou: ${e.message}")
-            false
-        }
+        if (manualDisconnect) return
+        hardDisconnect(scheduleReconnect = activeOmegasDevice() != null, reason = reason)
     }
 
     fun close() {
         manualDisconnect = true
-        recoveryTask?.cancel(true)
         reconnectTask?.cancel(true)
         attachWatchTask?.cancel(true)
         disconnectInternal(scheduleReconnect = false)

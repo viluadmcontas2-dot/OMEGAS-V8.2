@@ -6,7 +6,6 @@ ROOT = Path(__file__).resolve().parents[1]
 filter_path = ROOT / "app/src/main/res/xml/device_filter.xml"
 usb_path = ROOT / "app/src/main/java/com/omegas/prohub/usb/UsbSerialManager.kt"
 identity_path = ROOT / "app/src/main/java/com/omegas/prohub/usb/OmegasUsbIdentity.kt"
-recovery_path = ROOT / "app/src/main/java/com/omegas/prohub/usb/UsbRecoveryPolicy.kt"
 service_path = ROOT / "app/src/main/java/com/omegas/prohub/service/TelemetryForegroundService.kt"
 transition_path = ROOT / "app/src/main/java/com/omegas/prohub/service/UsbSessionTransitionPolicy.kt"
 
@@ -25,15 +24,13 @@ assert "filter(::isOmegasDevice)" in usb, "candidatos devem ser filtrados antes 
 assert "usbManager.requestPermission(device, permissionIntent)" in usb
 request_block = usb.split("if (!usbManager.hasPermission(device))", 1)[0]
 assert "filter(::isOmegasDevice)" in request_block, "requestPermission nao pode receber USB serial generico"
-assert "UsbRecoveryPolicy.decide" in usb
 assert "beginTransientRecovery" in usb
 assert "ACTION_USB_DEVICE_DETACHED" in usb and "hardDisconnect" in usb
 assert "connectionSessionId = sessionCounter.incrementAndGet()" in usb, "cada open fisico deve criar geracao nova"
 
-policy = recovery_path.read_text(encoding="utf-8")
-assert "UsbRecoveryAction.HARD_DISCONNECT" in policy
-assert "RETRY_TRANSPORT" in policy, "enum legado pode permanecer durante a reconstrucao"
-assert "esta política não o emite" in policy
+recovery = usb.split("private fun beginTransientRecovery", 1)[1].split("fun close()", 1)[0]
+assert "hardDisconnect(" in recovery, "falha de transporte exige desconexao e sessao nova"
+assert "openDevice" not in recovery, "falha de transporte nao reabre a porta na mesma sessao"
 
 transition = transition_path.read_text(encoding="utf-8")
 assert "GENERATION_CHANGED" in transition

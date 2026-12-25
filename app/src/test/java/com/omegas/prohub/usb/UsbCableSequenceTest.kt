@@ -23,11 +23,12 @@ class UsbCableSequenceTest {
 
         /** [seen] = o DETACHED chegou ao app; o Android sempre apaga a permissão ao tirar o cabo. */
         fun unplug(seen: Boolean = true) {
+            val gone = present
             present = null
             permission = false
             open = false
             if (seen) {
-                request.cableLeft()
+                request.cableLeft(gone)
                 pending = null
                 denied = ""
             }
@@ -41,7 +42,7 @@ class UsbCableSequenceTest {
         fun tick() {
             if (open) return
             when (UsbAttachWatchPolicy.decide(false, present, permission, pending, denied)) {
-                UsbWatchAction.FORGET -> { request.cableLeft(); pending = null; denied = "" }
+                UsbWatchAction.FORGET -> { request.cableLeft(null); pending = null; denied = "" }
                 UsbWatchAction.CONNECT -> if (permission) open = true else {
                     pending = present; request.requested(present!!); requests++
                 }
@@ -91,6 +92,17 @@ class UsbCableSequenceTest {
         c.answer(c.present!!, false)
         repeat(5) { c.tick() }
         assertEquals(c.present, c.denied)
+        assertEquals(1, c.requests)
+    }
+
+    @Test
+    fun `saida de outro aparelho nao apaga o nao da pessoa`() {
+        val c = Cable()
+        c.plug(); c.tick()
+        val asked = c.present!!
+        c.request.cableLeft("/dev/bus/usb/001/099")
+        c.answer(asked, false); c.tick()
+        assertEquals(asked, c.denied)
         assertEquals(1, c.requests)
     }
 

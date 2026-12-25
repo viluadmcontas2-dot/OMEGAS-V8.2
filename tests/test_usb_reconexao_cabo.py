@@ -43,6 +43,20 @@ class CentralMudaTest(unittest.TestCase):
         falha = engine[engine.index("private fun handshakeFailed("):engine.index("private fun handshakeBackoffMs(")]
         self.assertNotIn("stop(", falha)
 
+    def test_espera_entre_perguntas_tem_teto_e_recusa_da_central_bloqueia(self):
+        engine = (RAIZ / "ecu/ResponseDrivenEcuEngine.kt").read_text(encoding="utf-8")
+        self.assertIn("HANDSHAKE_BACKOFF_MAX_MS = 5_000L", engine)
+        self.assertIn("coerceAtMost(HANDSHAKE_BACKOFF_MAX_MS)", engine)
+        self.assertIn("if (handshakeNonRetryable) {", engine)
+        self.assertIn("val wait = backoff - (now - lastHandshakeAttemptMs)", engine)
+
+    def test_nucleo_preso_que_encerra_depois_da_volta_e_reavaliado(self):
+        nucleo = (RAIZ / "ecu/NativeRuntimeManager.kt").read_text(encoding="utf-8")
+        self.assertIn("if (lateStop || (wasRunning && !intentionalStop)) reportExit(crashed)", nucleo)
+        servico = (RAIZ / "service/TelemetryForegroundService.kt").read_text(encoding="utf-8")
+        saida = servico[servico.index("private fun onEngineExited("):]
+        self.assertIn("executeOnScheduler { healthTick() }", saida[:400])
+
     def test_reabertura_volta_a_valer_quando_o_cabo_cai(self):
         servico = (RAIZ / "service/TelemetryForegroundService.kt").read_text(encoding="utf-8")
         queda = servico[servico.index('sessionRecorder.noteLifecycle("usb_disconnected"'):

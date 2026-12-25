@@ -5066,7 +5066,7 @@
   "ev": 98,
   "kt": 8,
   "ponte": 119,
-  "teste": 427,
+  "teste": 426,
   "ui": 38
  },
  "desconhecido_sem_uso": [
@@ -7297,10 +7297,6 @@
   },
   "teste:app/src/test/java/com/omegas/prohub/telemetry/TelemetryVisualLifecyclePolicyTest.kt": {
    "rotulo": "app/src/test/java/com/omegas/prohub/telemetry/TelemetryVisualLifecyclePolicyTest.kt",
-   "tipo": "teste"
-  },
-  "teste:app/src/test/java/com/omegas/prohub/usb/UsbAttachWatchPolicyTest.kt": {
-   "rotulo": "app/src/test/java/com/omegas/prohub/usb/UsbAttachWatchPolicyTest.kt",
    "tipo": "teste"
   },
   "teste:app/src/test/java/com/omegas/prohub/usb/UsbPoliciesTest.kt": {
