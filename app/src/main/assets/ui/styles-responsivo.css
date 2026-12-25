@@ -38,7 +38,7 @@
 html[data-fonte-grande="1"] .screen-host { overflow: auto; }
 html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; overflow: visible; }
 
-@media (max-width: 799px), (orientation: portrait) {
+@media (orientation: portrait), (max-width: 799px) and (min-height: 480px) {
   html, body { height: 100%; overflow: hidden; }
   .app-shell .workspace-head.live-bar {
     flex-wrap: wrap !important;
@@ -211,7 +211,7 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 }
 
 /* Celular deitado: não gastar duas fileiras do rodapé nem três com a barra ao vivo. */
-@media (orientation: landscape) and (max-width: 799px) and (max-height: 479px) {
+@media (orientation: landscape) and (max-height: 479px) {
   .app-shell .side-rail { display: grid; grid-template-columns: minmax(0, 1fr); }
   .side-rail .brand-block, .side-rail .rail-status { display: none; }
   .app-shell .side-nav {
@@ -401,7 +401,7 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 }
 
 /* Landscape >= 800px: .screen tem overflow:hidden, então o editor de bins aberto vira overlay rolável */
-@media (min-width: 800px) and (orientation: landscape) {
+@media (orientation: landscape) {
   .map-screen .rpm-bins-card {
     margin-top: 4px;
     padding: 4px 10px;
@@ -498,7 +498,7 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
   }
 }
 
-@media (orientation: landscape) and (max-width: 799px) and (max-height: 479px) {
+@media (orientation: landscape) and (max-height: 479px) {
   .app-shell .side-nav {
     grid-template-columns: none !important;
     grid-auto-flow: column;
@@ -544,7 +544,7 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 }
 
 /* Mapa K, Ferramentas, AutoCal, Curva K e Diagnóstico compactos no Oppo A40 (~360dp / 720x360) */
-@media (max-width: 799px), (orientation: portrait) {
+@media (orientation: portrait), (max-width: 799px) and (min-height: 480px) {
   /* Mapa K */
   .screen.map-screen.active {
     padding: 6px 8px;
@@ -1034,21 +1034,10 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 }
 .warm-note { flex: 0 1 auto; min-width: 0; align-self: center; font-size: 12px; line-height: 1.2; color: var(--muted); }
 
-/* Lia: Refino em 640×360. Sem isto os botões ficavam atrás da barra de abas. O gráfico cede a altura. */
-@media (max-width: 799px) and (max-height: 420px) and (orientation: landscape) {
-  .app-shell.autocal-focus .refino-cockpit .refino-chart { min-height: 0 !important; height: 118px !important; }
-  .app-shell.autocal-focus section.autocal-cockpit.refino-cockpit { grid-template-rows: auto auto auto 118px auto !important; grid-template-areas: "head" "next" "legend" "chart" "actions" !important; }
-}
-
 /* Lia: Faixas de giro. Alvos de toque de 44px, letra mínima 12px; em paisagem estreita abre por cima e rola. */
 .map-screen .rpm-bins-actions button, .map-screen .rpm-bin-controls button { min-height: 44px; }
 .map-screen .rpm-bin small, .map-screen .rpm-bin > span, .map-screen .rpm-bin-role { font-size: 12px; }
 .map-screen .rpm-bins-note { flex: 1 1 14rem; font-size: 12px; line-height: 1.25; color: var(--muted); }
-@media (max-width: 799px) and (orientation: landscape) {
-  .map-screen { position: relative; }
-  .map-screen .rpm-bins-card[open] { position: absolute; inset: 4px; z-index: 25; margin: 0; padding: 6px 10px; overflow-y: auto; overflow-x: hidden; }
-  .map-screen .rpm-bins-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 /* Mensagem e botões ficam presos embaixo: não é preciso rolar para achar Conferir ou Gravar. */
 .map-screen .rpm-bins-foot { position: sticky; bottom: -6px; padding-bottom: 6px; background: var(--surface); }
 @media (max-height: 520px) and (orientation: landscape) { .map-screen .rpm-bins-why { display: none; } }
@@ -1059,4 +1048,65 @@ html[data-fonte-grande="1"] .screen.active { height: auto; min-height: 100%; ove
 }
 @media (orientation: landscape) and (max-height: 820px) and (min-height: 421px) {
   .map-screen .map-editor-panel .editor-heading span, .map-screen .map-editor-panel .field-label span { font-size: 12px; }
+}
+
+/* Celular deitado (dono, 2026-12-25): o que manda é a ALTURA. AutoCal sem rolar: título, gráfico, botões. */
+@media (orientation: landscape) and (max-height: 479px) {
+  .app-shell #liveBar .live-level { grid-column: span 2; }
+  .app-shell.autocal-focus section.autocal-cockpit:not(.refino-cockpit) {
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 44px;
+    grid-template-areas: "head" "chart" "actions"; gap: 4px;
+  }
+  .app-shell.autocal-focus .screen.autocal-route-screen { padding: 4px 8px; }
+  .autocal-cockpit:not(.refino-cockpit) .autocal-focus-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; height: auto; margin: 0; padding: 0; }
+  .autocal-cockpit:not(.refino-cockpit) .autocal-focus-title { flex: 1 1 auto; min-width: 0; }
+  .autocal-cockpit:not(.refino-cockpit) .autocal-title-line { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+  .autocal-cockpit:not(.refino-cockpit) .autocal-title-line h3 { flex: 0 1 auto; margin: 0; font-size: 15px; white-space: nowrap; }
+  .autocal-cockpit:not(.refino-cockpit) .ao-status .warm-note { flex: 0 0 auto; width: auto; margin-left: auto; white-space: nowrap; }
+  .autocal-cockpit:not(.refino-cockpit) .ao-status { flex-wrap: nowrap; gap: 8px; margin: 2px 0 0; }
+  .autocal-cockpit:not(.refino-cockpit) .ao-dots-key { display: none; }
+  .autocal-cockpit:not(.refino-cockpit) .autocal-focus-metrics { flex: 0 0 auto; display: flex; flex-wrap: nowrap; gap: 4px; }
+  .autocal-cockpit:not(.refino-cockpit) .autocal-focus-metric,
+  .autocal-cockpit:not(.refino-cockpit) .autocal-focus-zone { display: flex; align-items: center; gap: 4px; min-height: 0; padding: 2px 6px; }
+  .autocal-cockpit:not(.refino-cockpit) .autocal-focus-metrics b { font-size: 16px; min-width: 0; padding: 0 4px; }
+  .autocal-cockpit:not(.refino-cockpit) .autocal-reference-card { grid-area: chart; min-height: 0; height: auto; padding: 0; overflow: hidden; }
+  .autocal-cockpit:not(.refino-cockpit) .autocal-plot-title { display: none; }
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit) .autocal-chart-workspace { position: relative; display: block; height: 100%; min-height: 0; }
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit) .autocal-chart-host { height: 100% !important; min-height: 0 !important; }
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit) .autocal-chart-legend { display: none !important; }
+  .app-shell.autocal-focus .autocal-cockpit.show-legend:not(.refino-cockpit) .autocal-chart-legend {
+    display: flex !important; position: absolute; inset: 0 0 auto 0; z-index: 6; max-height: 100%; overflow-y: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  }
+  /* A curva K e a legenda dela ficam guardadas junto com a legenda: o "?" mostra. */
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit) .ao-layout { height: 100%; grid-template-rows: minmax(0, 1fr) !important; }
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit):not(.show-legend) :is(.ao-legend, .ao-k) { display: none; }
+  .app-shell.autocal-focus .autocal-cockpit.show-legend:not(.refino-cockpit) :is(.ao-acq, .ao-main) { display: none; }
+  .app-shell.autocal-focus .autocal-cockpit.show-legend:not(.refino-cockpit) .ao-layout { padding-top: 58px; box-sizing: border-box; }
+  .app-shell.autocal-focus .autocal-cockpit.show-legend:not(.refino-cockpit) :is(.ao-legend, .ao-k) { grid-row: 1; align-self: stretch; height: auto; min-height: 0; }
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit) .autocal-chart-inspector {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; height: auto !important; min-height: 0; max-height: 60%; overflow-y: auto; font-size: 12px; background: rgba(10,16,22,.92);
+  }
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit) .autocal-chart-inspector[data-idle] { display: none; }
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit) .autocal-focus-actions { grid-area: actions; display: flex; flex-wrap: nowrap; gap: 6px; height: 44px !important; min-height: 0; }
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit) .autocal-focus-actions > button,
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit) .autocal-focus-actions > .autocal-reset-menu {
+    flex: 1 1 0 !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; padding: 0 4px; font-size: 12px; line-height: 1.1;
+  }
+  .app-shell.autocal-focus .autocal-cockpit:not(.refino-cockpit) .autocal-reset-menu > summary { min-height: 44px; height: 44px; padding: 0 4px; font-size: 12px; }
+  .autocal-cockpit:not(.refino-cockpit) .autocal-action-note { display: block; font-size: 12px; }
+  .map-screen #mapReviewButton { min-height: 44px; }
+  .map-screen .surface-toolbar button { padding: 0 1px !important; overflow-wrap: anywhere; }
+  .app-shell.autocal-focus .refino-cockpit .refino-action-bar { flex-wrap: nowrap !important; height: 48px !important; }
+  .app-shell.autocal-focus .refino-cockpit .refino-action-bar > button { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; }
+  .app-shell.autocal-focus .refino-cockpit .warm-note { flex: 0 1 11rem; }
+  /* Curva K: o painel rola sozinho e "Gravar na central" fica sempre à vista. */
+  .curve-screen .curve-view.active > .curve-workspace > .curve-editor-panel { max-height: calc(100vh - 160px) !important; overflow-y: auto; scroll-padding-bottom: 56px; }
+  .curve-screen .curve-editor-panel > #curveReviewButton { position: sticky; bottom: 0; z-index: 3; margin: 0 !important; }
+  .curve-screen .curve-chart { min-height: 0 !important; height: calc(100vh - 170px) !important; }
+  .curve-screen .curve-legend { margin: 0 0 -26px; position: relative; z-index: 1; pointer-events: none; }
+  .curve-screen .curve-editor-panel > #curveReviewButton:disabled { opacity: 1; background: var(--surface-2); color: var(--muted); }
+}
+.autocal-legend-toggle { display: none; }
+@media (orientation: landscape) and (max-height: 479px) {
+  .autocal-legend-toggle { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; min-width: 44px; min-height: 44px; border-radius: 22px; font-weight: 800; font-size: 18px; }
 }

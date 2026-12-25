@@ -112,3 +112,92 @@ test('seis abas, leituras ao vivo e ícones decorativos cabem em ' + matrix.leng
     }
   } finally { await browser.close(); }
 });
+
+// Celular deitado (dono, 2026-12-25): a compactação liga pela ALTURA, não pela largura. Sem rolar: gráfico grande e botões inteiros.
+const T = require('./helpers/browser.cjs');
+for (const [w, h] of [[640, 360], [780, 360], [802, 360]]) {
+  test(`celular deitado ${w}×${h}: gráfico, botões, topo e menu cabem sem rolar`, { skip: T.skipReason() || false }, async () => {
+    const browser = await T.launch();
+    try {
+      const app = await T.openApp(browser, { viewport: { width: w, height: h }, usb: true });
+      const { page } = app;
+      await T.plugAndDeliver(app);
+      const inteiro = async (sel, rota) => {
+        const el = page.locator('.screen.active ' + sel).first();
+        assert.equal(await el.isVisible(), true, `${rota}: ${sel} visível`);
+        const r = await el.evaluate(e => {
+          const b = e.getBoundingClientRect(), nav = document.querySelector('.side-nav').getBoundingClientRect();
+          const bar = document.getElementById('liveBar').getBoundingClientRect();
+          const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+          return { x: b.x, y: b.y, r: b.right, bt: b.bottom, nav: nav.top, bar: bar.bottom, w: innerWidth,
+            hit: e.contains(hit), sw: e.scrollWidth - e.clientWidth, hh: b.height };
+        });
+        assert.ok(r.x >= -1 && r.r <= r.w + 1 && r.y >= r.bar - 1 && r.bt <= r.nav + 1 && r.hh >= 44 && r.sw <= 1,
+          `${rota}: ${sel} inteiro ${JSON.stringify(r)}`);
+        return r;
+      };
+      for (const [rota, seletores] of [
+        ['autocal', ['[data-autocal-toggle]', '[data-autocal-action="RESET_GAS"]', '[data-autocal-action="RESET_PETROL"]', '#autocalPrefMenu > summary']],
+        ['refino', ['[data-refino-preview]', '[data-refino-undo]']],
+        ['map', ['#mapReviewButton', '#mapRpmBinsButton']],
+        ['curve', ['#curveReviewButton']],
+      ]) {
+        await T.route(app, rota); await T.pump(page, 12, { data: true });
+        await page.evaluate(() => document.getElementById('alertToast')?.classList.remove('show'));
+        for (const sel of seletores) await inteiro(sel, rota);
+      }
+      await T.route(app, 'map');
+      const cortados = await page.locator('.screen.active .surface-toolbar button:visible').evaluateAll(l => l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim()));
+      assert.deepEqual(cortados, [], 'nenhum botão do mapa estoura o texto');
+
+      await T.route(app, 'autocal'); await T.pump(page, 6, { data: true });
+      const m = await page.evaluate(() => {
+        const R = q => document.querySelector(q).getBoundingClientRect();
+        const area = R('.side-nav').top - R('#liveBar').bottom;
+        const cells = [...document.querySelectorAll('#liveBar .live-cell')].map(c => c.getBoundingClientRect()).filter(r => r.width > 0);
+        const linhas = {};
+        for (const r of cells) { const k = Math.round(r.top / 8); linhas[k] = Math.max(linhas[k] || 0, r.right); }
+        return { chart: R('#autocalReferenceChart').height / area, direitas: Object.values(linhas), nav: R('.side-nav').width / innerWidth };
+      });
+      assert.ok(m.chart >= 0.45, 'gráfico do AutoCal ocupa ao menos 45%: ' + m.chart.toFixed(2));
+      assert.ok(Math.max(...m.direitas) - Math.min(...m.direitas) <= 6, 'topo sem cartão órfão: ' + JSON.stringify(m.direitas));
+      assert.ok(m.nav >= 0.95, 'menu na largura toda: ' + m.nav.toFixed(2));
+      // A legenda fica guardada no "?" e volta num toque (nada da paridade some).
+      const legenda = page.locator('.screen.active .autocal-chart-legend');
+      assert.equal(await legenda.isVisible(), false);
+      await T.tap(page, '#autocalLegendToggle');
+      assert.equal(await legenda.isVisible(), true);
+      assert.match(await legenda.innerText(), /Limites da pressão/);
+      await app.context.close();
+    } finally { await browser.close(); }
+  });
+}
+
+test('gráfico do AutoCal: o toque escolhe a bolinha mais próxima do dedo', { skip: T.skipReason() || false }, async () => {
+  const browser = await T.launch();
+  try {
+    const app = await T.openApp(browser, { viewport: { width: 1280, height: 720 }, usb: true });
+    const { page } = app;
+    await T.plugAndDeliver(app);
+    await T.route(app, 'autocal'); await T.pump(page, 12, { data: true });
+    const par = await page.evaluate(() => {
+      const hits = [...document.querySelectorAll('#autocalReferenceChart .ao-hit[data-autocal-acquired-index]')];
+      // Cria a sobreposição: a segunda área de toque vai para 14 px da primeira e é desenhada por cima.
+      const [a, b] = hits;
+      b.setAttribute('cx', Number(a.getAttribute('cx')) + 14); b.setAttribute('cy', a.getAttribute('cy'));
+      a.ownerSVGElement.appendChild(b);
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      const ca = ra.x + ra.width / 2;
+      return { a: a.dataset.series + a.dataset.band, b: b.dataset.series + b.dataset.band, x: ca, y: ra.y + ra.height / 2 };
+    });
+    await page.evaluate(() => {
+      const c = window.OmegasApp.autoCalCockpit;
+      window.__tocado = null;
+      c.inspectAcquiredPoint = (fuel, index) => { window.__tocado = fuel + ':' + index; };
+    });
+    await page.mouse.click(par.x, par.y);
+    const tocado = await page.evaluate(() => window.__tocado);
+    const esperado = (par.a.startsWith('gas') ? 'GAS:' : 'PETROL:') + par.a.replace(/\D/g, '');
+    assert.equal(tocado, esperado, JSON.stringify(par));
+  } finally { await browser.close(); }
+});

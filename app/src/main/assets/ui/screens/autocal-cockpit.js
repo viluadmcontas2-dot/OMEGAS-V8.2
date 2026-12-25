@@ -627,6 +627,14 @@
 
   };
 
+  // Áreas de toque vizinhas se cobrem: vale a bolinha mais próxima do dedo, não a desenhada por cima.
+  function nearestPoint(event) {
+    const hit = event.target.closest('[data-autocal-acquired-index]');
+    if (!hit || !(event.clientX || event.clientY)) return hit;
+    const dist = node => { const r = node.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - event.clientX, r.y + r.height / 2 - event.clientY); };
+    return Array.from(hit.ownerSVGElement.querySelectorAll('[data-autocal-acquired-index]')).reduce((best, node) => (dist(node) < dist(best) ? node : best), hit);
+  }
+
   class AutoCalCockpit {
     constructor(app) {
       this.app = app;
@@ -709,7 +717,7 @@
               <div class="autocal-focus-title">
                 <div class="autocal-title-line">
                   <h3>AutoCal · Gasolina e GNV</h3>
-                  <span class="warm-note">Regule com o motor já quente.</span>
+                  <button type="button" id="autocalLegendToggle" class="secondary autocal-legend-toggle" aria-label="Mostrar a legenda do gráfico" aria-expanded="false">?</button>
                   <span id="autocalLiveFuel" class="autocal-fuel-chip" data-fuel-state="unknown">—</span>
                 </div>
                 <p id="autocalHeadline" class="autocal-headline sr-only">Aguardando AutoCal</p>
@@ -718,6 +726,7 @@
                   <div class="ao-dots" data-dots="gas"><small>GNV</small><span class="ao-dot-row"></span></div>
                   <div class="ao-dots" data-dots="automatch"><small>Ajustes</small><span class="ao-dot-row"></span></div>
                   <div class="ao-dots ao-dots-key" aria-hidden="true"><i class="ao-dot" data-state="done"></i><small>adquirida</small><i class="ao-dot" data-state="missing"></i><small>falta</small></div>
+                  <span class="warm-note">Regule com o motor já quente.</span>
                 </div>
               </div>
 
@@ -750,7 +759,7 @@
                   <span class="ao-key"><svg viewBox="0 0 26 14" aria-hidden="true"><path class="ao-g-limit-min" d="M0 4 H26"/><path class="ao-g-limit-max" d="M0 10 H26"/></svg><b>Limites da pressão</b></span>
                   <span id="autocalReferenceCount" class="ao-key-count">0 pontos da central</span>
                 </div>
-                <aside id="autocalChartInspector" class="autocal-chart-inspector"><b>Toque em um ponto</b><span>Toque numa bolinha para reaprender só aquele ponto.</span></aside>
+                <aside id="autocalChartInspector" class="autocal-chart-inspector" data-idle><b>Toque em um ponto</b><span>Toque numa bolinha para reaprender só aquele ponto.</span></aside>
               </div>
             </section>
 
@@ -875,7 +884,9 @@
       this.panel?.addEventListener('click', event => {
         const band = event.target.closest('[data-autocal-band-index]');
         if (band) this.inspectBand(Number(band.dataset.autocalBandIndex));
-        const acquiredPoint = event.target.closest('[data-autocal-acquired-index]');
+        const legend = event.target.closest('#autocalLegendToggle');
+        if (legend) legend.setAttribute('aria-expanded', String(this.panel.querySelector('.autocal-cockpit').classList.toggle('show-legend')));
+        const acquiredPoint = nearestPoint(event);
         if (acquiredPoint) {
           this.inspectAcquiredPoint(
             acquiredPoint.dataset.autocalAcquiredFuel,
@@ -884,6 +895,10 @@
         }
         const point = event.target.closest('[data-autocal-ref-index]');
         if (point) this.inspectReferencePoint(Number(point.dataset.autocalRefIndex));
+        // Celular deitado: a instrução do ponto fica por cima do gráfico só depois de tocar num ponto; tocar nela fecha.
+        const inspector = this.panel.querySelector('#autocalChartInspector');
+        if (band || acquiredPoint || point) inspector?.removeAttribute('data-idle');
+        else if (event.target.closest('#autocalChartInspector') && !event.target.closest('button')) inspector.setAttribute('data-idle', '');
         const reacquire = event.target.closest('[data-autocal-reacquire-point]');
         if (reacquire) {
           this.requestPointReacquisition(
@@ -2220,6 +2235,7 @@
     }
 
     text(id, value) {
+      if (id === 'autocalChartInspector') document.getElementById(id)?.removeAttribute?.('data-idle');
       const node = document.getElementById(id);
       if (node && node.textContent !== String(value ?? '—')) node.textContent = String(value ?? '—');
     }
