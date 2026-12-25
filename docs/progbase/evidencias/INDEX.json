@@ -189,7 +189,7 @@
  },
  {
   "id": "EV-ANTIAPAGAO-016",
-  "afirmacao": "Nos 89 logs (12,3 h) a Rotação máxima de fábrica 1600 vê os 11 apagões em movimento (corrigido em 2026-12-25: a contagem antiga, 19 de 20, repetia o mesmo apagão).",
+  "afirmacao": "Nos 89 logs (12,3 h) a Rotação máxima de fábrica 1600 vê os 15 apagões em movimento (corrigido em 2026-12-25: a contagem antiga, 19 de 20, repetia o mesmo apagão).",
   "marca": "DERIVADO",
   "fonte": "docs/progbase/bins/limiares-em-movimento.md",
   "versao_progbase": "2.16.4",
@@ -201,7 +201,7 @@
  },
  {
   "id": "EV-ANTIAPAGAO-017",
-  "afirmacao": "Nos 89 logs, a Rotação máxima 1800 vê os mesmos 11 apagões que 1400 e 1600; os dados não sustentam sugerir um número.",
+  "afirmacao": "Nos 89 logs, a Rotação máxima 1800 vê os mesmos 15 apagões que 1400 e 1600; os dados não sustentam sugerir um número.",
   "marca": "DERIVADO",
   "fonte": "docs/progbase/bins/limiares-em-movimento.md",
   "versao_progbase": "2.16.4",
@@ -277,7 +277,7 @@
  },
  {
   "id": "EV-ANTIAPAGAO-024",
-  "afirmacao": "O corpus tem 89 sessões com telemetria (12,3 h) com 11 apagões em movimento, 35 quase-apagões e 2880 quedas comuns.",
+  "afirmacao": "O corpus tem 89 sessões com telemetria (12,3 h) com 15 apagões em movimento, 31 quase-apagões e 2880 quedas comuns.",
   "marca": "DERIVADO",
   "fonte": "docs/progbase/bins/limiares-em-movimento.md",
   "versao_progbase": "2.16.4",

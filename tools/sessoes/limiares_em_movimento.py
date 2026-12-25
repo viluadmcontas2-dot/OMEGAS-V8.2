@@ -34,7 +34,7 @@ def episodios(v):
             e = i
             while e + 1 < n and v[e + 1] <= v[e] + 30 and e - s < 12: e += 1
             if v[s] - v[e] >= QUEDA_MIN:
-                parou = sum(1 for x in v[e:e + 12] if x < 350) >= 3
+                parou = sum(1 for x in v[s:e + 12] if x < 350) >= 3
                 if out and s <= out[-1]['e']:  # giro oscilando na mesma queda: é o mesmo episódio
                     anterior = out.pop(); s = anterior['s']; parou = parou or anterior['parou']
                 fundo = min(v[s:e + 1])
