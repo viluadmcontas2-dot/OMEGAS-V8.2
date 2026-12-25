@@ -90,7 +90,7 @@ class AutoCalNativeActionManager(
         RESET_GAS(
             AutoCalProtocol.manualAction(AutoCalProtocol.ManualActionMode.RESET_GAS),
             "Readquirir GNV",
-            "Usa a ação nativa dedicada Reset gas point do ProgBase 4.2.0.6 (modo 0x02). A Curva K usa outro caminho. Após o ACK, o OMEGAS relê a ECU para atualizar o estado. Nenhum backup automático é exigido.",
+            "Usa a ação nativa dedicada Reset gas point do ProgBase 4.2.0.6 (modo 0x02). A Curva K usa outro caminho. Antes, o OMEGAS guarda uma cópia dos pontos de GNV só como registro: ela não volta para a central. Sem a cópia, nada é apagado.",
             false,
         ),
         RESET_ALL(
@@ -131,6 +131,9 @@ class AutoCalNativeActionManager(
     fun isBusy(): Boolean = busy.get()
 
     fun statusJson(): JSONObject = synchronized(lock) { JSONObject(status.toString()) }
+
+    /** Nome da cópia do GNV da ação em curso (só há uma ação por vez). */
+    @Volatile private var gasCopyName: String? = null
 
     fun receiptsJson(): JSONArray = loadReceipts()
 
@@ -291,11 +294,21 @@ class AutoCalNativeActionManager(
     private fun executePrepared(prepared: Preparation) {
         val startedAt = System.currentTimeMillis()
         var before: AutoCalSnapshot? = null
+        gasCopyName = null
         try {
-            before = if (prepared.action.mayChangeMulAct) {
-                update("READING_BEFORE", "Capturando Curva K antes da ação", 4, prepared)
-                readMulActSnapshot(prepared)
-            } else null
+            before = when {
+                prepared.action.mayChangeMulAct -> {
+                    update("READING_BEFORE", "Capturando Curva K antes da ação", 4, prepared)
+                    readMulActSnapshot(prepared)
+                }
+                prepared.action == Action.RESET_GAS -> {
+                    update("READING_BEFORE", "Guardando cópia dos pontos de GNV", 4, prepared)
+                    val (snapshot, file) = copyGasAcquisition(prepared)
+                    gasCopyName = file
+                    snapshot
+                }
+                else -> null
+            }
             when (prepared.action) {
                 Action.DELETE_POINT -> executePointDelete(prepared, startedAt)
                 Action.FINISH_AUTOCAL, Action.FINISH_AUTOMATCH -> executeFinish(prepared, startedAt)
@@ -334,6 +347,33 @@ class AutoCalNativeActionManager(
             synchronized(lock) { status.put("busy", false) }
             onStateChanged()
         }
+    }
+
+    /**
+     * Regra do dono: o reset do GNV só sai com cópia antes. É só REGISTRO dos pontos e contadores: não há comando
+     * provado para devolvê-los à central. Campo sem leitura ou arquivo que não confere = o reset não é enviado.
+     */
+    private fun copyGasAcquisition(prepared: Preparation): Pair<AutoCalSnapshot, String> {
+        val fields = gasAcquisitionReadbackFields()
+        val snapshot = readSnapshot(prepared, AutoCalSnapshotSource.ECU_READ, fields)
+        val missing = fields.filter { snapshot.field(it)?.status != AutoCalFieldStatus.VALID }
+        require(missing.isEmpty()) {
+            "Não consegui ler os pontos de GNV para guardar a cópia. Nada foi apagado."
+        }
+        val file = java.io.File(java.io.File(receiptFile.parentFile, GAS_COPY_DIR), "${prepared.id}.json")
+        val text = JSONObject()
+            .put("action", prepared.action.name)
+            .put("restauravel", false)
+            .put("capturedAtMs", System.currentTimeMillis())
+            .put("snapshot", snapshot.toJson())
+            .toString(2)
+        try {
+            AtomicJsonFile.write(file, text, keepBackup = false)
+            check(file.readText(Charsets.UTF_8) == text)
+        } catch (error: Exception) {
+            throw IllegalStateException("Não consegui guardar a cópia dos pontos de GNV. Nada foi apagado.", error)
+        }
+        return snapshot to file.name
     }
 
     private fun executeFixedAction(
@@ -790,8 +830,8 @@ class AutoCalNativeActionManager(
             .put("manualOnly", true)
             .put("readbackValid", true)
             .put("readbackWitnesses", JSONArray(actionReadbackWitnesses(prepared).map { it.key }))
-            .put("preMutationBackup", JSONObject.NULL)
-            .put("automaticBackup", false)
+            .put("preMutationBackup", gasCopyName ?: JSONObject.NULL)
+            .put("automaticBackup", gasCopyName != null)
             .put("automaticRollback", false)
             .put(
                 "pointDelete",
@@ -838,7 +878,8 @@ class AutoCalNativeActionManager(
             .put("automatic", false)
             .put("manualOnly", true)
             .put("automaticRollback", false)
-            .put("automaticBackup", false)
+            .put("preMutationBackup", gasCopyName ?: JSONObject.NULL)
+            .put("automaticBackup", gasCopyName != null)
             .put(
                 "pointDelete",
                 when (prepared.pointDeleteTargets.size) {
@@ -1007,6 +1048,7 @@ class AutoCalNativeActionManager(
         private val LEARNING_PRESERVING_RESETS = setOf(Action.RESET_PETROL, Action.RESET_GAS, Action.RESET_ALL)
         private const val POINT_DELETE_READBACK_ATTEMPTS = 4
         private const val MAX_RECEIPTS = 200
+        private const val GAS_COPY_DIR = "autocal_gas_backups"
         private val MUTATION_MAY_HAVE_STARTED_STATES = setOf(
             "SENDING_ACTION",
             "KEEPING_LEARNING",

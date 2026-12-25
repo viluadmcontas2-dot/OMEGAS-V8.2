@@ -27,7 +27,6 @@ assert "RESET_ALL(" in manager
 assert 'data-autocal-action="RESET_PETROL"' in cockpit
 assert 'data-autocal-action="RESET_GAS"' in cockpit
 assert 'data-autocal-action="RESET_K_FACTOR"' in cockpit
-assert 'data-autocal-action="RESET_ALL"' in cockpit
 assert "Continuar para confirmação Android" not in cockpit
 assert "Confirmação Android aberta" not in cockpit
 # Um toque (dono, 2026-10-11): preparar já executa; não existe botão de segunda confirmação.
@@ -40,3 +39,8 @@ assert "actionManager.execute(preparationId)" in bridge
 assert "AlertDialog" not in bridge
 
 print("AUTOCAL_OPERATIONAL_TOGGLE_CONTRACT=PASS")
+
+# RESET_ALL não é exposto (AGENTS.md): nem botão na tela, nem caminho pela ponte.
+assert 'data-autocal-action="RESET_ALL"' not in cockpit
+bridge = (ROOT / "app/src/main/java/com/omegas/prohub/autocal/AutoCalJavascriptBridge.kt").read_text(encoding="utf-8")
+assert "Action.RESET_ALL" not in bridge

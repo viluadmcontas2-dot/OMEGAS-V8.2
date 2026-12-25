@@ -11,8 +11,9 @@ KFACTOR = ROOT / "app/src/main/java/com/omegas/prohub/calibration/KFactorManager
 class AutoCalResetSafetyGateTest(unittest.TestCase):
     def test_progbase_resets_are_allowed_by_code_evidence(self):
         bridge = BRIDGE.read_text(encoding="utf-8")
-        for name in ("RESET_PETROL", "RESET_GAS", "RESET_ALL"):
+        for name in ("RESET_PETROL", "RESET_GAS"):
             self.assertIn(f"AutoCalNativeActionManager.Action.{name}", bridge)
+        self.assertNotIn("Action.RESET_ALL", bridge)
         self.assertIn("AutoCalNativeActionManager.Action.RESET_K_FACTOR", bridge)
         self.assertNotIn('if (requested == "NEUTRALIZE_LIVE_K") "RESET_K_FACTOR"', bridge)
         self.assertIn('NEUTRALIZE_LIVE_K foi removido', bridge)
@@ -23,7 +24,7 @@ class AutoCalResetSafetyGateTest(unittest.TestCase):
         self.assertIn("unsafeMutationReason()", text)
         self.assertIn('update("SENDING_ACTION"', text)
         self.assertIn('update("READING_AFTER", "Atualizando estado da ECU"', text)
-        self.assertIn('.put("automaticBackup", false)', text)
+        self.assertIn('.put("automaticBackup", gasCopyName != null)', text)
         self.assertNotIn("persistPreMutationBackup", text)
         self.assertNotIn("PERSISTING_BACKUP", text)
 
@@ -32,7 +33,7 @@ class AutoCalResetSafetyGateTest(unittest.TestCase):
         point_delete = text.split("private fun executePointDelete", 1)[1].split("private fun confirm", 1)[0]
         self.assertNotIn("READING_BEFORE", point_delete)
         self.assertNotIn("readMulActSnapshot", point_delete)
-        self.assertIn("if (prepared.action.mayChangeMulAct)", text)
+        self.assertIn("prepared.action.mayChangeMulAct -> {", text)
 
     def test_ui_reset_buttons_route_to_progbase_actions(self):
         ui = UI.read_text(encoding="utf-8")
@@ -43,7 +44,6 @@ class AutoCalResetSafetyGateTest(unittest.TestCase):
         expected = {
             "RESET_PETROL": ("RESET_PETROL(0x01)", "ManualActionMode.RESET_PETROL"),
             "RESET_GAS": ("RESET_GAS(0x02)", "ManualActionMode.RESET_GAS"),
-            "RESET_ALL": ("RESET_ALL(0x04)", "ManualActionMode.RESET_ALL"),
         }
         self.assertIn("AUTOCAL_ACTION_COMMAND = 0x24", protocol)
         self.assertIn("AUTOCAL_ACTION_SUBOP_CONTROL = 0x04", protocol)
@@ -52,6 +52,9 @@ class AutoCalResetSafetyGateTest(unittest.TestCase):
             self.assertIn(f"AutoCalNativeActionManager.Action.{action}", bridge)
             self.assertIn(mode, protocol)
             self.assertIn(manager_route, manager)
+        # RESET_ALL: a constante e o quadro ficam; a tela e a ponte não o alcançam.
+        self.assertIn("RESET_ALL(0x04)", protocol)
+        self.assertNotIn('data-autocal-action="RESET_ALL"', ui)
         self.assertIn("this.prepare(button.dataset.autocalAction)", ui)
         self.assertIn("prepare: action => invoke('prepareNativeAction'", api)
         self.assertIn("execute: preparationId => invoke('executeNativeAction'", api)

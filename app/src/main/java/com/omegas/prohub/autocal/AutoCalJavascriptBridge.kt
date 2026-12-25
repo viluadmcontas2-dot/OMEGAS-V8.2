@@ -96,7 +96,6 @@ class AutoCalJavascriptBridge(activity: MainActivity) {
         if (parsed !in setOf(
                 AutoCalNativeActionManager.Action.RESET_PETROL,
                 AutoCalNativeActionManager.Action.RESET_GAS,
-                AutoCalNativeActionManager.Action.RESET_ALL,
                 AutoCalNativeActionManager.Action.RESET_K_FACTOR,
                 AutoCalNativeActionManager.Action.MANUAL_AUTOMATCH,
                 AutoCalNativeActionManager.Action.FINISH_AUTOCAL,
@@ -181,7 +180,6 @@ class AutoCalJavascriptBridge(activity: MainActivity) {
         if (action !in setOf(
                 AutoCalNativeActionManager.Action.RESET_PETROL,
                 AutoCalNativeActionManager.Action.RESET_GAS,
-                AutoCalNativeActionManager.Action.RESET_ALL,
                 AutoCalNativeActionManager.Action.RESET_K_FACTOR,
                 AutoCalNativeActionManager.Action.MANUAL_AUTOMATCH,
                 AutoCalNativeActionManager.Action.FINISH_AUTOCAL,

@@ -156,7 +156,7 @@ class AutoCalNativeActionManagerTest {
     }
 
     @Test
-    fun `reset confirmado envia primeiro e so depois faz readback sem backup automatico`() {
+    fun `reset do GNV guarda copia antes de enviar e so depois faz readback`() {
         val calls = java.util.concurrent.CopyOnWriteArrayList<String>()
         val confirmed = AtomicBoolean(false)
         val receiptFile = temporaryFile()
@@ -167,6 +167,7 @@ class AutoCalNativeActionManagerTest {
             fieldsForReceipt = witnesses,
         ) { request, _, _, _ ->
             if (request.contentEquals(AutoCalNativeActionManager.Action.RESET_GAS.request)) {
+                assertEquals("cópia no disco antes do comando", 1, copiasDoGnv(receiptFile).size)
                 calls += "RESET_GAS"
                 reply(request, byteArrayOf())
             } else {
@@ -182,9 +183,9 @@ class AutoCalNativeActionManagerTest {
 
         assertEquals("CONFIRMED", manager.statusJson().getString("state"))
         assertTrue(confirmed.get())
-        assertEquals("RESET_GAS", calls.first())
-        // testemunhas + a conferência do AUTO_CAL_ENABLE (trava reset-nunca-pausa-aprendizado)
-        assertEquals(witnesses.size + 1, calls.drop(1).count { it == "READBACK" })
+        // cópia (4 campos) → comando → conferência do AUTO_CAL_ENABLE + testemunhas
+        assertEquals(witnesses.size, calls.indexOf("RESET_GAS"))
+        assertEquals(witnesses.size + 1, calls.drop(witnesses.size + 1).count { it == "READBACK" })
 
         val receipt = manager.receiptsJson().getJSONObject(0)
         assertEquals("CONFIRMED", receipt.getString("outcome"))
@@ -197,13 +198,44 @@ class AutoCalNativeActionManagerTest {
                 List(array.length()) { index -> array.getString(index) }
             },
         )
-        assertFalse(receipt.getBoolean("automaticBackup"))
-        assertTrue(receipt.isNull("preMutationBackup"))
-        assertFalse(receipt.has("before"))
+        assertTrue(receipt.getBoolean("automaticBackup"))
+        val copia = copiasDoGnv(receiptFile).single()
+        assertEquals(copia.name, receipt.getString("preMutationBackup"))
+        val guardado = org.json.JSONObject(copia.readText())
+        assertFalse("é registro: não há comando provado para devolver os pontos", guardado.getBoolean("restauravel"))
+        val campos = guardado.getJSONObject("snapshot").toString()
+        witnesses.forEach { assertTrue("falta ${it.key} na cópia", it.key in campos) }
         assertTrue(receipt.has("after"))
         assertFalse(File(receiptFile.parentFile, "backups/autocal_pre_reset").exists())
         manager.close()
     }
+
+    @Test
+    fun `copia que nao grava ou leitura que falha nao envia o reset do GNV`() {
+        for (caso in listOf("disco", "leitura")) {
+            val receiptFile = temporaryFile()
+            if (caso == "disco") File(receiptFile.parentFile, "autocal_gas_backups").writeText("não é pasta")
+            val witnesses = gasReadbackFields()
+            val sent = java.util.concurrent.CopyOnWriteArrayList<ByteArray>()
+            val manager = manager(receiptFile = receiptFile, fieldsForReceipt = witnesses) { request, _, _, _ ->
+                sent += request
+                if (caso == "leitura") UsbProtocolReply(false, request = request, error = "timeout")
+                else reply(request, validReadPayload(request, witnesses))
+            }
+            val prepared = manager.prepare("RESET_GAS")
+            manager.execute(prepared.getString("preparationId"))
+            awaitIdle(manager)
+
+            assertEquals(caso, "FAILED", manager.statusJson().getString("state"))
+            assertFalse(caso, manager.statusJson().getBoolean("mutationMayHaveStarted"))
+            assertTrue("$caso: só leituras", sent.all { (it[0].toInt() and 0xFF) in listOf(0x09, 0x29, 0x0A) })
+            assertTrue(caso, manager.statusJson().getString("message").contains("Nada foi apagado"))
+            manager.close()
+        }
+    }
+
+    private fun copiasDoGnv(receiptFile: File): List<File> =
+        File(receiptFile.parentFile, "autocal_gas_backups").listFiles()?.toList().orEmpty()
 
     @Test
     fun `pasta de backup indisponivel nao bloqueia reset`() {
@@ -506,6 +538,9 @@ class AutoCalNativeActionManagerTest {
             if ((request[0].toInt() and 0xFF) == 0x02) {
                 writes.incrementAndGet()
                 reply(request, byteArrayOf())
+            } else if (writes.get() == 0) {
+                // a cópia de antes do comando é lida de verdade
+                reply(request, validReadPayload(request, gasReadbackFields()))
             } else {
                 // AUTO_CAL_ENABLE válido não é testemunha do efeito RESET_GAS.
                 reply(request, byteArrayOf(1))

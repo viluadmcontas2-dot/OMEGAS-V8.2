@@ -40,10 +40,11 @@ for action, mode in (
 
 reset_all = r'RESET_ALL\([\s\S]*?ManualActionMode\.RESET_ALL\)[\s\S]*?\n\s*true,\n\s*\),'
 assert re.search(reset_all, manager), 'RESET_ALL must preserve the Portmon-proven possible MUL_ACT effect'
-assert 'if (prepared.action.mayChangeMulAct)' in manager
+assert 'prepared.action.mayChangeMulAct -> {' in manager
 
-assert '.put("automaticBackup", false)' in manager
-assert '.put("preMutationBackup", JSONObject.NULL)' in manager
+# Só o reset do GNV guarda cópia (regra do dono); as outras ações continuam sem cópia automática.
+assert '.put("automaticBackup", gasCopyName != null)' in manager
+assert '.put("preMutationBackup", gasCopyName ?: JSONObject.NULL)' in manager
 assert 'update("SENDING_ACTION"' in manager
 assert 'update("READING_AFTER", "Atualizando estado da ECU"' in manager
 
