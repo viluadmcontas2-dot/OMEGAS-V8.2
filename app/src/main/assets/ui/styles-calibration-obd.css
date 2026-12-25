@@ -187,3 +187,37 @@
 #curveResetButton small { display: block; font-size: 10px; font-weight: 700; line-height: 1.1; white-space: normal; }
 #curveSuggestionFocus [data-curve-undo] { min-height: 44px; margin-left: 12px; padding: 0 18px; }
 #curveSuggestionFocus b + span { margin-left: 8px; }
+
+/* Raul: Curva K em tela baixa. Sem rolar: gráfico inteiro, quatro passos numa linha e Gravar. O rodapé rola. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .screen.curve-screen.active[data-screen="curve"] {
+    grid-template-columns: minmax(0, 1fr) clamp(228px, 34vw, 290px);
+    grid-template-areas: "title title" "suggestion suggestion" "main side" "foot foot";
+    grid-template-rows: auto; align-content: start; gap: 4px; padding: 2px 6px;
+  }
+  .screen[data-screen="curve"] .page-intro { min-height: 0; margin: 0; padding: 0; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-title-line p { display: none; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-title-line .source-status { min-height: 26px; padding-block: 0; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-view.active > .curve-workspace > .curve-surface { height: 206px; min-height: 0; padding: 3px 6px; gap: 2px; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-surface .curve-legend { min-height: 0; margin: 0; padding: 0; font-size: 10px; line-height: 14px; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-surface .curve-chart { flex: 1 1 0; height: auto; min-height: 0; margin: 0; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-surface .curve-axis { min-height: 0; margin: 0; padding-block: 0; font-size: 9px; line-height: 12px; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-view.active > .curve-workspace > .curve-editor-panel {
+    height: 206px; max-height: none; overflow: hidden; padding: 4px; gap: 4px;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); grid-template-rows: 48px 40px 48px 48px; grid-auto-rows: 0;
+  }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel > :is(.editor-heading:first-child, .proposal-list, .normalized-preview, .safety-copy, .context-separator, #curvePreparePoint) { display: none; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel > .curve-point-picker { display: grid; grid-column: 1 / -1; grid-row: 1; margin: 0; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel > .curve-point-picker > span { display: none; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel > .current-value { grid-column: 1; grid-row: 2; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel > .field-label { grid-column: 2; grid-row: 2; grid-template-columns: minmax(0, 1fr) 40px; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel .field-label > span { display: none; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel .field-label input { height: 40px; min-height: 40px; font-size: 12px; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel .field-label .kbd-pencil { width: 40px; min-width: 40px; min-height: 40px; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel > .curve-nudge-row { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin: 0; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel .curve-nudge-row button { min-width: 0; min-height: 48px; height: 48px; padding: 0; font-size: 12px; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel > .editor-heading:not(:first-child) { grid-column: 1; grid-row: 4; margin: 0; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel > .editor-heading:not(:first-child) > div { display: none; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel > .editor-heading:not(:first-child) .quiet-button { width: 100%; min-width: 0; height: 48px; min-height: 48px; padding: 0; }
+  .screen.curve-screen.active[data-screen="curve"] .curve-editor-panel > #curveReviewButton { grid-column: 2; grid-row: 4; height: 48px; min-height: 48px; margin: 0; padding: 0 4px; font-size: 12px; line-height: 1.15; white-space: normal; }
+}

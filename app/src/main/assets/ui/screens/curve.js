@@ -76,6 +76,8 @@
       });
       document.getElementById('curveSmoothButton')?.addEventListener('click', () => this.prepareSmoothing());
       document.getElementById('curvePreparePoint')?.addEventListener('click', () => this.prepareActivePoint());
+      // Fator digitado e confirmado já vira prévia (em tela baixa não há botão "Preparar"). Nada é gravado.
+      document.getElementById('curveTargetFactor')?.addEventListener('change', () => this.prepareActivePoint());
       document.querySelectorAll('[data-curve-nudge]').forEach(button => button.addEventListener('click', () => this.nudgeActive(Number(button.dataset.curveNudge) || 0)));
       document.getElementById('curveClearProposals')?.addEventListener('click', () => {
         this.cancelRestorePreview('Restauração descartada · nenhuma escrita enviada');
@@ -90,7 +92,7 @@
       document.getElementById('curveReviewButton')?.addEventListener('click', () => this.writePrepared());
       this.bindDrag();
       this.plotPortrait = globalThis.matchMedia?.('(orientation: portrait)');
-      this.plotCompact = globalThis.matchMedia?.('(orientation: landscape) and (max-width: 1024px) and (max-height: 460px)');
+      this.plotCompact = globalThis.matchMedia?.('(orientation: landscape) and (max-height: 480px)');
       const redrawPlot = () => { if (this.root?.classList.contains('active')) this.renderChart(); };
       this.plotPortrait?.addEventListener?.('change', redrawPlot);
       this.plotCompact?.addEventListener?.('change', redrawPlot);
@@ -896,7 +898,10 @@
       const yFor = factor => height - padY - ((factor - min) / (max - min)) * (height - padY * 2);
       this.chartScale = { min, max, width, height, padX, padY, xFor, yFor };
       // Alvo de toque: 20 no celular (dedo), 15 com mouse; os nós ficam a ~28 px um do outro.
-      const hitRadius = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 20 : 15;
+      let hitRadius = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 20 : 15;
+      // Tela baixa: o desenho encolhe; o alvo continua com 44 px na tela (o pointerdown escolhe a bolinha mais próxima).
+      const shrink = Math.min(host.clientWidth / width, host.clientHeight / height);
+      if (this.plotCompact?.matches && shrink > 0) hitRadius = Math.max(hitRadius, 22 / shrink);
       const actualPath = points.map((point, index) => `${index ? 'L' : 'M'} ${xFor(index).toFixed(1)} ${yFor(Number(point.factor)).toFixed(1)}`).join(' ');
       const proposalPath = points.map((point, index) => {
         const proposal = this.proposals.get(Number(point.index));
